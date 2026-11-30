@@ -1,0 +1,21 @@
+{
+  "name": "@mmj-map/docs-site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "docs/ の文書を、公開のデモと同じ場所で読める HTML にする",
+  "scripts": {
+    "build": "tsx src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.5.1",
+    "tsx": "^4.23.13",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.0"
+  },
+  "dependencies": {
+    "marked": "^18.3.0"
+  }
+}

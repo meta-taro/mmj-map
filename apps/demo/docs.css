@@ -1,0 +1,241 @@
+/*
+ * 文書の頁（docs/*.html）の本文。**枠（ヘッダとメニュー）は demo.css のまま使う。**
+ *
+ * デモの頁は地図が主役で、本文の組版を持っていない。ここはそれを足すだけ。
+ * **色は増やしていない**——demo.css のトークン（styles/modern-dark.json から借りた値）だけ。
+ */
+
+/* demo.css の body は「ヘッダ＋地図」の 2 行。文書はふつうに上から流す */
+body.doc-page {
+  display: block;
+  height: auto;
+  font-size: 15px;
+}
+
+.doc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 4rem;
+}
+
+/* **広い画面では目次を横に置き、読んでいるあいだも見える。**
+ * 狭い画面では本文の上に畳める形で置く（1783 行ある頁で、目次を探して戻らせない） */
+@media (min-width: 60rem) {
+  .doc-layout {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .doc-toc {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+  }
+}
+
+.doc-toc {
+  font-size: 0.85rem;
+}
+
+.doc-toc summary {
+  cursor: pointer;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+}
+
+/* 2 桁の番号（10.）が左で欠けない幅 */
+.doc-toc ol {
+  margin: 0.25rem 0 0;
+  padding-left: 1.8rem;
+}
+
+/* 目次の無い頁（文書の目次そのもの）は、本文を左の細い列に入れない */
+.doc-layout > main:only-child {
+  grid-column: 1 / -1;
+}
+
+.doc-page .site-header p a {
+  color: var(--accent);
+}
+
+.doc-toc li {
+  margin: 0.15rem 0;
+}
+
+/* 幅で片方だけ見せる（template.ts に同じ目次が 2 つある） */
+.doc-toc-wide {
+  display: none;
+}
+
+@media (min-width: 60rem) {
+  .doc-toc-narrow {
+    display: none;
+  }
+
+  .doc-toc-wide {
+    display: block;
+  }
+}
+
+.doc-toc-wide p {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* **inline のまま**にする。inline-block だと、2 行に折れた項目の番号が下の行に付く */
+.doc-toc a {
+  padding: 0.2rem 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.doc-toc a:hover,
+.doc-toc a:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* --- 本文 -------------------------------------------------------------- */
+
+/* 1 行は 40 字前後で折る。広い画面で 1 行が画面の端から端まで伸びると、次の行を見失う */
+.doc {
+  max-width: 46rem;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+
+.doc a {
+  color: var(--accent);
+}
+
+.doc h2,
+.doc h3,
+.doc h4 {
+  position: relative;
+  line-height: 1.4;
+  scroll-margin-top: 1rem;
+}
+
+.doc h2 {
+  margin: 2.5rem 0 0.75rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.3rem;
+}
+
+.doc h3 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.doc h4 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+/* 見出しへのリンク。押せば、その節を指す URL になる */
+.doc-anchor {
+  margin-right: 0.4rem;
+  color: var(--line);
+  text-decoration: none;
+}
+
+.doc h2:hover .doc-anchor,
+.doc h3:hover .doc-anchor,
+.doc-anchor:focus-visible {
+  color: var(--accent);
+}
+
+.doc code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--code);
+  font-size: 0.9em;
+}
+
+.doc pre {
+  overflow-x: auto;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--code);
+  line-height: 1.55;
+}
+
+.doc pre code {
+  padding: 0;
+  background: none;
+  overflow-wrap: normal;
+}
+
+/* **表は横に送る。**列の多い表が本文の幅を押し広げ、頁ごと横にはみ出すのを止める */
+.doc table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+}
+
+.doc th,
+.doc td {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+
+.doc th {
+  background: var(--panel);
+  text-align: left;
+}
+
+.doc blockquote {
+  margin: 1rem 0;
+  padding: 0.25rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--panel);
+}
+
+.doc img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.doc-source {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* --- 目次の頁 ---------------------------------------------------------- */
+
+.doc-index {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-index li {
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.doc-index a {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.doc-index p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}

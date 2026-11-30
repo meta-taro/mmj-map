@@ -1,0 +1,120 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { describe, expect, it } from "vitest";
+
+import { PAGES } from "../src/pages.js";
+import { renderMarkdown } from "../src/render.js";
+import { renderIndex, renderPage } from "../src/template.js";
+
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const read = (src: string) => readFileSync(resolve(repoRoot, src), "utf8");
+
+describe("renderMarkdown", () => {
+  it("gives headings the ids GitHub gives them, and lists the ## ones for the side menu", () => {
+    const { html, toc } = renderMarkdown("# 題\n\n## `rail-colors`\n\n### 細かい所\n", "docs/x.md", []);
+    expect(html).toContain('<h2 id="rail-colors">');
+    expect(html).toContain('<h3 id="細かい所">');
+    expect(toc).toEqual([{ id: "rail-colors", text: "rail-colors" }]);
+  });
+
+  it("drops the first # heading (the page frame shows the title once)", () => {
+    expect(renderMarkdown("# 題\n\n本文\n", "docs/x.md", []).html).not.toContain("題");
+  });
+
+  it("shows tag names written in the text instead of turning them into elements", () => {
+    const { html } = renderMarkdown("地図は <mmj-map> に置きます。\n\n<script>alert(1)</script>\n", "docs/x.md", []);
+    expect(html).toContain("&lt;mmj-map&gt;");
+    expect(html).not.toContain("<script>");
+    expect(html).not.toContain("<mmj-map>");
+  });
+
+  it("rewrites links to other documents in the site", () => {
+    const pages = [{ src: "docs/tiles/README.md", out: "tiles.html" }];
+    expect(renderMarkdown("[作り方](../tiles/README.md#切り出す)", "docs/elements/README.md", pages).html).toContain(
+      'href="tiles.html#切り出す"',
+    );
+  });
+});
+
+/** 頁の中の `#…` と `○○.html#…` のリンクを、行き先の頁と id に分ける */
+function anchorsIn(html: string, self: string): { page: string; id: string; href: string }[] {
+  const found = [];
+  for (const [, href = ""] of html.matchAll(/ href="([^"]+)"/g)) {
+    const m = /^([a-z0-9-]+\.html)?#(.+)$/.exec(href);
+    if (m) found.push({ page: m[1] ?? self, id: decodeURIComponent(m[2] ?? ""), href });
+  }
+  return found;
+}
+
+const idsOf = (html: string) => new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+
+describe("the documents on the site", () => {
+  const rendered = new Map(PAGES.map((p) => [p.out, renderMarkdown(read(p.src), p.src, PAGES).html]));
+
+  it("all exist (a renamed document would otherwise drop out of the site silently)", () => {
+    for (const page of PAGES) expect(existsSync(resolve(repoRoot, page.src)), page.src).toBe(true);
+    expect(new Set(PAGES.map((p) => p.out)).size).toBe(PAGES.length);
+  });
+
+  it("only link to headings that exist (in the same page or another page of the site)", () => {
+    const broken: string[] = [];
+    for (const [out, html] of rendered) {
+      for (const a of anchorsIn(html, out)) {
+        if (!idsOf(rendered.get(a.page) ?? "").has(a.id)) broken.push(`${out} → ${a.href}`);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+
+  it("never point back to a .md file inside the site (it would 404 on the demo site)", () => {
+    for (const [out, html] of rendered) {
+      expect([...html.matchAll(/ href="([^":]+\.md[^"]*)"/g)].map((m) => m[1]), out).toEqual([]);
+    }
+  });
+});
+
+describe("page frame", () => {
+  const page = PAGES.find((p) => p.out === "elements.html");
+  if (!page) throw new Error("elements.html がありません");
+  const html = renderPage(page, { html: "<p>本文</p>", toc: [{ id: "a", text: "A" }] }, PAGES);
+
+  it("marks the current page in the menu and links every page", () => {
+    expect(html).toContain('<a href="./elements.html" aria-current="page">');
+    for (const p of PAGES) expect(html).toContain(`href="./${p.out}"`);
+  });
+
+  it("escapes the summary, which names <mmj-map>", () => {
+    expect(html).toContain("&lt;mmj-map&gt;");
+    expect(html).not.toMatch(/<mmj-map>/);
+  });
+
+  it("uses the demo's frame and says where the page comes from", () => {
+    expect(html).toContain('href="../demo.css"');
+    expect(html).toContain("https://github.com/meta-taro/mmj-map/blob/develop/docs/elements/README.md");
+    expect(html).toContain('<link rel="canonical" href="https://meta-taro.github.io/mmj-map/docs/elements.html">');
+  });
+
+  it("lists every page on the index", () => {
+    const index = renderIndex(PAGES);
+    for (const p of PAGES) expect(index).toContain(`href="./${p.out}"`);
+  });
+});
+
+describe("links from the demo into the documents", () => {
+  it("only point at pages the site makes (asset-check cannot see them: they are made at deploy)", () => {
+    const demo = resolve(repoRoot, "apps/demo");
+    const made = new Set(["", "index.html", ...PAGES.map((p) => p.out)]);
+    const broken: string[] = [];
+    let seen = 0;
+    for (const name of readdirSync(demo).filter((n) => n.endsWith(".html"))) {
+      for (const [, path = ""] of readFileSync(resolve(demo, name), "utf8").matchAll(/href="\.\/docs\/([^"#]*)/g)) {
+        seen++;
+        if (!made.has(path)) broken.push(`${name} → ./docs/${path}`);
+      }
+    }
+    expect(broken).toEqual([]);
+    expect(seen).toBeGreaterThan(0);
+  });
+});

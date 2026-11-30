@@ -52,6 +52,9 @@ const PRODUCED_AT_DEPLOY: Readonly<Record<string, string | null>> = {
   "apps/demo/sample-raster": null,
   // Release から降ろすので、リポジトリにも他のどこにも無い。**存在検査の対象外**
   "apps/demo/tiles": null,
+  // **文書の頁。**deploy が `pnpm docs:build` で Markdown から作る。頁の名前と元の文書の対応は
+  // `tools/docs-site/src/pages.ts` にあり、デモから文書へのリンクはそちらの試験が見る
+  "apps/demo/docs": null,
 };
 
 /**

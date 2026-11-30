@@ -24,6 +24,7 @@
     "shot": "pnpm --filter @mmj-map/shot run shot",
     "asset:check": "pnpm --filter @mmj-map/asset-check run check",
     "tile:inspect": "pnpm --filter @mmj-map/tile-inspect run inspect",
+    "docs:build": "pnpm --filter @mmj-map/docs-site run build",
     "palette": "pnpm --filter @mmj-map/palette run make",
     "palette:mcp": "pnpm --filter @mmj-map/palette run mcp",
     "coverage": "vitest run --coverage",

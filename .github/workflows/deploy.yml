@@ -149,6 +149,14 @@ jobs:
       #
       # **`og.html` は入れない。**あれは OG 画像の版下で、`noindex` にしてある。
       # **`lastmod` を書かない。**嘘の更新日を出すより、書かないほうがよい。
+      # **文書の頁。**docs/ の Markdown から作る（tools/docs-site）。正本は Markdown で、頁は git に入れない。
+      # サイトマップより前に作る（下で docs/*.html も数える）
+      - name: Build the documentation pages
+        run: |
+          pnpm docs:build
+          test -f apps/demo/docs/index.html
+          test -f apps/demo/docs/install.html
+
       - name: Build the sitemap
         run: |
           {
@@ -161,6 +169,14 @@ jobs:
                 echo "  <url><loc>https://meta-taro.github.io/mmj-map/</loc></url>"
               else
                 echo "  <url><loc>https://meta-taro.github.io/mmj-map/$n</loc></url>"
+              fi
+            done
+            for f in apps/demo/docs/*.html; do
+              n=$(basename "$f")
+              if [ "$n" = "index.html" ]; then
+                echo "  <url><loc>https://meta-taro.github.io/mmj-map/docs/</loc></url>"
+              else
+                echo "  <url><loc>https://meta-taro.github.io/mmj-map/docs/$n</loc></url>"
               fi
             done
             echo '</urlset>'
