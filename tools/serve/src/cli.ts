@@ -43,6 +43,8 @@ const mounts: Mount[] = withBasePath(
     { prefix: "/elements", dir: resolve(repoRoot, "packages/elements/src") },
     // React から使う形（`react.html`）。これもビルドしない
     { prefix: "/react", dir: resolve(repoRoot, "packages/react/src") },
+    // Vue から使う形（`vue.html`）。これもビルドしない
+    { prefix: "/vue", dir: resolve(repoRoot, "packages/vue/src") },
     { prefix: "/", dir: resolve(repoRoot, "apps/demo") },
   ],
   base,

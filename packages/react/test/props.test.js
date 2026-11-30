@@ -61,10 +61,17 @@ describe("splitProps", () => {
     expect(split.attributes).toEqual({ style, className: "map" });
   });
 
+  it("does not pass a null value, so useState(null) does not wipe the route loaded from src", () => {
+    expect(splitProps({ value: null }, ["value"]).properties).toEqual({});
+  });
+
   it("drops an event prop that is not a function instead of writing it as an attribute", () => {
     expect(splitProps({ onMmjReady: undefined }, [])).toEqual({ attributes: {}, events: {}, properties: {} });
   });
 });
+
+const first = () => 1;
+const next = () => 2;
 
 describe("shouldAssign", () => {
   const route = { type: "FeatureCollection", features: [] };
@@ -77,6 +84,10 @@ describe("shouldAssign", () => {
     // 受け取った geojson を state に入れて戻すと、物は新しいが中身は同じ
     expect(shouldAssign(undefined, structuredClone(route), route)).toBe(false);
     expect(shouldAssign(undefined, JSON.stringify(route), route)).toBe(false);
+  });
+
+  it("assigns a new function even though functions cannot be compared as JSON (geocode closures)", () => {
+    expect(shouldAssign(first, next, first)).toBe(true);
   });
 
   it("assigns a value that differs from what the element holds", () => {

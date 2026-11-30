@@ -72,7 +72,9 @@ export function splitProps(props, propertyNames) {
   for (const [name, value] of Object.entries(props)) {
     if (REACT_OWN.has(name)) continue;
     if (propertyNames.includes(name)) {
-      if (value !== undefined) properties[name] = value;
+      // **`null` は「まだ無い」として入れない。**`useState(null)` のまま渡すと、
+      // `src` で読んだ経路を空で上書きし、「1 つ戻す」の履歴も消してしまう
+      if (value !== undefined && value !== null) properties[name] = value;
       continue;
     }
     const event = toEventName(name);
@@ -108,6 +110,9 @@ export function shouldAssign(previous, next, current) {
 
 /** @param {unknown} a @param {unknown} b */
 function sameJson(a, b) {
+  // **関数は中身を比べられない。**文字にすると両方 `undefined` になり「同じ」と読めてしまうので、
+  // 新しい関数（閉じ込めた値が変わったもの）が入らなくなる。関数は「違う」として入れる
+  if (typeof a === "function" || typeof b === "function") return false;
   try {
     const left = typeof a === "string" ? JSON.parse(a) : a;
     return JSON.stringify(left) === JSON.stringify(b);

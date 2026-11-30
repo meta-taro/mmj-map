@@ -128,6 +128,10 @@ jobs:
           test -f packages/react/src/index.js
           mkdir -p apps/demo/react
           cp packages/react/src/*.js apps/demo/react/
+          # `vue.html` が読む Vue の形
+          test -f packages/vue/src/index.js
+          mkdir -p apps/demo/vue
+          cp packages/vue/src/*.js apps/demo/vue/
 
       # 掴んだものの版を、配るたびに変える。
       #

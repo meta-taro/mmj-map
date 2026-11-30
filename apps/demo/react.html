@@ -49,6 +49,7 @@
     <a href="./plain.html">素の地図</a>
     <a href="./elements.html">HTML だけで置く</a>
     <a href="./react.html" aria-current="page">React から使う</a>
+    <a href="./vue.html">Vue から使う</a>
     <a href="./3d.html">建物を立てる</a>
     <a href="./cluster.html">点をまとめる</a>
     <a href="./poi.html">自前の POI</a>
@@ -103,7 +104,7 @@
     const [summary, setSummary] = useState("");
     const shops = SHOPS.slice(0, count);
 
-    const bar = h("div", { className: "react-bar" },
+    const bar = h("div", { className: "framework-bar" },
       h("button", { type: "button", className: "map-btn", disabled: count >= SHOPS.length, onClick: () => setCount(count + 1) }, "店を足す"),
       h("button", { type: "button", className: "map-btn", disabled: count === 0, onClick: () => setCount(count - 1) }, "最後の店を消す"),
       h("button", { type: "button", className: "map-btn", "aria-pressed": editing, onClick: () => setEditing(!editing) }, editing ? "線を引くのをやめる" : "線を引く"),

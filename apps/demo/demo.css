@@ -734,9 +734,9 @@ mmj-map,
   }
 }
 
-/* `react.html` の操作の帯。**左上は道案内の線を引く帯が使う**ので、左下（縮尺の上）へ置く。
+/* `react.html`・`vue.html` の操作の帯。**左上は道案内の線を引く帯が使う**ので、左下（縮尺の上）へ置く。
  * 中のボタンと行は帯の流れに並べる（単独で置くときの絶対位置を外す） */
-.react-bar {
+.framework-bar {
   position: absolute;
   left: 1rem;
   bottom: 2.4rem;
@@ -748,7 +748,7 @@ mmj-map,
   max-width: calc(100% - 2rem);
 }
 
-.react-bar .map-btn,
-.react-bar .picked {
+.framework-bar .map-btn,
+.framework-bar .picked {
   position: static;
 }

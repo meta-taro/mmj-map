@@ -1315,10 +1315,14 @@ document.addEventListener('mmj-card-open', (event) => {
 
 ![自前の POI](../screenshots/2026-09-17-poi-z15.jpg)
 
-## まだやっていないこと（S2 の残り）
+## React / Vue から使う
 
-- **React / Vue のラッパ**（S3 / S4）。Web Components はそのまま使えるので、
-  ラッパが薄くならないなら作りません。
+部品はそのまま使えますが、React と Vue には薄い包みを用意しています。
+中身は名前の書き換え（`styleUrl` → `style-url`）と、値・出来事の受け渡しだけです。
+
+- **React**: [`@mmj-map/react`](../../packages/react/README.md)（[見本](https://meta-taro.github.io/mmj-map/react.html)）
+- **Vue 3**: [`@mmj-map/vue`](../../packages/vue/README.md)（[見本](https://meta-taro.github.io/mmj-map/vue.html)）。
+  `<MmjRouteEditor v-model="route">` で、引いた線を受け取れます。`isCustomElement` の設定は要りません
 
 ## 実装のときに実測で見つけたこと
 
