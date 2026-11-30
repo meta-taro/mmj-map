@@ -849,7 +849,7 @@
       "type": "symbol",
       "source": "basemap",
       "source-layer": "pois",
-      "minzoom": 14,
+      "minzoom": 13,
       "filter": [
         "all",
         [
@@ -867,35 +867,96 @@
           ]
         ],
         [
-          "in",
+          "step",
           [
-            "get",
-            "kind"
+            "zoom"
           ],
           [
-            "literal",
+            "in",
             [
-              "convenience",
-              "supermarket",
-              "department_store",
-              "mall",
-              "pharmacy",
-              "bank",
-              "post_office",
-              "hotel",
-              "hospital",
-              "police",
-              "fire_station",
-              "school",
-              "university",
-              "college",
-              "library",
-              "museum",
-              "theatre",
-              "cinema",
-              "attraction",
-              "park",
-              "place_of_worship"
+              "get",
+              "kind"
+            ],
+            [
+              "literal",
+              [
+                "stadium",
+                "museum",
+                "university",
+                "hospital",
+                "park",
+                "attraction",
+                "castle"
+              ]
+            ]
+          ],
+          15,
+          [
+            "in",
+            [
+              "get",
+              "kind"
+            ],
+            [
+              "literal",
+              [
+                "stadium",
+                "museum",
+                "university",
+                "hospital",
+                "park",
+                "attraction",
+                "castle",
+                "post_office",
+                "school",
+                "college",
+                "library",
+                "police",
+                "fire_station",
+                "pharmacy",
+                "theatre",
+                "cinema",
+                "hotel",
+                "place_of_worship",
+                "department_store",
+                "mall"
+              ]
+            ]
+          ],
+          16,
+          [
+            "in",
+            [
+              "get",
+              "kind"
+            ],
+            [
+              "literal",
+              [
+                "stadium",
+                "museum",
+                "university",
+                "hospital",
+                "park",
+                "attraction",
+                "castle",
+                "post_office",
+                "school",
+                "college",
+                "library",
+                "police",
+                "fire_station",
+                "pharmacy",
+                "theatre",
+                "cinema",
+                "hotel",
+                "place_of_worship",
+                "department_store",
+                "mall",
+                "convenience",
+                "supermarket",
+                "bank"
+              ]
             ]
           ]
         ]

@@ -37,6 +37,23 @@
 レイヤを増やしたいときは、**6 枚すべてに同じものを足す**。
 parity テストが片側だけの追加で落ちる。
 
+## 目印（`label-poi`）は、出す kind を選ぶ
+
+上流の `pois` には 200 種を超える kind があり、横断歩道・自販機・街灯まで入っている。
+**出すものを列挙する**（除外の一覧にすると、上流が kind を増やした日に自販機が並ぶ）。
+
+| 出しはじめ | 群 | kind |
+| --- | --- | --- |
+| z13 | 目印（どこにいるかが分かる大物） | stadium, museum, university, hospital, park, attraction, castle |
+| z15 | 用がある場所 | post_office, school, college, library, police, fire_station, pharmacy, theatre, cinema, hotel, place_of_worship, department_store, mall |
+| z16 | 店（密度が高い） | convenience, supermarket, bank |
+
+- どの群も、上流の `min_zoom` を併せて見る（京セラドームは上流が 15 としているので z15 から出る）
+- 丁目（`administrative`）と川（`water`）は出さない。地名と水域のラベルと二重になる
+- 挙げた kind は `tools/style-check/src/poi-kinds.json`（タイルを開いて数えた一覧）に無ければ試験が落ちる
+- **段ごとに `in` を置く**。配列を `step` で出し分けると、件数の違う配列は MapLibre では別の型になり、地図が読み込みで落ちる。
+  `tools/style-check/test/maplibre-validate.test.ts` が MapLibre 自身の検査で止める
+
 ## 色を決めているのが外界のとき
 
 鉄道の路線色・信号・ブランドカラーは**写すもの**であって作るものではない。
