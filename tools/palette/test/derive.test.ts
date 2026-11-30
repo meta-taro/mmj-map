@@ -125,7 +125,8 @@ describe("実物のスタイルに当たる", () => {
       const style = JSON.parse(
         readFileSync(new URL(`../../../styles/${name}.json`, import.meta.url), "utf8"),
       );
-      expect(applyPalette(style, roles).applied, name).toBe(30);
+      // 26 色が 32 層に当たる。label-water と halo は、川に沿った名前（label-waterway）にも当たる
+      expect(applyPalette(style, roles).applied, name).toBe(32);
     }
   });
 });

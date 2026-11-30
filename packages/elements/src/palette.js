@@ -49,14 +49,19 @@ export const ROLE_LAYERS = {
   "label-city": [{ layer: "label-place-city", prop: "text-color" }],
   "label-station": [{ layer: "label-station", prop: "text-color" }],
   "label-neighbourhood": [{ layer: "label-place-neighbourhood", prop: "text-color" }],
-  "label-water": [{ layer: "label-water", prop: "text-color" }],
+  // 湖・湾の名前（点）と、川に沿わせた名前（線）。**同じ水の名前なので同じ色**
+  "label-water": [
+    { layer: "label-water", prop: "text-color" },
+    { layer: "label-waterway", prop: "text-color" },
+  ],
   "label-poi": [{ layer: "label-poi", prop: "text-color" }],
-  // 縁取りは 4 つのラベル全部に同じ色が要る。**1 つ漏らすと、そのラベルだけ縁が残る**
+  // 縁取りはラベル全部に同じ色が要る。**1 つ漏らすと、そのラベルだけ縁が残る**（試験で全ラベル層と突き合わせている）
   halo: [
     { layer: "label-place-city", prop: "text-halo-color" },
     { layer: "label-station", prop: "text-halo-color" },
     { layer: "label-place-neighbourhood", prop: "text-halo-color" },
     { layer: "label-water", prop: "text-halo-color" },
+    { layer: "label-waterway", prop: "text-halo-color" },
     { layer: "label-poi", prop: "text-halo-color" },
   ],
 };

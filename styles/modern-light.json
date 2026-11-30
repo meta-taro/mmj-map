@@ -806,6 +806,19 @@
           [
             "zoom"
           ]
+        ],
+        [
+          "in",
+          [
+            "geometry-type"
+          ],
+          [
+            "literal",
+            [
+              "Point",
+              "MultiPoint"
+            ]
+          ]
         ]
       ],
       "minzoom": 12,
@@ -837,6 +850,81 @@
           16,
           13
         ]
+      },
+      "paint": {
+        "text-color": "#41788F",
+        "text-halo-color": "#FFFFFF",
+        "text-halo-width": 1.2
+      }
+    },
+    {
+      "id": "label-waterway",
+      "type": "symbol",
+      "source": "basemap",
+      "source-layer": "water",
+      "filter": [
+        "all",
+        [
+          "has",
+          "name"
+        ],
+        [
+          "<=",
+          [
+            "get",
+            "min_zoom"
+          ],
+          [
+            "zoom"
+          ]
+        ],
+        [
+          "in",
+          [
+            "geometry-type"
+          ],
+          [
+            "literal",
+            [
+              "LineString",
+              "MultiLineString"
+            ]
+          ]
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-spacing": 400,
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name:ja"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          12,
+          10,
+          16,
+          13
+        ],
+        "text-letter-spacing": 0.2,
+        "text-max-angle": 30
       },
       "paint": {
         "text-color": "#41788F",

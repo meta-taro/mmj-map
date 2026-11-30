@@ -71,6 +71,18 @@ describe("applyPalette", () => {
     expect(ROLE_LAYERS.halo.length).toBeGreaterThan(1);
   });
 
+  it("halo reaches every label layer in the style (a label added later would keep the old halo)", () => {
+    const style = loadStyle("modern-dark");
+    const labels = style.layers
+      .filter((/** @type {any} */ l) => l.type === "symbol" && l.layout?.["text-field"] !== undefined)
+      .map((/** @type {any} */ l) => l.id);
+    expect(ROLE_LAYERS.halo.map((t) => t.layer).sort()).toEqual([...labels].sort());
+  });
+
+  it("colours river names along the river the same as lake names (label-water covers both)", () => {
+    expect(ROLE_LAYERS["label-water"].map((t) => t.layer)).toEqual(["label-water", "label-waterway"]);
+  });
+
   it("知らない役割は無視して、当てた数に数えない", () => {
     const style = loadStyle("modern-dark");
     expect(applyPalette(style, { "no-such-role": "#fff" }).applied).toBe(0);
