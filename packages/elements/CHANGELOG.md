@@ -5,6 +5,22 @@
 
 ---
 
+## 0.16.0（2026-11-30）
+
+### 鉄道を、事業者が決めた路線色で描けます
+
+```html
+<mmj-map ... rail-colors></mmj-map>
+```
+
+- `rail-colors` を付けると、御堂筋線は赤、谷町線は紫、というように**駅の案内板と同じ色**で線を描きます
+- 色は**事業者が自社のサイトで使っている値を写しています**。作っていません
+- いま色が付くのは、大阪の Osaka Metro・阪急・近鉄・南海の 22 路線です。**JR 西日本・京阪・阪神は、まだ灰色のまま**です（理由は [`rail-colors` の節](https://github.com/meta-taro/mmj-map/blob/develop/docs/elements/README.md)）
+- 既定では付きません。付けない地図の見え方は変わりません
+- React（`railColors`）と Vue（`rail-colors` / `:railColors`）の型にも足しました
+
+---
+
 ## 0.15.1（2026-11-25）
 
 ### 出発・到着の名札が、ピンに隠れません

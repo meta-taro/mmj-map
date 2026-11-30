@@ -49,6 +49,7 @@ import {
 } from "./extrude.js";
 import { accentPalette, applyPalette, readDeclaredAccent, readTheme } from "./palette.js";
 import { applyLanguage, readLanguage } from "./lang.js";
+import { applyRailColors, readRailColors } from "./rail-colors.js";
 import { asOfLabel, withAsOf } from "./provenance.js";
 import {
   MISSING_COLORS,
@@ -386,7 +387,7 @@ export class MmjMap extends HTMLElement {
     // 配った `.pmtiles` は凍った成果物で、置き換えるまで古びていく。
     // **画面に何も出ないと、8 か月前の地図を配り続けても誰も気づけない。**
     // 上流（planetiler）が入れた時刻がタイルの中にあるので、それを読む。
-    const style = withAsOf(this.#relabel(await this.#recolor(resolved)), await this.#readAsOf(pmtiles, tilesUrl));
+    const style = withAsOf(this.#railcolor(this.#relabel(await this.#recolor(resolved))), await this.#readAsOf(pmtiles, tilesUrl));
 
     // 子要素（目印・まとまり・自前 POI・ポップアップ）が借りる色。
     // **部品が色を持たないようにするため**、読み込んだスタイルから読む。
@@ -585,6 +586,27 @@ export class MmjMap extends HTMLElement {
     const result = applyLanguage(style, lang);
     if (result.applied === 0) {
       throw new Error(`lang="${lang}" がどのラベルにも当たりませんでした（text-field に name:… がありません）`);
+    }
+    return result.style;
+  }
+
+  /**
+   * 鉄道の線を、事業者が決めた路線色で描く（`rail-colors.js` の頭に理由）。
+   *
+   *   <mmj-map rail-colors>
+   *
+   * **配色の差し替えのあとに当てる。**表に無い線は、差し替えた配色の色のまま残すため。
+   * **当たらなかったら投げる。**属性を付けたのに灰色の線を黙って出さない。
+   *
+   * @param {any} style
+   * @returns {any}
+   */
+  #railcolor(style) {
+    if (!readRailColors(this.getAttribute("rail-colors"))) return style;
+
+    const result = applyRailColors(style);
+    if (result.applied === 0) {
+      throw new Error("rail-colors を当てる鉄道のレイヤ（id: rail）がスタイルにありません");
     }
     return result.style;
   }

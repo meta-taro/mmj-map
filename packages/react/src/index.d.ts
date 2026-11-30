@@ -28,6 +28,8 @@ export interface MmjMapProps extends Common {
   accent?: string;
   paletteUrl?: string;
   lang?: string;
+  /** 鉄道を事業者の路線色で描く */
+  railColors?: boolean;
   locate?: boolean;
   fullscreen?: boolean;
   /** 地図ができた。`event.detail.map` は MapLibre の地図 */
