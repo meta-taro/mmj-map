@@ -161,6 +161,7 @@ export class MmjFill extends HTMLElement {
         src: data,
         valueKey: this.getAttribute("value-key") ?? "",
         steps,
+        exact: this.hasAttribute("exact"),
         color: this.getAttribute("color") ?? undefined,
         opacity: readNumber(this.getAttribute("opacity")),
         blur: readNumber(this.getAttribute("blur")),
@@ -212,7 +213,10 @@ export class MmjFill extends HTMLElement {
     const title = this.getAttribute("legend");
     if (title === null || title.trim() === "") return;
 
-    const items = legendItems(steps);
+    const items = legendItems(steps, {
+      exact: this.hasAttribute("exact"),
+      unit: this.getAttribute("unit") ?? undefined,
+    });
     if (items.length === 0) return;
 
     const colors = popupColorsFrom(this.owner);

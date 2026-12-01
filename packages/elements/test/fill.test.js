@@ -137,4 +137,59 @@ describe("legendItems", () => {
     expect(legendItems([])).toEqual([]);
     expect(legendItems(/** @type {any} */ (null))).toEqual([]);
   });
+
+  /**
+   * **配達料のように、決まった金額で分かれる面は区間で読ませない。**
+   * 「1000 〜 3000」と出すと、その間の金額があるように読めてしまう。
+   */
+  it("exact なら、値そのものを並べる（区間にしない）", () => {
+    const fees = [
+      { at: 1000, color: "#7cc4a4" },
+      { at: 3000, color: "#e9a23b" },
+    ];
+    expect(legendItems(fees, { exact: true, unit: "円" })).toEqual([
+      { label: "1,000円", color: "#7cc4a4" },
+      { label: "3,000円", color: "#e9a23b" },
+    ]);
+  });
+
+  it("単位は区間にも付く。桁は区切る", () => {
+    expect(legendItems([{ at: 500, color: "#111" }, { at: 1500, color: "#222" }], { unit: "m" })).toEqual([
+      { label: "500m 〜 1,500m", color: "#111" },
+      { label: "1,500m 以上", color: "#222" },
+    ]);
+  });
+});
+
+/**
+ * **決まった値で分かれる面**（配達料・交通費の区域）。
+ * 区間（step）で塗ると、2000 円の区域が 1000 円の色で塗られる。**値が一致したものだけ塗る。**
+ */
+describe("buildFillSpec exact", () => {
+  const fees = [
+    { at: 1000, color: "#7cc4a4" },
+    { at: 3000, color: "#e9a23b" },
+  ];
+
+  it("値が一致したものだけ塗り、ほかは透明", () => {
+    const spec = buildFillSpec({ id: "d", src: "./d.geojson", valueKey: "fee", steps: fees, exact: true });
+    expect(spec.layers[0].paint["fill-color"]).toEqual([
+      "match",
+      ["to-number", ["get", "fee"], -1],
+      1000,
+      "#7cc4a4",
+      3000,
+      "#e9a23b",
+      "transparent",
+    ]);
+  });
+
+  /** MapLibre の match は、同じ値が 2 度出ると式ごと落ちる（面が丸ごと消える） */
+  it("同じ値が 2 度あれば、先のものだけ使う", () => {
+    const twice = [...fees, { at: 1000, color: "#000000" }];
+    const color = buildFillSpec({ id: "d", src: "./d.geojson", valueKey: "fee", steps: twice, exact: true })
+      .layers[0].paint["fill-color"];
+    expect(color.filter((/** @type {unknown} */ v) => v === 1000)).toHaveLength(1);
+    expect(color[3]).toBe("#7cc4a4");
+  });
 });

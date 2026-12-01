@@ -91,6 +91,7 @@ export function parseSteps(attribute) {
  *   src: string | object,
  *   valueKey?: string,
  *   steps?: readonly { at: number, color: string }[],
+ *   exact?: boolean,
  *   color?: string,
  *   opacity?: number,
  *   attribution?: string,
@@ -159,7 +160,7 @@ export function buildFillSpec(input) {
 
 /**
  * 塗りの色。**`color` が 1 つ**なら範囲の色、無ければ `steps` で値を塗り分ける。
- * @param {{ color?: string, valueKey?: string, steps?: readonly { at: number, color: string }[] }} input
+ * @param {{ color?: string, valueKey?: string, steps?: readonly { at: number, color: string }[], exact?: boolean }} input
  * @returns {unknown}
  */
 function fillColor(input) {
@@ -173,6 +174,7 @@ function fillColor(input) {
   if (!Array.isArray(input.steps) || input.steps.length === 0) {
     throw new Error("steps が要ります（例: 0.5:#cfe8ff,3:#3b82f6）");
   }
+  if (input.exact === true) return exactColor(input.valueKey, input.steps);
   // **最初のしきい値より下は塗らない。**0.1m の浸水を薄い青で塗ると、
   // **浸水していない場所と見分けがつかない**まま色だけが付く。
   // 値が無い地物も同じ（`to-number` の既定を -1 にして、必ず下へ落とす）
@@ -183,20 +185,56 @@ function fillColor(input) {
 }
 
 /**
+ * **決まった値で分かれる面**（配達料・交通費の区域）の色。値が一致したものだけ塗る。
+ *
+ * 区間（`step`）で塗ると、2000 円の区域が 1000 円の色で塗られる。
+ * **同じ値が 2 度あれば、先のものだけ使う**（MapLibre の `match` は重なると式ごと落ちる）。
+ *
+ * @param {string} valueKey
+ * @param {readonly { at: number, color: string }[]} steps
+ */
+function exactColor(valueKey, steps) {
+  /** @type {any[]} */
+  const color = ["match", ["to-number", ["get", valueKey], -1]];
+  const seen = new Set();
+  for (const step of steps) {
+    if (seen.has(step.at)) continue;
+    seen.add(step.at);
+    color.push(step.at, step.color);
+  }
+  color.push("transparent");
+  return color;
+}
+
+/**
  * 凡例に出す項目。**色だけ出しても、濃い青が何メートルかは誰にも分からない。**
  *
  * 区間で読ませ、**最後は「以上」**にする
  * （上限を書くと、そこで終わると読めてしまう）。
  *
+ * **`exact` なら値そのものを並べる。**配達料を「1000 〜 3000」と出すと、
+ * その間の金額があるように読めてしまう。`unit` は数の後ろにそのまま付け、桁は区切る。
+ *
  * @param {readonly { at: number, color: string }[]} steps **昇順であること**
+ * @param {{ exact?: boolean, unit?: string }} [options]
  * @returns {{ label: string, color: string }[]}
  */
-export function legendItems(steps) {
+export function legendItems(steps, options = {}) {
   if (!Array.isArray(steps)) return [];
+  const unit = typeof options.unit === "string" ? options.unit.trim() : "";
+  const show = (/** @type {number} */ value) => `${value.toLocaleString("ja-JP")}${unit}`;
+  if (options.exact === true) {
+    const seen = new Set();
+    return steps.flatMap((step) => {
+      if (seen.has(step.at)) return [];
+      seen.add(step.at);
+      return [{ label: show(step.at), color: step.color }];
+    });
+  }
   return steps.map((step, index) => {
     const next = steps[index + 1];
     return {
-      label: next === undefined ? `${step.at} 以上` : `${step.at} 〜 ${next.at}`,
+      label: next === undefined ? `${show(step.at)} 以上` : `${show(step.at)} 〜 ${show(next.at)}`,
       color: step.color,
     };
   });

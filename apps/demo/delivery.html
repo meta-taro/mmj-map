@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配達区域を塗り分ける — MMJ</title>
+<meta name="description" content="宅配・出張の「この区域は配達料 300 円、その外は 600 円」を、区域ごとの色で地図に出します。区域の形と金額を GeoJSON で渡すだけで、外部サービスも API キーも要りません。静的配信で動きます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="配達区域を塗り分ける — MMJ">
+<meta property="og:description" content="宅配・出張の「この区域は配達料 300 円、その外は 600 円」を、区域ごとの色で地図に出します。区域の形と金額を GeoJSON で渡すだけで、外部サービスも API キーも要りません。静的配信で動きます。">
+<meta property="og:site_name" content="MMJ">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://meta-taro.github.io/mmj-map/delivery.html">
+<meta property="og:image" content="https://meta-taro.github.io/mmj-map/og/delivery.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="店のまわりが配達料ごとに 3 色で塗り分けられた地図の画面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://meta-taro.github.io/mmj-map/og/delivery.jpg">
+<link rel="canonical" href="https://meta-taro.github.io/mmj-map/delivery.html">
+<link rel="icon" href="./favicon.svg">
+<link rel="stylesheet" href="./vendor/maplibre-gl/maplibre-gl.css">
+<link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main">地図へ飛ぶ</a>
+
+<header class="site-header">
+  <h1>配達区域を塗り分ける</h1>
+  <details class="site-note">
+    <summary>この頁でできること</summary>
+    <p>
+    宅配・出張・送迎の<strong>「この区域は配達料 300 円、その外は 600 円」</strong>を、
+    区域ごとの色で出します。区域の形（市区町村の境でも、手で引いた線でも）に金額を持たせた
+    GeoJSON を渡すだけです。<strong>色と金額は置く側が決めます。</strong>
+    凡例は「300 〜 600」のような区間ではなく、<strong>金額そのもの</strong>で出します（<code>exact</code>）。
+    <strong class="warn">この区域は架空です。実在の店の配達範囲ではありません。</strong>
+    </p>
+  </details>
+  <nav class="site-nav" aria-label="デモの一覧">
+    <a href="./index.html">はじめに</a>
+    <a href="./plain.html">素の地図</a>
+    <a href="./elements.html">HTML だけで置く</a>
+    <a href="./3d.html">建物を立てる</a>
+    <a href="./cluster.html">点をまとめる</a>
+    <a href="./poi.html">自前の POI</a>
+    <a href="./shops.html">お店を見て回る</a>
+    <a href="./route.html">経路と案内</a>
+    <a href="./walk.html">線だけで道案内</a>
+    <a href="./3d-route.html">3D で道案内</a>
+    <a href="./themes.html">配色を見くらべる</a>
+    <a href="./brand.html">サイトの色を当てる</a>
+    <a href="./regions.html">地域を切り替える</a>
+    <a href="./venue.html">会場の地図</a>
+    <a href="./circle.html">半径で囲む</a>
+    <a href="./raster.html">重ねる</a>
+    <a href="./rain.html">雨雲を動かす</a>
+    <a href="./flood.html">面で塗り分ける</a>
+    <a href="./delivery.html" aria-current="page">配達区域</a>
+    <a href="https://github.com/meta-taro/mmj-map">リポジトリ</a>
+  </nav>
+</header>
+
+<main id="main" class="map-area">
+  <mmj-map id="map" center="135.5000,34.6935" zoom="11" cooperative hash fullscreen>
+    <!--
+      **区域の形と金額は、置く側が渡す。**fee（配達料）が一致した色で塗る（exact）。
+      色はこの頁の作者が選んだもの。MMJ は色を作りません。
+    -->
+    <mmj-fill src="./data/delivery-sample.geojson" value-key="fee" exact
+              steps="300:#5fb98f,600:#e7b443,1000:#e0715a"
+              legend="配達料（架空）" unit="円" label-key="name"
+              attribution="配達区域は架空の見本です"></mmj-fill>
+    <mmj-marker lnglat="135.5000,34.6935" popup="お店（架空）"></mmj-marker>
+  </mmj-map>
+
+  <div id="notice" class="notice" hidden>
+    <div class="box">
+      <p>まだタイルの配信元がありません。<code>apps/demo/config.js</code> に設定します。</p>
+    </div>
+  </div>
+</main>
+
+<script type="module" src="./maplibre.js"></script>
+<script src="./vendor/pmtiles/pmtiles.js"></script>
+<script src="./config.js"></script>
+<script type="module">
+  // **属性を入れてから部品を読み込む。**逆にすると connectedCallback が先に走る。
+  const cfg = window.MMJ_CONFIG ?? {};
+  const map = document.getElementById('map');
+
+  if (!cfg.tilesUrl || !cfg.styleUrl) {
+    map.remove();
+    document.getElementById('notice').hidden = false;
+  } else {
+    map.setAttribute('tiles', cfg.tilesUrl);
+    map.setAttribute('style-url', cfg.styleUrl);
+    await import('./elements/index.js');
+  }
+</script>
+</body>
+</html>
