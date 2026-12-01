@@ -132,11 +132,13 @@
       if (region.fonts !== undefined) map.setAttribute('ideograph-fonts', region.fonts);
       // **下に出すコード例と揃える。**片方だけ直すと、画面が嘘になる
       map.setAttribute('fullscreen', '');
+      // 鉄道を事業者が決めた路線色で描く。**載せた色が無い線は、スタイルの色のまま**
+      map.setAttribute('rail-colors', '');
       stage.replaceChildren(map);
 
       // 画面に出ているものと、書く内容を一致させる。**片方だけ直すと嘘になる**
       const lang = region.lang === undefined ? '' : ` lang="${region.lang}"`;
-      snippet.textContent = `<mmj-map tiles="./tiles/${region.file}.pmtiles" style-url="./styles/modern-dark.json"${lang} fullscreen>`;
+      snippet.textContent = `<mmj-map tiles="./tiles/${region.file}.pmtiles" style-url="./styles/modern-dark.json"${lang} fullscreen rail-colors>`;
     };
 
     select.addEventListener('change', () => {

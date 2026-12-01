@@ -23,7 +23,11 @@
 
 /**
  * @typedef {object} RailLine
- * @property {string} match `name:ja` に含まれる文字列。**他の地域の線と重ならない長さで書く**
+ * @property {string} match 名前に含まれる文字列。**他の地域の線と重ならない長さで書く**
+ * @property {string} [key] どの名前で引くか（既定は `name:ja`）。**海外の線は `name:ja` を持たない**ことが多いので、
+ *   その土地の言葉の `name` で引く（台北・上海・ソウルで実測・2026-12-01）
+ * @property {boolean} [exact] 名前**全体**が一致したときだけ当てる。短い名前のため
+ *   （ソウルの「1호선」は「인천 도시철도 1호선」＝仁川の別の線の一部でもある）
  * @property {string} color 事業者が決めた色（`#RRGGBB`）
  * @property {string} [operator] 事業者
  * @property {string} [source] 色の出どころ
@@ -33,6 +37,62 @@ const OSAKA_METRO = "https://subway.osakametro.co.jp/css/station.css";
 const HANKYU = "https://www.hankyu.co.jp/station/css/style.css";
 const KINTETSU = "https://www.kintetsu.co.jp/common/rn/css/under.css";
 const NANKAI = "https://www.nankai.co.jp/common/css/style.css";
+const TAIPEI_METRO = "https://www.metro.taipei/css/global.css";
+const SHANGHAI_METRO =
+  "https://web.archive.org/web/20240721091737id_/http://service.shmetro.com/skin/css/rpresult.css";
+const LTA = "https://www.lta.gov.sg/content/dam/ltagov/getting_around/image/System%20Map.svg";
+const SEOUL_METRO = "http://www.seoulmetro.co.kr/kr/getLineData.do";
+const SEOUL_LINE9 = "https://www.metro9.co.kr/css/kor/acego.main.css";
+
+/**
+ * 海外の路線色（2026-12-01 に事業者・交通当局のサイトから写した）。
+ * **海外の線は `name:ja` をほとんど持たない**ので、その土地の言葉の `name` で引く。
+ *
+ * - **台北** — 同じ CSS に値が 2 組ある（経路検索と運行状況）。**経路検索の値**を写した
+ *   （線を見分けるための色。運行状況は 4 線で少しずつ違う）
+ * - **上海** — 事業者のサイトがこちらから繋がらず、**同じ CSS の保存版**（Internet Archive・2024-07）から写した。
+ *   2022-01 から中身が変わっていない。15 号線は 4 か所のうち 3 か所の値（1 か所は 14 号線の色の写し間違い）
+ * - **シンガポール** — 陸上交通庁（LTA）の路線図 SVG の色
+ * - **ソウル** — ソウル交通公社の路線図が読むデータ。**9 号線だけは、その線の事業者（ソウル市メトロ 9 号線）の色**
+ *
+ * **載せていないもの**: 桃園空港 MRT・ホーチミン 1 号線（事業者の値が見つからない）、
+ * 牛耳新設線・新林線（その線の事業者のサイトが応答しない）、上海の 3/4 号線の共用区間（2 線の色のどちらとも言えない）。
+ *
+ * **ソウルの「N호선」は名前全体で当てる。**仁川の「인천 도시철도 1호선」も同じタイルにあり、
+ * 一部一致ではソウルの色が付いてしまう。
+ *
+ * @type {readonly RailLine[]}
+ */
+const OVERSEAS = [
+  ...(/** @type {[string, string][]} */ ([
+    ["文湖線", "#C48D32"],
+    ["淡水信義線", "#E4002C"],
+    ["松山新店線", "#008659"],
+    ["中和新蘆線", "#F8B616"],
+    ["板南線", "#0070BD"],
+    ["環狀線", "#FFDA00"],
+  ])).map(([match, color]) => ({ match, color, key: "name", operator: "臺北捷運", source: TAIPEI_METRO })),
+  ...[
+    "#E3002B", "#8CC220", "#FCD600", "#461D84", "#944D9A", "#D40068", "#ED6F00", "#0094D8", "#87CAED",
+    "#C6AFD4", "#871C2B", "#007A60", "#E999C0", "#9A982F", "#C8B38E", "#98D1C0", "#BB796F", "#C09453",
+  ].map((color, i) => ({ match: `上海地铁${i + 1}号线`, color, key: "name", operator: "上海地铁", source: SHANGHAI_METRO })),
+  ...(/** @type {[string, string][]} */ ([
+    ["North South Line", "#E1251B"],
+    ["East West Line", "#00953B"],
+    ["East-West Line", "#00953B"],
+    ["North East Line", "#9E28B5"],
+    ["Circle Line", "#FF9E18"],
+    ["Downtown Line", "#0055B8"],
+    ["Thomson–East Coast Line", "#9D5918"],
+    ["Thomson-East Coast Line", "#9D5918"],
+  ])).map(([match, color]) => ({ match, color, key: "name", operator: "LTA", source: LTA })),
+  ...["#052F93", "#10A643", "#DE6D00", "#0099D1", "#A95094", "#D08D1A", "#657931", "#E74E6D"].flatMap((color, i) => [
+    { match: `${i + 1}호선`, color, key: "name", exact: true, operator: "서울교통공사", source: SEOUL_METRO },
+    { match: `서울 지하철 ${i + 1}호선`, color, key: "name", operator: "서울교통공사", source: SEOUL_METRO },
+  ]),
+  { match: "9호선", color: "#A86809", key: "name", exact: true, operator: "서울시메트로9호선", source: SEOUL_LINE9 },
+  { match: "서울 지하철 9호선", color: "#A86809", key: "name", operator: "서울시메트로9호선", source: SEOUL_LINE9 },
+];
 
 /**
  * 写した路線色（大阪・2026-11-30 に事業者のサイトから写した）。
@@ -73,6 +133,7 @@ export const RAIL_LINES = Object.freeze([
   { match: "南海電気鉄道南海本線", color: "#0077CE", operator: "南海電気鉄道", source: NANKAI },
   { match: "南海電気鉄道高野線", color: "#04873E", operator: "南海電気鉄道", source: NANKAI },
   { match: "南海電気鉄道汐見橋線", color: "#04873E", operator: "南海電気鉄道", source: NANKAI },
+  ...OVERSEAS,
 ]);
 
 /**
@@ -85,23 +146,32 @@ export function readRailColors(value) {
 }
 
 /**
- * 名前の一部で色を選ぶ式を作る。どれにも当たらなければ `fallback`（スタイルの色）。
+ * 1 行ぶんの「この線か」の式。名前の一部で当てる（`exact` なら名前全体）。
+ * @param {{ match: string, key?: string, exact?: boolean }} line
+ * @returns {unknown[]}
+ */
+function matches(line) {
+  const name = ["coalesce", ["get", line.key ?? "name:ja"], ""];
+  return line.exact === true ? ["==", name, line.match] : ["in", line.match, name];
+}
+
+/**
+ * 名前で色を選ぶ式を作る。どれにも当たらなければ `fallback`（スタイルの色）。
  *
- * @param {readonly { match: string, color: string }[]} lines
+ * @param {readonly { match: string, color: string, key?: string, exact?: boolean }[]} lines
  * @param {unknown} fallback 元の `line-color`。式のこともある（配色の差し替えで）
  * @returns {unknown}
  */
 export function railColorExpression(lines, fallback) {
   if (lines.length === 0) return fallback;
-  const name = ["coalesce", ["get", "name:ja"], ""];
-  return ["case", ...lines.flatMap((line) => [["in", line.match, name], line.color]), fallback];
+  return ["case", ...lines.flatMap((line) => [matches(line), line.color]), fallback];
 }
 
 /**
  * スタイルの `rail` の色を、路線色へ差し替える。**元のスタイルは書き換えない。**
  *
  * @param {any} style 読み込んだスタイル
- * @param {readonly { match: string, color: string }[]} [lines]
+ * @param {readonly { match: string, color: string, key?: string, exact?: boolean }[]} [lines]
  * @returns {{ style: any, applied: number }} `applied` は差し替えたレイヤの数
  */
 export function applyRailColors(style, lines = RAIL_LINES) {

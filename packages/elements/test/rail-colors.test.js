@@ -55,6 +55,22 @@ describe("railColorExpression", () => {
     expect(/** @type {unknown[]} */ (railColorExpression(SAMPLE, fallback)).at(-1)).toEqual(fallback);
   });
 
+  it("reads another name key when the line says so (overseas lines have no name:ja)", () => {
+    const lines = [{ match: "捷運板南線", color: "#0070BD", key: "name" }, ...SAMPLE];
+    expect(/** @type {unknown[]} */ (railColorExpression(lines, "#5A6470")).slice(1, 3)).toEqual([
+      ["in", "捷運板南線", ["coalesce", ["get", "name"], ""]],
+      "#0070BD",
+    ]);
+  });
+
+  it("matches the whole name when the line says so (「1호선」 is also part of 「인천 도시철도 1호선」)", () => {
+    const lines = [{ match: "1호선", color: "#052F93", key: "name", exact: true }];
+    expect(/** @type {unknown[]} */ (railColorExpression(lines, "#5A6470")).slice(1, 3)).toEqual([
+      ["==", ["coalesce", ["get", "name"], ""], "1호선"],
+      "#052F93",
+    ]);
+  });
+
   it("returns the fallback alone when the table is empty", () => {
     expect(railColorExpression([], "#5A6470")).toBe("#5A6470");
   });
@@ -92,7 +108,8 @@ describe("RAIL_LINES", () => {
     for (const line of RAIL_LINES) {
       expect(line.color).toMatch(/^#[0-9A-F]{6}$/);
       expect(line.match.length).toBeGreaterThan(1);
-      expect(line.source).toMatch(/^https:\/\//);
+      // http も許す。ソウル交通公社のデータは http でしか出ていない
+      expect(line.source).toMatch(/^https?:\/\//);
     }
   });
 
@@ -136,7 +153,66 @@ describe("RAIL_LINES", () => {
 
   it("does not let one entry swallow a later one (the first match wins)", () => {
     RAIL_LINES.forEach((line, i) => {
-      for (const later of RAIL_LINES.slice(i + 1)) expect(later.match.includes(line.match)).toBe(false);
+      // 名前全体で当てる行は、長い名前を飲み込まない
+      if (line.exact === true) return;
+      for (const later of RAIL_LINES.slice(i + 1)) {
+        if ((later.key ?? "name:ja") !== (line.key ?? "name:ja")) continue;
+        expect(later.match.includes(line.match), `${line.match} → ${later.match}`).toBe(false);
+      }
     });
+  });
+});
+
+/**
+ * `railColorExpression` と同じ規則で、タイルの 1 本の線に付く色を引く（無ければ undefined＝スタイルの色）。
+ * @param {Record<string, string>} props
+ */
+function colourOf(props) {
+  return RAIL_LINES.find((line) => {
+    const name = props[line.key ?? "name:ja"] ?? "";
+    return line.exact === true ? name === line.match : name.includes(line.match);
+  })?.color;
+}
+
+describe("RAIL_LINES overseas (names counted in the region tiles, 2026-12-01)", () => {
+  it("colours the lines as their names are written in the tiles", () => {
+    const known = {
+      捷運板南線: "#0070BD",
+      板南線: "#0070BD",
+      捷運淡水信義線: "#E4002C",
+      捷運文湖線: "#C48D32",
+      上海地铁1号线: "#E3002B",
+      上海地铁10号线: "#C6AFD4",
+      上海地铁18号线: "#C09453",
+      "Circle Line (CC)": "#FF9E18",
+      "East-West Line": "#00953B",
+      "Thomson–East Coast Line": "#9D5918",
+      "1호선": "#052F93",
+      "서울 지하철 1호선": "#052F93",
+      "9호선": "#A86809",
+    };
+    for (const [name, color] of Object.entries(known)) expect(colourOf({ name }), name).toBe(color);
+  });
+
+  it("leaves lines grey when no operator publishes a colour, or the name belongs to another city", () => {
+    const unknown = [
+      "인천 도시철도 1호선",
+      "인천 도시철도 2호선",
+      "3호선 - 4호선 연결선로",
+      "우이신설선",
+      "上海地铁3/4号线",
+      "桃園機場捷運",
+      "Đường sắt đô thị số 1 Thành phố Hồ Chí Minh (Phân đoạn Bến Thành - Suối Tiên)",
+      "Sentosa Express",
+      "Northeast Corridor",
+      "LIRR Main Line",
+    ];
+    for (const name of unknown) expect(colourOf({ name }), name).toBeUndefined();
+  });
+
+  it("does not colour Osaka lines with an overseas entry (Japanese tiles carry name too)", () => {
+    for (const name of ["大阪環状線", "Osaka Metro中央線", "JR東西線", "京阪電気鉄道京阪本線"]) {
+      expect(RAIL_LINES.filter((l) => l.key === "name" && name.includes(l.match)).map((l) => l.match), name).toEqual([]);
+    }
   });
 });
