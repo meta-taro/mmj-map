@@ -92,6 +92,7 @@ export function parseSteps(attribute) {
  *   valueKey?: string,
  *   steps?: readonly { at: number, color: string }[],
  *   exact?: boolean,
+ *   outline?: string,
  *   color?: string,
  *   opacity?: number,
  *   attribution?: string,
@@ -123,8 +124,11 @@ export function buildFillSpec(input) {
     // **下の地図が読めなくなると、避難に使えない**
     paint: { "fill-color": color, "fill-opacity": opacity },
   };
+  const outline = outlineLayer(input.id, input.outline, color);
 
-  if (blur === 0 && labelKey === "") return { sourceId: input.id, source: source(input.src), layers: [fill] };
+  if (blur === 0 && labelKey === "") {
+    return { sourceId: input.id, source: source(input.src), layers: [fill, ...outline] };
+  }
 
   if (typeof input.src === "string") {
     throw new Error("blur と label-key には形そのものが要ります（src の URL を取ってから GeoJSON で渡してください）");
@@ -137,7 +141,8 @@ export function buildFillSpec(input) {
 
   if (blur === 0) {
     const data = { type: "FeatureCollection", features: [...prepared.data.features, ...labels] };
-    return { sourceId: input.id, source: source(data), layers: [{ ...fill, filter: SHAPES }, ...label] };
+    const shapes = outline.length > 0 ? [{ ...outline[0], filter: SHAPES }] : [];
+    return { sourceId: input.id, source: source(data), layers: [{ ...fill, filter: SHAPES }, ...shapes, ...label] };
   }
 
   // **ぼかした範囲は、地表に貼った 1 枚の画像で描く**（濃さは形までの距離で決める。`fill-blur.js`）。
@@ -156,6 +161,35 @@ export function buildFillSpec(input) {
     raster,
     layers: [layer, ...label],
   };
+}
+
+/** 縁の線の太さ（px）。**となりの区域との境が読める**細さ */
+const OUTLINE_WIDTH = 2;
+
+/**
+ * 区域の縁の線。**塗りは半透明なので、となりと色が近いと、どこで変わるかが読めない。**
+ *
+ * `outline` が無ければ描かない（これまでと同じ）。空なら塗りと同じ色を透かさずに、
+ * 色を渡せばその色で引く。**ぼかした範囲には引かない**（縁をぼかしているので、線と食い違う）。
+ *
+ * @param {string} id
+ * @param {string | undefined} outline
+ * @param {unknown} paintColor
+ * @returns {any[]}
+ */
+function outlineLayer(id, outline, paintColor) {
+  if (typeof outline !== "string") return [];
+  const color = outline.trim();
+  // **スタイルへそのまま渡る値**なので、色に見えないものは通さない
+  if (color !== "" && !isColorLike(color)) throw new Error(`outline を色として読めません: ${color}`);
+  return [
+    {
+      id: `${id}-outline`,
+      type: "line",
+      source: id,
+      paint: { "line-color": color === "" ? paintColor : color, "line-width": OUTLINE_WIDTH, "line-opacity": 1 },
+    },
+  ];
 }
 
 /**

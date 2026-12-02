@@ -162,6 +162,7 @@ export class MmjFill extends HTMLElement {
         valueKey: this.getAttribute("value-key") ?? "",
         steps,
         exact: this.hasAttribute("exact"),
+        outline: this.getAttribute("outline") ?? undefined,
         color: this.getAttribute("color") ?? undefined,
         opacity: readNumber(this.getAttribute("opacity")),
         blur: readNumber(this.getAttribute("blur")),

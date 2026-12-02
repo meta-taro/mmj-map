@@ -1626,6 +1626,7 @@ MMJ のデモもそうしています（`apps/demo/data/README.md`）。
 | `legend` | 凡例の見出し。**渡さなければ凡例は出ません**（下記） |
 | `exact` | **値が一致した面だけ塗ります**（区間で塗りません）。配達料・交通費のように決まった値で分かれる面に使います。凡例も区間ではなく値そのものになります（下の「配達区域」） |
 | `unit` | 凡例の数の後ろに付ける単位（`円`・`m` など）。桁は区切って出します |
+| `outline` | **区域の縁に線を引きます**。値なしなら塗りと同じ色（透かさない）、`outline="#ffffff"` のように色を渡せばその色です。塗りは半透明なので、となりの区域と色が近いと境が読めません。`blur` のときは引きません |
 | `opacity` | 透かし具合。既定 0.55。**下の地図が読めなくなると避難に使えません** |
 | `before` | この layer の下に入れる。既定は**最初のラベル層の下** |
 | `attribution` | **出典と時点**。`© OpenStreetMap contributors` の隣に出ます |
@@ -1659,25 +1660,27 @@ MMJ のデモもそうしています（`apps/demo/data/README.md`）。
 > 実物は <http://localhost:8787/flood.html>（**架空の見本**です。
 > 四角が規則的に並んでいるのがその印で、実際の浸水想定は地形なりの形になります）。
 
-### 配達区域を、金額で塗り分ける（`exact`・`unit`）
+### 配達区域を、金額で塗り分ける（`exact`・`unit`・`outline`）
 
 宅配・出張・送迎の「この区域は 300 円、その外は 600 円」は、**区間ではなく決まった金額**です。
 区間で塗ると 450 円の区域が 300 円の色になり、凡例も「300 〜 600」と出て、
 その間の金額があるように読めてしまいます。`exact` を付けると、**金額が一致した面だけ**を塗ります。
 
 ```html
-<mmj-map center="135.50,34.69" zoom="11">
-  <mmj-fill src="./delivery.geojson" value-key="fee" exact
+<mmj-map center="135.50,34.69" zoom="9">
+  <mmj-fill src="./delivery.geojson" value-key="fee" exact outline
             steps="300:#5fb98f,600:#e7b443,1000:#e0715a"
             legend="配達料" unit="円" label-key="name"></mmj-fill>
   <mmj-marker lnglat="135.50,34.69" popup="お店"></mmj-marker>
 </mmj-map>
 ```
 
-- 区域は 1 つずつ Polygon にして、`fee` のような属性に金額を持たせます。**重ねずに**、内側の区域は外側の穴にします（重ねると色が混ざります）
+- 区域は 1 つずつ Polygon（か MultiPolygon）にして、`fee` のような属性に金額を持たせます。**重ねずに**、内側の区域は外側の穴にします（重ねると色が混ざります）
 - **区域の形は置く側が用意します**（MMJ はデータを持ちません）。市区町村の境で分けるなら、国土交通省の「国土数値情報（行政区域）」から形を取り出せます。その出典は `attribution` に書いてください
+- 同じ金額の市区町村が並ぶなら、**先に 1 つの面にまとめて**から渡すと、間に境の線が出ません（[mapshaper](https://github.com/mbloch/mapshaper) の `-dissolve2` など）
+- `outline` で区域の縁に線を引くと、どこで金額が変わるかが一目で読めます
 - `steps` に無い金額の面と、金額を持たない面は塗りません
-- 実物は <https://meta-taro.github.io/mmj-map/delivery.html>（**区域は架空です**）
+- 実物は <https://meta-taro.github.io/mmj-map/delivery.html>（大阪市・大阪府・兵庫・京都・奈良の**実際の境**で塗っています。**配達料は架空です**）
 
 ### だいたいの場所を、形で示す（`color`・`blur`・`label-key`）
 

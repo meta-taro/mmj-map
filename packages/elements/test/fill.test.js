@@ -193,3 +193,54 @@ describe("buildFillSpec exact", () => {
     expect(color[3]).toBe("#7cc4a4");
   });
 });
+
+/**
+ * **区域の境に縁を引く**（配達区域・市区町村の境）。
+ * 塗りは半透明なので、となりの区域と色が近いと**どこで変わるかが読めない**。
+ */
+describe("buildFillSpec outline", () => {
+  const fees = [
+    { at: 300, color: "#5fb98f" },
+    { at: 600, color: "#e7b443" },
+  ];
+  const base = { id: "d", src: "./d.geojson", valueKey: "fee", steps: fees, exact: true };
+
+  it("付けなければ、縁の線は描かない（これまでと同じ）", () => {
+    expect(buildFillSpec(base).layers.map((layer) => layer.type)).toEqual(["fill"]);
+  });
+
+  it("値なしで付けると、塗りと同じ色で縁を描く（透かさない）", () => {
+    const spec = buildFillSpec({ ...base, outline: "" });
+    const line = spec.layers.find((layer) => layer.type === "line");
+    expect(line.id).toBe("d-outline");
+    expect(line.source).toBe("d");
+    expect(line.paint["line-color"]).toEqual(spec.layers[0].paint["fill-color"]);
+    expect(line.paint["line-opacity"]).toBe(1);
+  });
+
+  it("色を渡せば、その色で縁を描く", () => {
+    const line = buildFillSpec({ ...base, outline: "#ffffff" }).layers.find((layer) => layer.type === "line");
+    expect(line.paint["line-color"]).toBe("#ffffff");
+  });
+
+  it("色に見えないものは通さない", () => {
+    expect(() => buildFillSpec({ ...base, outline: "url(x)" })).toThrow(/outline/);
+  });
+
+  it("名札があっても、縁は面だけに引く（名札の点に線を引かない）", () => {
+    const zone = {
+      type: "Feature",
+      properties: { fee: 300, name: "大阪市 300円" },
+      geometry: { type: "Polygon", coordinates: [[[135, 34], [135.1, 34], [135.1, 34.1], [135, 34]]] },
+    };
+    const spec = buildFillSpec({
+      ...base,
+      src: { type: "FeatureCollection", features: [zone] },
+      labelKey: "name",
+      outline: "",
+    });
+    expect(spec.layers.map((layer) => layer.type)).toEqual(["fill", "line", "symbol"]);
+    const [fill, line] = spec.layers;
+    expect(line.filter).toEqual(fill.filter);
+  });
+});
