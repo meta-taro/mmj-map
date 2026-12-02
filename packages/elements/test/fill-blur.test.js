@@ -216,3 +216,43 @@ describe("buildFillSpec — blurred areas", () => {
     expect(() => buildFillSpec({ ...base, src: "./areas.geojson" })).toThrow(/blur/);
   });
 });
+
+/**
+ * **名札は、形の縁からいちばん遠い所に置く。**
+ * 市を囲む「市の外」のような輪の形で、南北の真ん中を切ると、市のすぐ隣（輪の細い所）に落ちる。
+ * そこは市の名札とぶつかり、名札が出なくなる。
+ */
+describe("labelPoints（輪の形）", () => {
+  // 北が太く（y 6〜10）、南と左右が細い（幅 0.5〜2）輪
+  const ring = {
+    type: "Feature",
+    properties: { name: "市の外" },
+    geometry: {
+      type: "Polygon",
+      coordinates: [
+        [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]],
+        [[2, 0.5], [2, 6], [8, 6], [8, 0.5], [2, 0.5]],
+      ],
+    },
+  };
+  /** 縁までのいちばん近い距離 @param {[number, number]} p */
+  const edgeDistance = ([x, y]) => {
+    let best = Infinity;
+    for (const r of ring.geometry.coordinates) {
+      for (let i = 1; i < r.length; i++) {
+        const [ax, ay] = /** @type {[number, number]} */ (r[i - 1]);
+        const [bx, by] = /** @type {[number, number]} */ (r[i]);
+        const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+        best = Math.min(best, Math.hypot(x - (ax + t * (bx - ax)), y - (ay + t * (by - ay))));
+      }
+    }
+    return best;
+  };
+
+  it("輪のいちばん太い所に置く（細い所に置かない）", () => {
+    const [point] = labelPoints(prepareAreas(ring)?.data, "name");
+    const [x, y] = /** @type {[number, number]} */ (point?.geometry.coordinates ?? [0, 0]);
+    expect(y).toBeGreaterThan(6);
+    expect(edgeDistance([x, y])).toBeGreaterThan(1.8);
+  });
+});

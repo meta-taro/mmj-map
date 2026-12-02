@@ -16,7 +16,7 @@
  * `docs/elements/README.md` の「防災・避難で使うときの約束」）。
  */
 
-import { labelLayer } from "./circle.js";
+import { CIRCLE_DEFAULTS, labelLayer } from "./circle.js";
 import { blurRaster, FILL_BLUR, labelPoints, prepareAreas, SHAPES } from "./fill-blur.js";
 
 /** 既定値。**色は持たない**（置く側が渡す）ので、ここにあるのは濃さだけ */
@@ -27,6 +27,87 @@ export const FILL_DEFAULTS = {
    */
   opacity: 0.55,
 };
+
+/** 札の絵の一辺（px・`pixelRatio` 2 で描く）と、角の丸み */
+const BADGE_SIDE = 32;
+const BADGE_RADIUS = 10;
+
+/**
+ * 名札の札（区域の色の角丸に、濃い字）。
+ *
+ * **地図の地名は明るい灰の字**なので、名札を同じ字で出すと「大阪市 300円」が
+ * 「豊中市」と同じ重さに見える。**札の色は区域の塗りと同じ式**で付ける（絵は 1 枚・SDF で色を後から付ける）。
+ */
+export const FILL_BADGE = {
+  imageId: "mmj-fill-badge",
+  /** 濃い字。**塗りの色は置く側が選ぶ**ので、明るい色にも暗めの色にも読める濃さにする */
+  textColor: "#14181d",
+  textSize: 14,
+  /** 字のまわりの余白（px・上 右 下 左） */
+  padding: [3, 7, 3, 7],
+  imageOptions: {
+    sdf: true,
+    pixelRatio: 2,
+    // **角は伸ばさず、まん中だけ伸ばす**（字の長さに合わせて横に伸びても、角が潰れない）
+    stretchX: [[BADGE_RADIUS, BADGE_SIDE - BADGE_RADIUS]],
+    stretchY: [[BADGE_RADIUS, BADGE_SIDE - BADGE_RADIUS]],
+    content: [BADGE_RADIUS, BADGE_RADIUS, BADGE_SIDE - BADGE_RADIUS, BADGE_SIDE - BADGE_RADIUS],
+  },
+};
+
+/**
+ * 札の絵（角丸の四角）。**SDF**（縁までの距離で濃さを決める）なので、色は `icon-color` で後から付く。
+ * MapLibre の SDF は濃さ 192 前後を縁として描く。
+ * @returns {{ width: number, height: number, data: Uint8Array }}
+ */
+export function badgeImage() {
+  const side = BADGE_SIDE;
+  const data = new Uint8Array(side * side * 4);
+  const inner = side / 2 - BADGE_RADIUS - 1;
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      // 角丸の四角までの符号付き距離（内側が正）
+      const dx = Math.max(Math.abs(x + 0.5 - side / 2) - inner, 0);
+      const dy = Math.max(Math.abs(y + 0.5 - side / 2) - inner, 0);
+      const distance = BADGE_RADIUS - Math.hypot(dx, dy);
+      const alpha = Math.round(Math.min(255, Math.max(0, 192 + distance * 24)));
+      data[(y * side + x) * 4 + 3] = alpha;
+    }
+  }
+  return { width: side, height: side, data };
+}
+
+/**
+ * 札に載せた名札の layer。**札の色は塗りと同じ式**（名札の点も色を決める値を持つ）。
+ * @param {string} id
+ * @param {unknown} color 塗りの色（式か色）
+ */
+function badgeLabelLayer(id, color) {
+  return {
+    id: `${id}-label`,
+    type: "symbol",
+    source: id,
+    filter: ["==", ["geometry-type"], "Point"],
+    layout: {
+      "text-field": ["get", "label"],
+      "text-font": [CIRCLE_DEFAULTS.font],
+      "text-size": FILL_BADGE.textSize,
+      "icon-image": FILL_BADGE.imageId,
+      "icon-text-fit": "both",
+      "icon-text-fit-padding": FILL_BADGE.padding,
+      // **重なったら出さない**（重ねて読めなくしない）。地名には勝つ（名札の layer は上に置く）
+      "text-allow-overlap": false,
+      "icon-allow-overlap": false,
+      // **となりの区域の札とぶつかったら、上下左右へずらして両方出す**（市とその外の札は近くに来やすい）
+      "text-variable-anchor": ["center", "bottom", "top", "right", "left"],
+      "text-radial-offset": 1.6,
+    },
+    paint: {
+      "icon-color": color,
+      "text-color": FILL_BADGE.textColor,
+    },
+  };
+}
 
 /**
  * 色として通してよい形か。
@@ -99,7 +180,7 @@ export function parseSteps(attribute) {
  *   blur?: number,
  *   labelKey?: string,
  * }} input
- * @returns {{ sourceId: string, source: any, layers: any[], raster?: any }}
+ * @returns {{ sourceId: string, source: any, layers: any[], raster?: any, images?: { id: string, image: { width: number, height: number, data: Uint8Array }, options: any }[] }}
  */
 export function buildFillSpec(input) {
   if (!input.id) throw new Error("id が要ります（source 名が衝突すると後勝ちで消えます）");
@@ -136,13 +217,17 @@ export function buildFillSpec(input) {
   const prepared = prepareAreas(input.src);
   if (prepared === null) throw new Error("描ける形がありません（Polygon / MultiPolygon が 0 件）");
 
-  const labels = labelKey === "" ? [] : labelPoints(prepared.data, labelKey);
+  const labels = labelKey === "" ? [] : labelPoints(prepared.data, labelKey, input.valueKey);
   const label = labels.length > 0 ? [labelLayer(input.id)] : [];
 
   if (blur === 0) {
     const data = { type: "FeatureCollection", features: [...prepared.data.features, ...labels] };
     const shapes = outline.length > 0 ? [{ ...outline[0], filter: SHAPES }] : [];
-    return { sourceId: input.id, source: source(data), layers: [{ ...fill, filter: SHAPES }, ...shapes, ...label] };
+    const layers = [{ ...fill, filter: SHAPES }, ...shapes];
+    if (labels.length === 0) return { sourceId: input.id, source: source(data), layers };
+    // **名札は区域の色の札に載せる。**地図の地名と同じ字で出すと、金額が地名に埋もれる
+    const badge = { id: FILL_BADGE.imageId, image: badgeImage(), options: FILL_BADGE.imageOptions };
+    return { sourceId: input.id, source: source(data), layers: [...layers, badgeLabelLayer(input.id, color)], images: [badge] };
   }
 
   // **ぼかした範囲は、地表に貼った 1 枚の画像で描く**（濃さは形までの距離で決める。`fill-blur.js`）。

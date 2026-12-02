@@ -72,8 +72,9 @@ export function prepareAreas(geojson) {
  *
  * @param {any} collection prepareAreas の data
  * @param {string} key 名前の入った属性
+ * @param {string} [keep] 点へ写す属性（札の色を決める値）
  */
-export function labelPoints(collection, key) {
+export function labelPoints(collection, key, keep) {
   /** @type {any[]} */
   const points = [];
   for (const feature of collection.features) {
@@ -82,7 +83,9 @@ export function labelPoints(collection, key) {
     if (label === "") continue;
     const coordinates = insidePoint(largest(polygonsOf(feature.geometry)));
     if (coordinates === null) continue;
-    points.push({ type: "Feature", properties: { label }, geometry: { type: "Point", coordinates } });
+    // **札の色を区域と合わせるため**、色を決める値（`value-key`）も点へ写す
+    const kept = typeof keep === "string" && keep !== "" ? { [keep]: feature.properties?.[keep] } : {};
+    points.push({ type: "Feature", properties: { label, ...kept }, geometry: { type: "Point", coordinates } });
   }
   return points;
 }
@@ -306,15 +309,53 @@ function largest(polygons) {
   return polygons.reduce((best, rings) => (size(rings) > size(best) ? rings : best), polygons[0] ?? []);
 }
 
+/** 縁からいちばん遠い点を探すときの、1 回の格子の目の数（一辺）と、細かくする回数 */
+const POLE_GRID = 16;
+const POLE_ROUNDS = 6;
+
 /**
- * 南北の真ん中を東西に切って、内側の区間のいちばん長いものの真ん中。
+ * **縁からいちばん遠い内側の点**（名札の置き場所）。
+ *
+ * 南北の真ん中を切る置き方は、市を囲む「市の外」のような輪で、**輪の細い所（市のすぐ隣）**に落ちる。
+ * そこでは隣の名札とぶつかって名札が出ない。格子で縁からの距離を測り、いちばん遠い目の
+ * まわりを細かくして詰める（経度は緯度で縮めて測る）。
+ *
  * @param {number[][][]} rings
  * @returns {[number, number] | null}
  */
 function insidePoint(rings) {
   const outer = rings[0];
   if (outer === undefined) return null;
+  const [west, east] = extent([outer], 0);
   const [south, north] = extent([outer], 1);
+  const shrink = Math.cos((((south + north) / 2) * Math.PI) / 180);
+  /** @type {[number, number] | null} */
+  let best = fallbackPoint(rings, south, north);
+  let bestDistance = best === null ? -1 : edgeDistance(rings, best, shrink);
+  let [cx, cy, halfW, halfH] = [(west + east) / 2, (south + north) / 2, (east - west) / 2, (north - south) / 2];
+  for (let round = 0; round < POLE_ROUNDS; round += 1) {
+    for (let i = 0; i <= POLE_GRID; i += 1) {
+      for (let j = 0; j <= POLE_GRID; j += 1) {
+        /** @type {[number, number]} */
+        const point = [cx - halfW + (2 * halfW * i) / POLE_GRID, cy - halfH + (2 * halfH * j) / POLE_GRID];
+        if (!isInside(rings, point)) continue;
+        const distance = edgeDistance(rings, point, shrink);
+        if (distance > bestDistance) [best, bestDistance] = [point, distance];
+      }
+    }
+    if (best === null) return null;
+    // いちばん遠い目のまわり（目 2 つ分）を、次の回で細かく見る
+    [cx, cy, halfW, halfH] = [best[0], best[1], (2 * halfW) / POLE_GRID, (2 * halfH) / POLE_GRID];
+  }
+  return best;
+}
+
+/**
+ * 格子が細い形をまたいで 1 つも内側に当たらないときの控え。南北の真ん中を東西に切り、内側のいちばん長い区間の真ん中。
+ * @param {number[][][]} rings @param {number} south @param {number} north
+ * @returns {[number, number] | null}
+ */
+function fallbackPoint(rings, south, north) {
   const y = (south + north) / 2;
   const crossings = rings.flatMap((ring) => crossingsAt(ring, y)).sort((a, b) => a - b);
   /** @type {[number, number] | null} */
@@ -325,6 +366,32 @@ function insidePoint(rings) {
     if (best === null || east - west > best[1] - best[0]) best = [west, east];
   }
   return best === null ? null : [(best[0] + best[1]) / 2, y];
+}
+
+/** 点が内側か（穴の中は外） @param {number[][][]} rings @param {[number, number]} point */
+function isInside(rings, [x, y]) {
+  let inside = false;
+  for (const ring of rings) {
+    for (const crossing of crossingsAt(ring, y)) if (crossing > x) inside = !inside;
+  }
+  return inside;
+}
+
+/** 縁（穴の縁も）までのいちばん近い距離。経度は `shrink` で縮める @param {number[][][]} rings @param {[number, number]} point @param {number} shrink */
+function edgeDistance(rings, [x, y], shrink) {
+  let nearest = Infinity;
+  for (const ring of rings) {
+    for (let i = 1; i < ring.length; i += 1) {
+      const [x1, y1] = /** @type {[number, number]} */ (ring[i - 1]);
+      const [x2, y2] = /** @type {[number, number]} */ (ring[i]);
+      const [ax, bx, px] = [x1 * shrink, x2 * shrink, x * shrink];
+      const [dx, dy] = [bx - ax, y2 - y1];
+      const length = dx * dx + dy * dy;
+      const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (y - y1) * dy) / length));
+      nearest = Math.min(nearest, Math.hypot(px - (ax + t * dx), y - (y1 + t * dy)));
+    }
+  }
+  return nearest;
 }
 
 /** 輪が y を横切る x の並び @param {number[][]} ring @param {number} y */

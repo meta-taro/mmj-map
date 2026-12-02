@@ -188,6 +188,10 @@ export class MmjFill extends HTMLElement {
       }
       // **塗りはラベルの下へ。**上へ置くと地名も駅名も読めなくなる。
       // **名札だけは上へ。**下に置くと地図の地名に押し負けて出ない
+      // **名札の札の絵は、layer より先に置く。**無いと名札ごと出ない。札は全部の面で 1 枚を使い回す
+      for (const badge of spec.images ?? []) {
+        if (!map.hasImage(badge.id)) map.addImage(badge.id, badge.image, badge.options);
+      }
       const below = this.getAttribute("before") ?? firstSymbolLayerId(map.getStyle());
       for (const layer of spec.layers) {
         const before = layer.type !== "symbol" && below && map.getLayer(below) ? below : undefined;

@@ -65,7 +65,7 @@
 </header>
 
 <main id="main" class="map-area">
-  <mmj-map id="map" center="135.5800,34.7000" zoom="8.5" cooperative hash fullscreen>
+  <mmj-map id="map" center="135.1300,34.7600" zoom="8.2" cooperative hash fullscreen>
     <!--
       **区域の形と金額は、置く側が渡す。**fee（配達料）が一致した色で塗る（exact）。
       形は国土数値情報（行政区域）の市区町村を、区域ごとに 1 つの面へまとめて間引いたもの。
@@ -99,6 +99,12 @@
   } else {
     map.setAttribute('tiles', cfg.tilesUrl);
     map.setAttribute('style-url', cfg.styleUrl);
+    // **携帯の幅では、大阪を真ん中にして一段引く。**PC 向けの位置（兵庫の札を凡例の右へ逃がすため西寄り）のままだと、
+    // 大阪が右端に寄って、大阪市と市の外の札が切れる
+    if (map.clientWidth < 600) {
+      map.setAttribute('center', '135.4600,34.7600');
+      map.setAttribute('zoom', '7.0');
+    }
     await import('./elements/index.js');
   }
 </script>

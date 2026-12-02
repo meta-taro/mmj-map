@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FILL_DEFAULTS, buildFillSpec, legendItems, parseSteps } from "../src/fill.js";
+import { FILL_BADGE, FILL_DEFAULTS, buildFillSpec, legendItems, parseSteps } from "../src/fill.js";
 
 /**
  * **面で塗るもの**（浸水深・地盤・震度・土砂災害の区域）。
@@ -242,5 +242,62 @@ describe("buildFillSpec outline", () => {
     expect(spec.layers.map((layer) => layer.type)).toEqual(["fill", "line", "symbol"]);
     const [fill, line] = spec.layers;
     expect(line.filter).toEqual(fill.filter);
+  });
+});
+
+/** 金額を持つ区域（名札の試験用） @param {number} fee */
+const feeZone = (fee) => ({
+  type: "Feature",
+  properties: { fee, name: `${fee}円` },
+  geometry: { type: "Polygon", coordinates: [[[135, 34], [135.1, 34], [135.1, 34.1], [135, 34]]] },
+});
+
+/**
+ * **金額の名札は、地名に埋もれさせない。**地図の地名と同じ色・同じ字で出すと、
+ * 「大阪市 300円」が「豊中市」と同じ重さに見える。**区域の色の札**に載せる。
+ */
+describe("buildFillSpec の名札（札）", () => {
+  const fees = [
+    { at: 300, color: "#5fb98f" },
+    { at: 600, color: "#e7b443" },
+  ];
+  const build = () =>
+    buildFillSpec({
+      id: "d",
+      src: { type: "FeatureCollection", features: [feeZone(300), feeZone(600)] },
+      valueKey: "fee",
+      steps: fees,
+      exact: true,
+      labelKey: "name",
+    });
+
+  it("名札は区域の色の札に載る（色は塗りと同じ式）", () => {
+    const spec = build();
+    const label = spec.layers.find((layer) => layer.type === "symbol");
+    expect(label.layout["icon-image"]).toBe(FILL_BADGE.imageId);
+    expect(label.layout["icon-text-fit"]).toBe("both");
+    expect(label.paint["icon-color"]).toEqual(spec.layers[0].paint["fill-color"]);
+  });
+
+  it("札の字は濃い色で、地名の字（明るい灰）と分かれる", () => {
+    const label = build().layers.find((layer) => layer.type === "symbol");
+    expect(label.paint["text-color"]).toBe(FILL_BADGE.textColor);
+    expect(label.layout["text-size"]).toBeGreaterThan(13);
+  });
+
+  it("名札の点は、色を決める値を持つ（札の色が区域と合う）", () => {
+    const points = build().source.data.features.filter((/** @type {any} */ f) => f.geometry.type === "Point");
+    expect(points.map((/** @type {any} */ f) => f.properties.fee)).toEqual([300, 600]);
+  });
+
+  it("札の絵を 1 枚渡す（伸ばして使う・色は後から付ける）", () => {
+    const [image] = build().images ?? [];
+    expect(image?.id).toBe(FILL_BADGE.imageId);
+    expect(image?.options.sdf).toBe(true);
+    expect(image?.image.data).toHaveLength((image?.image.width ?? 0) * (image?.image.height ?? 0) * 4);
+  });
+
+  it("名札が無ければ、札の絵も渡さない", () => {
+    expect(buildFillSpec({ id: "d", src: "./d.geojson", valueKey: "fee", steps: fees, exact: true }).images).toBeUndefined();
   });
 });
