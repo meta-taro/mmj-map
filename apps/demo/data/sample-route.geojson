@@ -101,8 +101,10 @@
     {
       "type": "Feature",
       "properties": {
-        "instruction": "横断歩道の先、角のビルの手前を左へ。歩行者用信号を渡ってすぐです",
-        "image": "./data/photos/route-corner.jpg"
+        "instruction": "「喫茶 みほん」の看板の角を左へ。歩行者用信号を渡ってすぐです",
+        "image": "./data/photos/route-corner.jpg",
+        "bearing": 180,
+        "target-width-m": 1.8
       },
       "geometry": {
         "type": "Point",
