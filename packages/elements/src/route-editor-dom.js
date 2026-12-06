@@ -38,6 +38,7 @@ const CSS = `
 .mmj-re-vertex:focus-visible { outline: 3px solid var(--mmj-re-accent); outline-offset: 2px; border-radius: 50%; }
 .mmj-re-form { display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
 .mmj-re-form label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.mmj-re-form details > * + * { margin-top: 6px; }
 .mmj-re-form input { font: inherit; font-size: 14px; min-height: 36px; padding: 4px 8px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; }
 .mmj-re-form img { width: 100%; max-height: 96px; object-fit: cover; border-radius: 6px; }
 .mmj-re-form button, .mmj-re-remove { font: inherit; min-height: 36px; padding: 4px 10px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
@@ -165,9 +166,13 @@ export function vertexMenu(onRemove) {
  * 案内の点の入力欄。**打っている間は保存しない**——欄を離れたとき（`change`）に 1 回だけ渡す。
  * 打つたびに渡すと、「1 つ戻す」が 1 字ずつ戻ることになる。
  *
- * @param {{ instruction: string, image: string }} step
+ * **撮った向きと看板の幅は、写真の下にたたんで置く。**写真を置いた人だけが開けばよく、
+ * ひとことだけの案内では邪魔になる。今は地図に出ないが、カメラをかざす案内で写真を
+ * 位置合わせの起点にするときに要る（撮った日に書いておかないと、現地で測り直しになる）。
+ *
+ * @param {{ instruction: string, image: string, bearing?: string, targetWidth?: string }} step
  * @param {{
- *   onChange: (change: { instruction?: string, image?: string }) => void,
+ *   onChange: (change: { instruction?: string, image?: string, bearing?: string, targetWidth?: string }) => void,
  *   onRemove: () => void,
  * }} handlers
  */
@@ -214,9 +219,39 @@ export function stepForm(step, handlers) {
     handlers.onChange({ image: photo.field.value });
   });
 
+  const sight = sightFields(step, handlers.onChange);
   const remove = button("この案内を消す", handlers.onRemove);
-  form.append(words.label, photo.label, preview, broken, remove);
+  form.append(words.label, photo.label, preview, broken, sight, remove);
   return { form, focus: () => words.field.focus() };
+}
+
+/**
+ * 撮った向きと看板の幅の欄（たたんでおく）。**値が入っていれば開いて見せる**（入れたことを忘れない）。
+ * @param {{ bearing?: string, targetWidth?: string }} step
+ * @param {(change: { bearing?: string, targetWidth?: string }) => void} onChange
+ */
+function sightFields(step, onChange) {
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = "写真の撮り方（任意）";
+  // **`display:flex` にしない。**開け閉めの三角が消え、押せる見出しに見えなくなる
+  summary.style.cursor = "pointer";
+  summary.style.padding = "8px 0";
+  const bearing = input("撮った向き（度・北 0／東 90／南 180／西 270）", step.bearing ?? "", "例: 90");
+  const width = input("写っている看板の実際の幅（m）", step.targetWidth ?? "", "例: 1.8");
+  bearing.field.inputMode = "decimal";
+  width.field.inputMode = "decimal";
+  bearing.field.addEventListener("change", () => onChange({ bearing: bearing.field.value }));
+  width.field.addEventListener("change", () => onChange({ targetWidth: width.field.value }));
+  const note = document.createElement("p");
+  note.style.margin = "0";
+  note.style.fontSize = "12px";
+  note.textContent = "看板・店名の板を正面から撮り、点はその撮った場所に置きます。幅はメジャーで測ります。";
+  details.open = (step.bearing ?? "") !== "" || (step.targetWidth ?? "") !== "";
+  // **開け閉めで欄の高さが変わる。**吹き出しを置き直してもらう（写真が入ったときと同じ理由）
+  details.addEventListener("toggle", () => details.closest("form")?.dispatchEvent(new Event(RESIZE_EVENT)));
+  details.append(summary, note, bearing.label, width.label);
+  return details;
 }
 
 /** @param {string} caption @param {string} value @param {string} placeholder */

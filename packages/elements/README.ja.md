@@ -309,6 +309,16 @@ AI に経路と案内文を作らせて、この形で渡す使い方を想定�
 置き終わると `mmj-route-ready` が要素と `<mmj-map>` の両方へ飛びます（`detail.steps` が案内の件数）。
 **0 件でも気づけるように**、件数を画面へ出すことを勧めます。
 
+#### 現在地で案内する（`locate`・0.17.0）
+
+```html
+<mmj-route src="/routes/shop-123.geojson" fit steps ends locate></mmj-route>
+```
+
+「現在地で案内」の釦を押すと、現在地を**経路の線の上へ寄せて**描き、「次の角まで ◯m」とその角の写真を出します。
+**位置はどこにも送りません**。埋め込み（iframe）では、埋め込む側に `allow="geolocation"` が要ります（HTTPS の頁だけ）。
+詳しくは [`docs/elements/README.md`](https://github.com/meta-taro/mmj-map/blob/develop/docs/elements/README.md)。
+
 #### **経路は計算しません**
 
 計算には道路グラフとルーティングエンジンが要り、それは D-003（地図サーバーを立てない）の

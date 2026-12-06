@@ -81,7 +81,7 @@ npx @mmj-map/tiles extract osaka --bbox=135.4,34.6,135.6,34.8
 | `<mmj-marker>` | One point with an optional popup. `draggable` lets people move it to the right spot (finger, mouse or arrow keys), within `drag-radius` metres |
 | `<mmj-poi>` | Your own GeoJSON points, with optional rich cards and a linked list |
 | `<mmj-cluster>` | Many points, grouped as you zoom out. `weight-key` sums counts (e.g. shops per station); `mmj-visible` and `select(id)` keep your own list in step with the map |
-| `<mmj-route>` | A path with step-by-step callouts (it does **not** compute routes) |
+| `<mmj-route>` | A path with step-by-step callouts (it does **not** compute routes). With `locate`, follows the walker: the position is snapped onto the path, with "next corner in 60 m" and that corner's photo. The position never leaves the page; inside an iframe the embedding page needs `allow="geolocation"` |
 | `<mmj-route-editor>` | Draw that path by clicking the map, in your admin page: corner notes and a photo URL per point. Emits the GeoJSON `<mmj-route>` reads (`mmj-route-change`) |
 | `<mmj-circle>` | A radius in real metres from a point. `blur` and `label` show a rough area ("around the station") instead of an exact spot |
 | `<mmj-raster>` | A raster overlay — rainfall, hazard maps, aerial imagery |

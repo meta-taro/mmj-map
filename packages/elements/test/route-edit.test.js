@@ -52,7 +52,7 @@ describe("drawing the line", () => {
 describe("the guide points", () => {
   it("adds a point with empty text, then fills the words and the photo", () => {
     const route = updateStep(addStep(drawn(), corner), 0, { instruction: "コンビニを左", image: "./corner.jpg" });
-    expect(route.steps).toEqual([{ lngLat: corner, instruction: "コンビニを左", image: "./corner.jpg" }]);
+    expect(route.steps).toEqual([{ lngLat: corner, instruction: "コンビニを左", image: "./corner.jpg", bearing: "", targetWidth: "" }]);
   });
 
   it("moves and removes a guide point by its number", () => {
@@ -114,7 +114,7 @@ describe("fromGeoJSON", () => {
     };
     expect(fromGeoJSON(pasted)).toEqual({
       line: [exit, shop],
-      steps: [{ lngLat: corner, instruction: "", image: "./door.jpg" }],
+      steps: [{ lngLat: corner, instruction: "", image: "./door.jpg", bearing: "", targetWidth: "" }],
       from: "",
       to: "店",
     });
@@ -148,5 +148,40 @@ describe("editIssues", () => {
       { kind: "words", message: "ひとことが空の案内が 1 件あります（地図に出ません）", count: 1 },
       { kind: "image", message: "使えない写真の URL が 1 件あります（http / https / 相対パスだけ）", count: 1 },
     ]);
+  });
+});
+
+describe("photo fields for lining up the camera later", () => {
+  // 2 段目（カメラをかざす案内）で、写真を位置合わせの起点に使うための欄。
+  // 今は地図に何も出さないが、撮った日に書いておかないと、あとから測り直しになる
+  const photo = () =>
+    updateStep(addStep(drawn(), corner), 0, { instruction: "看板の角を左", image: "./sign.jpg", bearing: " 92 ", targetWidth: "1.8" });
+
+  it("writes the direction the photo was taken in, and the real width of the sign, as numbers", () => {
+    expect(toGeoJSON(photo()).features[1]?.properties).toEqual({
+      instruction: "看板の角を左",
+      image: "./sign.jpg",
+      bearing: 92,
+      "target-width-m": 1.8,
+    });
+  });
+
+  it("leaves both out when empty (old routes keep working)", () => {
+    const props = toGeoJSON(updateStep(addStep(drawn(), corner), 0, { instruction: "左" })).features[1]?.properties;
+    expect(props).toEqual({ instruction: "左" });
+  });
+
+  it("reads them back", () => {
+    const back = fromGeoJSON(toGeoJSON(photo()));
+    expect(back.steps[0]).toMatchObject({ bearing: "92", targetWidth: "1.8" });
+  });
+
+  it("names values it cannot use instead of dropping them silently", () => {
+    const route = updateStep(addStep(drawn(), corner), 0, { instruction: "左", bearing: "東", targetWidth: "-1" });
+    expect(editIssues(route)).toEqual([
+      { kind: "bearing", message: "撮った向きが読めない案内が 1 件あります（0〜360 の数で、北が 0・東が 90）", count: 1 },
+      { kind: "width", message: "看板の幅が読めない案内が 1 件あります（0 より大きい m の数）", count: 1 },
+    ]);
+    expect(toGeoJSON(route).features[1]?.properties).toEqual({ instruction: "左" });
   });
 });

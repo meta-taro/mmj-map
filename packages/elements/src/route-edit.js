@@ -14,8 +14,15 @@ import { isSafeImage } from "./popup.js";
 import { ROUTE_DEFAULTS } from "./route.js";
 
 /** @typedef {[number, number]} LngLat */
-/** @typedef {{ lngLat: LngLat, instruction: string, image: string }} EditStep */
+/**
+ * 案内の点。`bearing`（撮った向き）と `targetWidth`（写っている看板の実際の幅・m）は、
+ * **打たれた文字のまま持つ**——読めない値を黙って捨てず、`editIssues` で言うため。
+ * どちらも今は地図に出ない。カメラをかざす案内で、写真を位置合わせの起点に使うときに要る
+ * （撮った日に書いておかないと、あとから現地で測り直しになる）。
+ * @typedef {{ lngLat: LngLat, instruction: string, image: string, bearing: string, targetWidth: string }} EditStep
+ */
 /** @typedef {{ line: LngLat[], steps: EditStep[], from: string, to: string }} EditRoute */
+/** @typedef {"line" | "words" | "image" | "bearing" | "width"} IssueKind */
 
 /** 小数 7 桁（約 1 cm）。`drag.js` と同じ丸め @param {number} value */
 const round = (value) => Math.round(value * 1e7) / 1e7;
@@ -66,7 +73,7 @@ export function removeVertex(route, index) {
 /** 案内の点を足す。ひとことと写真は空で始める @param {EditRoute} route @param {LngLat} lngLat @returns {EditRoute} */
 export function addStep(route, lngLat) {
   if (!isLngLat(lngLat)) return route;
-  return { ...route, steps: [...route.steps, { lngLat: pair(lngLat), instruction: "", image: "" }] };
+  return { ...route, steps: [...route.steps, { lngLat: pair(lngLat), instruction: "", image: "", bearing: "", targetWidth: "" }] };
 }
 
 /** @param {EditRoute} route @param {number} index @param {LngLat} lngLat @returns {EditRoute} */
@@ -76,9 +83,9 @@ export function moveStep(route, index, lngLat) {
 }
 
 /**
- * ひとことと写真を書き換える。**渡したものだけ**変える（片方だけ打ち直せるように）。
+ * ひとこと・写真・撮った向き・看板の幅を書き換える。**渡したものだけ**変える（1 つだけ打ち直せるように）。
  * @param {EditRoute} route @param {number} index
- * @param {{ instruction?: string, image?: string }} change
+ * @param {{ instruction?: string, image?: string, bearing?: string, targetWidth?: string }} change
  * @returns {EditRoute}
  */
 export function updateStep(route, index, change) {
@@ -87,6 +94,8 @@ export function updateStep(route, index, change) {
     ...step,
     instruction: typeof change.instruction === "string" ? change.instruction : step.instruction,
     image: typeof change.image === "string" ? change.image.trim() : step.image,
+    bearing: typeof change.bearing === "string" ? change.bearing.trim() : step.bearing,
+    targetWidth: typeof change.targetWidth === "string" ? change.targetWidth.trim() : step.targetWidth,
   });
   return { ...route, steps: route.steps.map((step, i) => (i === index ? next(step) : step)) };
 }
@@ -122,9 +131,14 @@ export function toGeoJSON(route, stepKey = ROUTE_DEFAULTS.stepKey) {
     });
   }
   for (const step of route.steps) {
-    /** @type {Record<string, string>} */
+    /** @type {Record<string, string | number>} */
     const properties = { [stepKey]: step.instruction };
     if (step.image !== "") properties.image = step.image;
+    // **読めない値は書かない**（`editIssues` が保存の前に言う）。書くときは数にする
+    const bearing = readBearing(step.bearing);
+    if (bearing !== null) properties.bearing = bearing;
+    const width = readWidth(step.targetWidth);
+    if (width !== null) properties["target-width-m"] = width;
     features.push({
       type: "Feature",
       properties,
@@ -159,6 +173,8 @@ export function fromGeoJSON(input, stepKey = ROUTE_DEFAULTS.stepKey) {
       lngLat: pair(f.geometry.coordinates),
       instruction: text(f.properties?.[stepKey]),
       image: text(f.properties?.image),
+      bearing: numberText(f.properties?.bearing),
+      targetWidth: numberText(f.properties?.["target-width-m"]),
     }));
   if (first === undefined) return { ...emptyRoute(), steps };
   return { line: first.line, steps, from: text(first.properties.from), to: text(first.properties.to) };
@@ -177,15 +193,39 @@ function parseJson(value) {
 /** @param {unknown} value */
 const text = (value) => (typeof value === "string" ? value : "");
 
+/** 数でも文字でも、打たれた形の文字にする @param {unknown} value */
+const numberText = (value) => (typeof value === "number" && Number.isFinite(value) ? String(value) : text(value).trim());
+
+/**
+ * 撮った向き（度）。**北が 0・東が 90、時計回り**（`walk.js` の方位と同じ）。360 は 0 に畳む。
+ * @param {string} value @returns {number | null} 空・読めない・範囲外は null
+ */
+export function readBearing(value) {
+  if (value.trim() === "") return null;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 360) return null;
+  return parsed === 360 ? 0 : parsed;
+}
+
+/**
+ * 看板の実際の幅（m）。カメラで見つけた看板の大きさから、離れている距離を出すのに使う。
+ * @param {string} value @returns {number | null} 空・読めない・0 以下は null
+ */
+export function readWidth(value) {
+  if (value.trim() === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
 /**
  * **保存する前に、地図に出ないものを言う。**部品は黙って直さない（人が書いたものを消さない）。
  * 管理画面は、これを保存ボタンのそばに出せばよい。
  *
  * @param {EditRoute} route
- * @returns {{ kind: "line" | "words" | "image", message: string, count?: number }[]}
+ * @returns {{ kind: IssueKind, message: string, count?: number }[]}
  */
 export function editIssues(route) {
-  /** @type {{ kind: "line" | "words" | "image", message: string, count?: number }[]} */
+  /** @type {{ kind: IssueKind, message: string, count?: number }[]} */
   const issues = [];
   if (route.line.length < 2) {
     issues.push({ kind: "line", message: "線の点が 2 つ未満です（駅の出口から店まで、2 つ以上置いてください）" });
@@ -201,6 +241,18 @@ export function editIssues(route) {
       message: `使えない写真の URL が ${unsafe} 件あります（http / https / 相対パスだけ）`,
       count: unsafe,
     });
+  }
+  const badBearing = route.steps.filter((step) => step.bearing !== "" && readBearing(step.bearing) === null).length;
+  if (badBearing > 0) {
+    issues.push({
+      kind: "bearing",
+      message: `撮った向きが読めない案内が ${badBearing} 件あります（0〜360 の数で、北が 0・東が 90）`,
+      count: badBearing,
+    });
+  }
+  const badWidth = route.steps.filter((step) => step.targetWidth !== "" && readWidth(step.targetWidth) === null).length;
+  if (badWidth > 0) {
+    issues.push({ kind: "width", message: `看板の幅が読めない案内が ${badWidth} 件あります（0 より大きい m の数）`, count: badWidth });
   }
   return issues;
 }

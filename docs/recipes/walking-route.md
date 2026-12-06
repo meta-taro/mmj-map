@@ -4,6 +4,19 @@ MMJ は経路を**計算しません**（[`docs/decisions.md`](../decisions.md) 
 この文書は、**経路の線を自分で用意して `<mmj-route>` に渡す**ための手順です。
 MMJ の製品には入っていません。道具は使う側で選びます。
 
+> **現在地で案内する（`<mmj-route locate>`）なら、先にこの 2 つを確かめてください。**
+>
+> 1. **頁は HTTPS で出す**。位置情報は HTTPS の頁でしか使えません
+> 2. **iframe で埋め込むなら、埋め込む側に `allow="geolocation"` を付ける**。
+>    付いていないと位置が使えません。iPhone の Safari は何も言わずに失敗します
+>
+> ```html
+> <iframe src="https://example.com/shop/123/map" allow="geolocation"></iframe>
+> ```
+>
+> 足りないときは、地図の札に「位置が使えません（…）」と出て、直し方がコンソールに出ます。
+> 角に置く写真の撮り方にも決まりがあります（[`docs/elements/README.md`](../elements/README.md) の「写真の撮り方の決まり」）。
+
 ## 何を渡せばよいか
 
 **線 1 本だけで足ります**。曲がり角の案内・目印・名札・分数は、MMJ が線から出します。

@@ -58,7 +58,20 @@ export interface MmjRouteProps extends Common {
   summary?: boolean;
   color?: string;
   stepKey?: string;
+  /** 「現在地で案内」の釦。文字なら置く隅（既定 bottom-left）。位置はどこにも送らない */
+  locate?: boolean | "top-left" | "top-right" | "bottom-left" | "bottom-right";
   onMmjRouteReady?: Handler;
+  onMmjRouteLocate?: Handler<RouteLocate>;
+}
+
+export interface RouteLocate {
+  onRoute: boolean;
+  arrived: boolean;
+  offset: number;
+  remaining: number;
+  next: { meters: number; text: string; image: string | null; kind: "start" | "corner" | "end" } | null;
+  shown: [number, number];
+  accuracy: number;
 }
 
 export interface RouteChange {
@@ -68,7 +81,7 @@ export interface RouteChange {
   minutes: number;
   points: number;
   steps: number;
-  issues: { kind: "line" | "words" | "image"; message: string; count?: number }[];
+  issues: { kind: "line" | "words" | "image" | "bearing" | "width"; message: string; count?: number }[];
   reason: string;
 }
 

@@ -21,6 +21,9 @@
  *   - `landmarks` … その角のそばの店（ベース地図にもう入っているもの）を案内に入れる
  *   - `ends`      … 出発と到着に名札を出す（名前は線の `from` / `to`）
  *   - `summary`   … 「徒歩 5 分・400m」を地図の隅に出す（`walk-speed` で 1 分の距離を変えられる）
+ *   - `locate`    … 「現在地で案内」の釦を出す。押すと現在地を線の上へ寄せて描き、
+ *                   「次の角まで ◯m」とその角の写真を出す（判断は `follow.js`・画面は `route-locate-dom.js`）。
+ *                   **位置はどこにも送らない。**埋め込みでは iframe に `allow="geolocation"` が要る
  *
  * **後から足せる。**案内の点だけ増やした GeoJSON を渡せば、そのぶんだけ増える。
  */
@@ -31,6 +34,8 @@ import { pinPath } from "./pin.js";
 import { keepPopupInside } from "./popup-fit.js";
 import { ROUTE_DEFAULTS, buildRouteSpec, dodgeTag, extractSteps, fitSides, routeBounds, stepPinSpec } from "./route.js";
 import { formatWalk, routeEnds, turnSteps, walkSummary } from "./walk.js";
+import { routeCorners, routeTrack } from "./follow.js";
+import { createLocator } from "./route-locate-dom.js";
 
 /**
  * 出発・到着の名札と、いまのずらし方。
@@ -61,6 +66,9 @@ const DODGE_FALLBACK_MS = 100;
 /** 名札の箱の下端から、尖りの先までの高さ（px）。隙間 1 ＋ 尖り 7。**この高さだけ名札を浮かせて、尖りの先を地点に合わせる** */
 const TAG_TAIL = 8;
 
+/** 地図の部品を置ける隅 */
+const CORNERS = new Set(["top-left", "top-right", "bottom-left", "bottom-right"]);
+
 /** 目印のためにタイルの読み込みを待つ上限（ms）。過ぎたら、読めている店だけで案内を出す */
 const LANDMARK_WAIT_MS = 3000;
 
@@ -80,6 +88,8 @@ export class MmjRoute extends HTMLElement {
   endTags = [];
   /** @type {(() => void) | null} 地図が止まるたびに名札をピンからよける（外すときに外す） */
   dodgeEnds = null;
+  /** @type {{ control: any, remove: () => void } | null} 「現在地で案内」（`locate` のときだけ） */
+  locator = null;
 
   /**
    * 親の `<mmj-map>`。**connectedCallback で捕まえておく。**
@@ -108,6 +118,11 @@ export class MmjRoute extends HTMLElement {
     if (this.map && this.dodgeEnds) this.map.off("moveend", this.dodgeEnds);
     this.dodgeEnds = null;
     this.endTags = [];
+    if (this.locator) {
+      this.locator.remove();
+      this.map?.removeControl(this.locator.control);
+    }
+    this.locator = null;
     for (const marker of this.markers) marker.remove();
     this.markers = [];
     if (this.map && this.summaryControl) this.map.removeControl(this.summaryControl);
@@ -198,6 +213,8 @@ export class MmjRoute extends HTMLElement {
         this.dodgeEnds();
         map.on("moveend", this.dodgeEnds);
       }
+
+      if (this.hasAttribute("locate")) this.#addLocator(map, data, key, autoSteps);
 
       this.style.display = "none"; // 経路は地図の上に出る。要素そのものは場所を取らない
       // **目印の数も返す。**0 件でも案内は出るので、数を見ないと効いていないことに気づけない
@@ -341,6 +358,32 @@ export class MmjRoute extends HTMLElement {
     const [[west], [east]] = bounds;
     const { left, right } = fitSides({ width: map.getContainer().clientWidth, base: FIT_PADDING, edge: TAG_EDGE, west, east, tags });
     map.fitBounds(bounds, { padding: { top, bottom: FIT_PADDING, left, right }, duration: 0 });
+  }
+
+  /**
+   * 「現在地で案内」を地図の隅に置く。**角の案内は、書いたものを先に渡す**
+   * （同じ角に自動の案内が並んだとき、書いたほうと写真を残す）。
+   *
+   * @param {any} map @param {any} data @param {string} key
+   * @param {{ lngLat: [number, number], text: string, image: string | null }[]} autoSteps
+   */
+  #addLocator(map, data, key, autoSteps) {
+    const track = routeTrack(data);
+    if (track === null) return void console.error("[mmj-route] locate: 線が読めないので、現在地を寄せる先がありません");
+    // 線の形から作った角は、両端の近くでも角（`routeCorners` の頭に理由）
+    const corners = routeCorners(track, [...extractSteps(data, key), ...autoSteps.map((step) => ({ ...step, kind: /** @type {const} */ ("corner") }))]);
+    this.locator = createLocator({
+      map,
+      id: this.spec?.sourceId ?? `mmj-route-${++serial}`,
+      track,
+      corners,
+      color: this.getAttribute("color") ?? this.owner?.accent ?? ROUTE_DEFAULTS.color,
+      // **この頁の中にだけ知らせる。**導入先が自分の画面に出したいとき用（外へは送らない）
+      onState: (detail) => this.dispatchEvent(new CustomEvent("mmj-route-locate", { bubbles: true, detail })),
+    });
+    // **読めない隅は既定へ。**MapLibre に知らない名前を渡すと、釦がどこにも出ない
+    const corner = this.getAttribute("locate") ?? "";
+    map.addControl(this.locator.control, CORNERS.has(corner) ? corner : "bottom-left");
   }
 
   /**

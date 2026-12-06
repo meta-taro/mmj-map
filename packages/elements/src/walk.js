@@ -132,6 +132,16 @@ function lines(data) {
 }
 
 /**
+ * 線の座標の並び（壊れた点・二重の点は捨て済み）。**現在地を線へ寄せる `follow.js` も同じ読み方をする**
+ * （読み方が 2 つあると、分数と「次の角まで」の距離が食い違う）。
+ * @param {any} data GeoJSON
+ * @returns {LngLat[][]}
+ */
+export function routeLines(data) {
+  return lines(data).map((line) => line.points);
+}
+
+/**
  * 2 点の距離（m）。大圏距離（haversine）。
  * @param {LngLat} a @param {LngLat} b
  */

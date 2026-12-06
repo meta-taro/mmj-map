@@ -39,6 +39,9 @@
     <strong>経路は計算しません</strong>——作るのは外（API でも AI でも）で、ここは描くだけです。
     この線は<strong>タイルの中の実際の道路の座標</strong>（御堂筋 → 曽根崎通）で引いていますが、
     <strong>経路そのものは人が繋いだもの</strong>で、最短でも案内でもありません（<code>data/README.md</code>）。
+    <code>locate</code> を付けると、右下に<strong>「現在地で案内」</strong>の釦が出ます。押すと現在地を線の上へ寄せて描き、
+    <strong>次の角までの距離と、その角の写真</strong>を出します。位置はどこにも送りません
+    （この見本の道は大阪・梅田なので、ほかの場所で押すと「経路から ◯m 離れています」と出ます）。
     </p>
   </details>
   <nav class="site-nav" aria-label="デモの一覧">
@@ -67,7 +70,7 @@
 
 <main id="main" class="map-area">
   <mmj-map id="map" center="135.4991,34.6980" zoom="15" hash fullscreen>
-    <mmj-route id="route" src="./data/sample-route.geojson" fit></mmj-route>
+    <mmj-route id="route" src="./data/sample-route.geojson" fit locate="bottom-right"></mmj-route>
   </mmj-map>
 
   <!-- **知らない街を歩くときは、建物の形のほうが速い。**
@@ -104,6 +107,11 @@
       box.textContent = `案内 ${event.detail.steps} 件。押すと開きます`;
       box.hidden = false;
     });
+
+    // **現在地で歩き始めたら、件数の札はしまう。**狭い画面で、現在地の札と重なる
+    document.getElementById('route').addEventListener('mmj-route-locate', () => {
+      document.getElementById('picked').hidden = true;
+    }, { once: true });
 
     // **建物は走っている地図でも立てられる**（`3d` は動く属性）。
     // 経路の層はあとから足されているので、**立てても案内の線は建物に隠れません**。
