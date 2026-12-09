@@ -173,7 +173,9 @@ What MMJ carries is **the part that should never go upstream**:
 - **Labels in the local language** — the right answer depends on who is reading
 - **Your own POIs** — your data, not the map's data
 - **A photo at the turn in a route** — "left at this convenience store."
-  **It means nothing to anyone not walking that route**
+  **It means nothing to anyone not walking that route**.
+  Walkers can follow along: their position snaps to the line and the next turn shows with its photo
+  ([demo](https://meta-taro.github.io/mmj-map/route.html); the position is never sent anywhere)
 
 Every one of those is **one site's business, and none of it is data**.
 **Data improvements go to OSM. Presentation belongs to each site.** That is the line.
