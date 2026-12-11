@@ -44,6 +44,49 @@ const LTA = "https://www.lta.gov.sg/content/dam/ltagov/getting_around/image/Syst
 const SEOUL_METRO = "http://www.seoulmetro.co.kr/kr/getLineData.do";
 const SEOUL_LINE9 = "https://www.metro9.co.kr/css/kor/acego.main.css";
 
+const MTA_GTFS = "http://web.mta.info/developers/data/nyct/subway/google_transit.zip";
+
+/**
+ * ニューヨークの地下鉄（2026-12-11 に MTA が配る時刻表データ `routes.txt` の `route_color` から写した）。
+ *
+ * **タイルの名前は系統（A・B・1・2）ではなく線路**（`IND Sixth Avenue Line`）。
+ * MTA は、系統の色を**マンハッタンで通る線路**で決めている（6 番街線を通る B・D・F・M はオレンジ）。
+ * だから線路の名前で引き、**その線路を走る系統がみな同じ色のときだけ**載せる。
+ *
+ * **載せていないもの**: 色の違う系統が同じ線路を走るもの（クイーンズ・ブルバード線の E・F・M・R、
+ * ブライトン線の B・Q、4 番街線の D・N・R、カルバー線の F・G、イースタン・パークウェイ線の 2〜5 など）。
+ * PATH は MTA の線ではない。名前は線路名で長く、ほかの都市と重ならないが、**名前全体で当てる**
+ * （「IRT 42nd Street Line - IRT Lexington Avenue Line connection」のような連絡線に色を付けないため）。
+ *
+ * @type {readonly RailLine[]}
+ */
+const NEW_YORK = (/** @type {[string, string][]} */ ([
+  ["IND Eighth Avenue Line", "#0062CF"],
+  ["IND Fulton Street Line", "#0062CF"],
+  ["IND Sixth Avenue Line", "#EB6800"],
+  ["IND 63rd Street Line", "#EB6800"],
+  ["BMT Myrtle Avenue Line", "#EB6800"],
+  ["IND Concourse Line", "#EB6800"],
+  ["BMT West End Line", "#EB6800"],
+  ["IND Crosstown Line", "#799534"],
+  ["BMT Nassau Street Line", "#8E5C33"],
+  ["BMT Jamaica Line", "#8E5C33"],
+  ["BMT Canarsie Line", "#7C858C"],
+  ["IRT 42nd Street Line", "#7C858C"],
+  ["BMT Franklin Avenue Line", "#7C858C"],
+  ["BMT Broadway Line", "#F6BC26"],
+  ["BMT Astoria Line", "#F6BC26"],
+  ["BMT 63rd Street Line", "#F6BC26"],
+  ["IND Second Avenue Line", "#F6BC26"],
+  ["IRT Broadway–Seventh Avenue Line", "#D82233"],
+  ["IRT Lenox Avenue Line", "#D82233"],
+  ["IRT Lexington Avenue Line", "#009952"],
+  ["IRT Jerome Avenue Line", "#009952"],
+  ["IRT Pelham Line", "#009952"],
+  ["IRT Flushing Line", "#9A38A1"],
+  ["IRT Flushing Line (extension)", "#9A38A1"],
+])).map(([match, color]) => ({ match, color, key: "name", exact: true, operator: "MTA New York City Transit", source: MTA_GTFS }));
+
 /**
  * 海外の路線色（2026-12-01 に事業者・交通当局のサイトから写した）。
  * **海外の線は `name:ja` をほとんど持たない**ので、その土地の言葉の `name` で引く。
@@ -92,6 +135,7 @@ const OVERSEAS = [
   ]),
   { match: "9호선", color: "#A86809", key: "name", exact: true, operator: "서울시메트로9호선", source: SEOUL_LINE9 },
   { match: "서울 지하철 9호선", color: "#A86809", key: "name", operator: "서울시메트로9호선", source: SEOUL_LINE9 },
+  ...NEW_YORK,
 ];
 
 /**

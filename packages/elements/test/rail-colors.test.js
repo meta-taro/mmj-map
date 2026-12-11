@@ -210,6 +210,43 @@ describe("RAIL_LINES overseas (names counted in the region tiles, 2026-12-01)", 
     for (const name of unknown) expect(colourOf({ name }), name).toBeUndefined();
   });
 
+  it("colours New York subway trunk lines by the colour of the services that run on them (MTA's own rule)", () => {
+    const known = {
+      "IND Eighth Avenue Line": "#0062CF",
+      "IND Fulton Street Line": "#0062CF",
+      "IND Sixth Avenue Line": "#EB6800",
+      "IND 63rd Street Line": "#EB6800",
+      "BMT Myrtle Avenue Line": "#EB6800",
+      "IND Crosstown Line": "#799534",
+      "BMT Nassau Street Line": "#8E5C33",
+      "BMT Canarsie Line": "#7C858C",
+      "IRT 42nd Street Line": "#7C858C",
+      "BMT Broadway Line": "#F6BC26",
+      "IND Second Avenue Line": "#F6BC26",
+      "IRT Broadway–Seventh Avenue Line": "#D82233",
+      "IRT Lenox Avenue Line": "#D82233",
+      "IRT Lexington Avenue Line": "#009952",
+      "IRT Pelham Line": "#009952",
+      "IRT Flushing Line": "#9A38A1",
+      "IRT Flushing Line (extension)": "#9A38A1",
+    };
+    for (const [name, color] of Object.entries(known)) expect(colourOf({ name }), name).toBe(color);
+  });
+
+  it("leaves New York lines grey when services of different colours share the track", () => {
+    const shared = [
+      "IND Queens Boulevard Line",
+      "BMT Brighton Line",
+      "BMT Fourth Avenue Line",
+      "IND Culver Line",
+      "IRT Eastern Parkway Line",
+      "IRT White Plains Road Line",
+      "IRT 42nd Street Line - IRT Lexington Avenue Line connection",
+      "PATH",
+    ];
+    for (const name of shared) expect(colourOf({ name }), name).toBeUndefined();
+  });
+
   it("does not colour Osaka lines with an overseas entry (Japanese tiles carry name too)", () => {
     for (const name of ["大阪環状線", "Osaka Metro中央線", "JR東西線", "京阪電気鉄道京阪本線"]) {
       expect(RAIL_LINES.filter((l) => l.key === "name" && name.includes(l.match)).map((l) => l.match), name).toEqual([]);
