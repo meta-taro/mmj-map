@@ -23,7 +23,8 @@ No API key. No per-view billing. No tile server to run.
 | [![Six hand-written map styles side by side][shot-themes]][demo-themes]<br>**Six hand-written styles**, or hand it your brand colour and it lands on the motorways and station rings — not on the whole map, which would make it unreadable. | [![Points grouped into clusters that split apart as you zoom][shot-cluster]][demo-cluster]<br>**Thousands of points without a mess** — they group as you pull back and come apart as you move in. Your GeoJSON, read straight from your own hosting. |
 
 Eight regions you can switch between — Osaka, Hanoi, Ho Chi Minh City, New York, Singapore,
-Shanghai, Taipei, Seoul — and seventeen demo pages in all.
+Shanghai, Taipei, Seoul — and seventeen demo pages in all. With `rail-colors`, the subways of Osaka,
+Taipei, Shanghai, Singapore, Seoul and New York are drawn in the colours their operators use.
 
 ## When this is the right tool
 
