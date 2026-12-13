@@ -149,6 +149,11 @@ export function buildCardStyle(colors, className) {
     // **長い行は読めない。**広げたときに 1 行が 1400px になると目が戻れない
     // （2026-09-29・頁の上の文字が地図を押しのけている、という指摘）
     `.${SHEET_CLASS} .mmj-popup-text,.${SHEET_CLASS} .mmj-popup-review{max-width:42rem;}` +
+    // 口コミの顔と写真。**吹き出しの指定は面に届かない**ので、面にも同じものを書く
+    `.${SHEET_CLASS} .mmj-popup-by{display:flex;align-items:center;gap:.4em;}` +
+    `.${SHEET_CLASS} .mmj-popup-avatar{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none;}` +
+    `.${SHEET_CLASS} .mmj-popup-review-photos{display:flex;gap:4px;margin:.35em 0;overflow-x:auto;}` +
+    `.${SHEET_CLASS} .mmj-popup-review-photos img{width:72px;height:72px;max-width:none;object-fit:cover;border-radius:4px;flex:none;}` +
     // 横から出る面。**地図を消さない。**押した点は右に見えたまま残る
     `.${SHEET_CLASS}.${SIDE_CLASS}{` +
     "right:auto;width:min(26rem,34%);transition:width .2s ease;" +

@@ -257,3 +257,48 @@ export function describeTotals(totals, lang) {
   const words = wordsFor(lang);
   return `${words.minutes(totals.minutes)} · ${words.changes(totals.transfers)}`;
 }
+
+/**
+ * @typedef {{ name: string, lngLat: [number, number], arrive?: string, depart?: string, platform?: string }} StopRow
+ * @typedef {{ stop: StopRow } | { leg: number }} JourneyRow
+ */
+
+/**
+ * 並びの行（駅 → 区間 → 駅 → …）。**区間の終わりと次の始まりが同じ名前なら 1 行にまとめる。**
+ *
+ * まとめた行には、着いた時刻（`arrive`）と次に出る時刻（`depart`）の両方を持たせ、
+ * 番線は**次に乗る側**を出す（乗り換えで知りたいのは、これから行くホーム）。
+ * 名前が違えば（京都 → 京都駅前）、歩く区間が無くても 2 行に分ける。
+ *
+ * @param {readonly Leg[]} legs
+ * @returns {JourneyRow[]}
+ */
+export function journeyRows(legs) {
+  /** @type {JourneyRow[]} */
+  const rows = [];
+  legs.forEach((item, index) => {
+    const last = rows.at(-1);
+    const joined = last && "stop" in last && last.stop.name === item.from.name ? last.stop : null;
+    /** @type {StopRow} */
+    const start = joined ?? { name: item.from.name, lngLat: item.from.lngLat };
+    if (item.from.time) start.depart = item.from.time;
+    if (item.from.platform) start.platform = item.from.platform;
+    if (!joined) rows.push({ stop: start });
+    rows.push({ leg: index });
+    /** @type {StopRow} */
+    const end = { name: item.to.name, lngLat: item.to.lngLat };
+    if (item.to.time) end.arrive = item.to.time;
+    if (item.to.platform) end.platform = item.to.platform;
+    rows.push({ stop: end });
+  });
+  return rows;
+}
+
+/**
+ * 並びの駅だけ。
+ * @param {readonly Leg[]} legs
+ * @returns {StopRow[]}
+ */
+export function journeyStops(legs) {
+  return journeyRows(legs).flatMap((row) => ("stop" in row ? [row.stop] : []));
+}

@@ -249,6 +249,9 @@ export function renderReviews(reviews) {
         const photo = document.createElement("img");
         photo.src = url;
         photo.alt = "";
+        // **大きさを要素にも書く。**CSS の届かない入れ物（横から出る面）でも、帯いっぱいに伸びない
+        photo.width = 72;
+        photo.height = 72;
         photo.loading = "lazy";
         photo.decoding = "async";
         strip.append(photo);
@@ -267,6 +270,9 @@ export function renderReviews(reviews) {
         face.className = "mmj-popup-avatar";
         face.src = review.avatar;
         face.alt = "";
+        // SVG の顔は**大きさを持たない**ので、書かないと幅いっぱいに伸びる（実測・2026-12-13）
+        face.width = 24;
+        face.height = 24;
         face.loading = "lazy";
         line.append(face);
       }

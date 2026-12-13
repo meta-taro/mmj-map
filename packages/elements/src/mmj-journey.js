@@ -18,7 +18,7 @@
  * **並びの見た目は頁の CSS が決める**（クラス名だけ付ける）。
  */
 import { readLanguage } from "./lang.js";
-import { describeLeg, describeTotals, journeyBounds, journeyTotals, legPath, parseJourney } from "./journey.js";
+import { describeLeg, describeTotals, journeyBounds, journeyRows, journeyTotals, legPath, parseJourney } from "./journey.js";
 
 /** 地図の端から線までの余白（px） */
 const FIT_PADDING = 48;
@@ -204,11 +204,11 @@ export class MmjJourney extends HTMLElement {
     const lang = readLanguage(/** @type {any} */ (this.owner)?.getAttribute("lang"));
     const list = document.createElement("ol");
     list.className = "mmj-journey-steps";
-    journey.legs.forEach((leg, index) => {
-      if (index === 0) list.append(this.#stopRow(map, leg.from));
-      list.append(this.#legRow(map, leg, index, lang));
-      list.append(this.#stopRow(map, leg.to));
-    });
+    // **駅の行は、着いた時刻と次に出る時刻の両方を持つ**（`journeyRows` が乗り換えの駅を 1 行にまとめる）
+    for (const row of journeyRows(journey.legs)) {
+      if ("stop" in row) list.append(this.#stopRow(map, row.stop));
+      else list.append(this.#legRow(map, /** @type {import("./journey.js").Leg} */ (journey.legs[row.leg]), row.leg, lang));
+    }
     const head = document.createElement("div");
     head.className = "mmj-journey-head";
     if (journey.title) {
@@ -225,13 +225,14 @@ export class MmjJourney extends HTMLElement {
 
   /**
    * @param {any} map
-   * @param {import("./journey.js").Stop} stop
+   * @param {import("./journey.js").StopRow} stop
    */
   #stopRow(map, stop) {
     const item = document.createElement("li");
     item.className = "mmj-journey-stop";
     const time = document.createElement("time");
-    time.textContent = stop.time ?? "";
+    // 着いて、また出る駅は 2 行（上が着、下が発）。**片方だけならその時刻**
+    time.textContent = [stop.arrive, stop.depart].filter(Boolean).join("\n");
     const go = document.createElement("button");
     go.type = "button";
     go.textContent = stop.name;

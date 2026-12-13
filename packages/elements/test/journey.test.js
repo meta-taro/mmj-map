@@ -5,6 +5,7 @@ import {
   describeTotals,
   JOURNEY_MODES,
   journeyBounds,
+  journeyStops,
   journeyTotals,
   legPath,
   parseJourney,
@@ -169,5 +170,40 @@ describe("describeTotals", () => {
   it("says how long and how many changes", () => {
     expect(describeTotals({ minutes: 95, transfers: 2, rides: 3 }, "ja")).toBe("1 時間 35 分 · 乗り換え 2 回");
     expect(describeTotals({ minutes: 37, transfers: 0, rides: 1 }, "en")).toBe("37 min · no changes");
+  });
+});
+
+describe("journeyStops", () => {
+  it("joins where one leg ends and the next begins, keeping both the arrival and the departure", () => {
+    const legs = parseJourney({
+      legs: [
+        { mode: "walk", from: { name: "ホテル", lngLat: [0, 0] }, to: { name: "大阪", lngLat: [0, 0.01] }, minutes: 8 },
+        {
+          mode: "train",
+          from: { name: "大阪", lngLat: [0, 0.01], time: "09:00", platform: "9 番線" },
+          to: { name: "京都", lngLat: [0, 0.3], time: "09:29", platform: "4 番線" },
+        },
+        { mode: "bus", from: { name: "京都駅前", lngLat: [0, 0.31], time: "09:40", platform: "D2 のりば" }, to: { name: "清水道", lngLat: [0, 0.4], time: "09:55" } },
+      ],
+    }).journey.legs;
+    expect(journeyStops(legs)).toEqual([
+      { name: "ホテル", lngLat: [0, 0] },
+      // 歩いて着いた駅から、電車が 9 番線を 09:00 に出る。**乗る側の番線を出す**
+      { name: "大阪", lngLat: [0, 0.01], depart: "09:00", platform: "9 番線" },
+      // 名前が違う（京都 → 京都駅前）ので、別の行のまま
+      { name: "京都", lngLat: [0, 0.3], arrive: "09:29", platform: "4 番線" },
+      { name: "京都駅前", lngLat: [0, 0.31], depart: "09:40", platform: "D2 のりば" },
+      { name: "清水道", lngLat: [0, 0.4], arrive: "09:55" },
+    ]);
+  });
+
+  it("puts a change at the same station on one row, with the platform to board next", () => {
+    const legs = parseJourney({
+      legs: [
+        { mode: "train", from: { name: "A", lngLat: [0, 0], time: "10:00" }, to: { name: "西宮北口", lngLat: [0, 1], time: "10:13", platform: "3 号線" } },
+        { mode: "train", from: { name: "西宮北口", lngLat: [0, 1], time: "10:17", platform: "4 号線" }, to: { name: "B", lngLat: [0, 2], time: "10:27" } },
+      ],
+    }).journey.legs;
+    expect(journeyStops(legs)[1]).toEqual({ name: "西宮北口", lngLat: [0, 1], arrive: "10:13", depart: "10:17", platform: "4 号線" });
   });
 });
