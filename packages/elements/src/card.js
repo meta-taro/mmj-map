@@ -19,6 +19,7 @@
  * **短い吹き出しには見出しバーを付けない。**「大阪城」の 3 文字に
  * ボタンを並べると、**箱がボタンで埋まる**（閉じるボタンを外したのと同じ理由）。
  */
+import { isSafeImage } from "./popup.js";
 
 /**
  * @typedef {"closed" | "popup" | "sheet" | "panel" | "maximized"} CardState
@@ -259,6 +260,32 @@ export function keyAction(key, state) {
 }
 
 /**
+ * @typedef {{ text: string, rating: number | undefined, name: string | undefined, date: string | undefined,
+ *             avatar?: string, photos?: string[] }} Review
+ */
+
+/**
+ * 口コミの顔と写真。**無いものは鍵ごと付けない**（`{ photos: [] }` を返さない）。
+ * @param {any} source
+ * @returns {{ avatar?: string, photos?: string[] }}
+ */
+function reviewImages(source) {
+  /** @type {{ avatar?: string, photos?: string[] }} */
+  const out = {};
+  if (typeof source?.avatar === "string" && isSafeImage(source.avatar)) out.avatar = source.avatar.trim();
+  const raw = Array.isArray(source?.photos)
+    ? source.photos
+    : typeof source?.photos === "string"
+      ? source.photos.split(/[,\n]/)
+      : [];
+  const photos = raw
+    .filter((/** @type {unknown} */ url) => typeof url === "string" && isSafeImage(url))
+    .map((/** @type {string} */ url) => url.trim());
+  if (photos.length > 0) out.photos = photos;
+  return out;
+}
+
+/**
  * 口コミ本文を読む。**中身のあるものだけ返す。**
  *
  * 星と件数だけでは「4.3 がなぜ 4.3 なのか」が分からない
@@ -269,13 +296,16 @@ export function keyAction(key, state) {
  *
  * **媒体の書き出し方はまちまち**なので、次のどれでも受けます。
  *
- *     [{ text, rating?, name?, date? }, ...]
+ *     [{ text, rating?, name?, date?, avatar?, photos? }, ...]
  *     ["静かでよい", "珈琲が濃い"]
  *     "静かでよい\n珈琲が濃い"
  *
  * @param {Record<string, unknown>} properties
  * @param {string | null | undefined} key
- * @returns {{ text: string, rating: number | undefined, name: string | undefined, date: string | undefined }[]}
+ * `avatar`（書いた人の顔）と `photos`（その人が撮った写真）は**あるときだけ**付ける。
+ * URL はカードの写真と同じ判定（`isSafeImage`）を通ったものだけ。
+ *
+ * @returns {Review[]}
  */
 export function buildReviews(properties, key) {
   if (key === null || key === undefined || key === "") return [];
@@ -284,7 +314,7 @@ export function buildReviews(properties, key) {
   /** @type {any[]} */
   const list = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split("\n") : [];
 
-  /** @type {{ text: string, rating: number | undefined, name: string | undefined, date: string | undefined }[]} */
+  /** @type {Review[]} */
   const reviews = [];
   for (const item of list) {
     const source = typeof item === "string" ? { text: item } : item;
@@ -296,6 +326,7 @@ export function buildReviews(properties, key) {
       rating: readNumberField(source?.rating),
       name: typeof source?.name === "string" && source.name.trim() !== "" ? source.name.trim() : undefined,
       date: typeof source?.date === "string" && source.date.trim() !== "" ? source.date.trim() : undefined,
+      ...reviewImages(source),
     });
   }
   return reviews;

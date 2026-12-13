@@ -45,19 +45,29 @@
             "text": "二階の座敷が静かで、窓から川が見えます。長居してしまいました。",
             "rating": 5,
             "name": "きの",
-            "date": "2026-09"
+            "date": "2026-09",
+            "avatar": "./data/people/kino.svg",
+            "photos": [
+              "./data/photos/akari-2.jpg"
+            ]
           },
           {
             "text": "焼き菓子は日替わり。行った日はレモンのケーキでした。\n珈琲は浅煎りが好みなら合うと思います。",
             "rating": 4,
             "name": "はる",
-            "date": "2026-08"
+            "date": "2026-08",
+            "avatar": "./data/people/haru.svg",
+            "photos": [
+              "./data/photos/akari-3.jpg",
+              "./data/photos/akari-1.jpg"
+            ]
           },
           {
             "text": "階段が急なので、荷物が多い日は一階の席が無難です。",
             "rating": 4,
             "name": "とみ",
-            "date": "2026-07"
+            "date": "2026-07",
+            "avatar": "./data/people/tomi.svg"
           }
         ],
         "category": "cafe",

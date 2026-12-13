@@ -216,7 +216,7 @@ export function renderPopup(parts) {
  *
  * **本文が主役。**星と名前は添えもので、無くても読める形にする。
  *
- * @param {{ text: string, rating?: number, name?: string, date?: string }[]} reviews
+ * @param {{ text: string, rating?: number, name?: string, date?: string, avatar?: string, photos?: string[] }[]} reviews
  * @returns {HTMLElement}
  */
 export function renderReviews(reviews) {
@@ -241,12 +241,36 @@ export function renderReviews(reviews) {
     text.textContent = review.text;
     item.append(text);
 
+    // 書いた人が撮った写真。**本文の下に小さく並べる**（本文が主役）
+    if (review.photos && review.photos.length > 0) {
+      const strip = document.createElement("div");
+      strip.className = "mmj-popup-review-photos";
+      for (const url of review.photos) {
+        const photo = document.createElement("img");
+        photo.src = url;
+        photo.alt = "";
+        photo.loading = "lazy";
+        photo.decoding = "async";
+        strip.append(photo);
+      }
+      item.append(strip);
+    }
+
     // 名前と日付は、**あるものだけ**。`undefined` と書かれた行を出さない
     const by = [review.name, review.date].filter((v) => typeof v === "string" && v !== "").join(" · ");
-    if (by !== "") {
+    if (by !== "" || review.avatar) {
       const line = document.createElement("div");
       line.className = "mmj-popup-by";
-      line.textContent = by;
+      // 顔は飾り（名前を読めば分かる）。**alt は空にする**（読み上げで名前が 2 回出ない）
+      if (review.avatar) {
+        const face = document.createElement("img");
+        face.className = "mmj-popup-avatar";
+        face.src = review.avatar;
+        face.alt = "";
+        face.loading = "lazy";
+        line.append(face);
+      }
+      line.append(by);
       item.append(line);
     }
 

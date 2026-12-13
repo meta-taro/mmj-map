@@ -885,6 +885,35 @@ describe("buildReviews", () => {
     ]);
   });
 
+  /** 地図の口コミのように、**書いた人の顔と、その人が撮った写真**も添えられる（2026-12-13） */
+  it("書いた人の顔（avatar）と、口コミの写真（photos）を読む", () => {
+    const got = buildReviews(
+      {
+        reviews: [
+          {
+            text: "窓際が明るい",
+            name: "きの",
+            avatar: "./data/people/kino.jpg",
+            photos: ["./data/photos/a.jpg", "./data/photos/b.jpg"],
+          },
+          { text: "珈琲が濃い", photos: "./data/photos/c.jpg, ./data/photos/d.jpg" },
+        ],
+      },
+      "reviews",
+    );
+    expect(got[0]).toMatchObject({ avatar: "./data/people/kino.jpg", photos: ["./data/photos/a.jpg", "./data/photos/b.jpg"] });
+    expect(got[1]?.photos).toEqual(["./data/photos/c.jpg", "./data/photos/d.jpg"]);
+  });
+
+  it("**危ない URL の写真と顔は落とす**（カードの写真と同じ判定）", () => {
+    const [got] = buildReviews(
+      { reviews: [{ text: "よい", avatar: "javascript:alert(1)", photos: ["data:text/html,x", "./ok.jpg"] }] },
+      "reviews",
+    );
+    expect(got?.avatar).toBeUndefined();
+    expect(got?.photos).toEqual(["./ok.jpg"]);
+  });
+
   it("属性名が無ければ空（**推測しない**）", () => {
     expect(buildReviews({ reviews: ["あ"] }, null)).toEqual([]);
     expect(buildReviews({}, "reviews")).toEqual([]);
