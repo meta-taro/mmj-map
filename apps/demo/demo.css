@@ -752,3 +752,45 @@ mmj-map,
 .framework-bar .picked {
   position: static;
 }
+
+/* --- 周りの店（nearby.html） ------------------------------------------- */
+
+/* 数と言語の切り替えを、地図の上の端に置く。**地図を覆わないよう 1 段だけ** */
+.nearby-bar {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  right: 3.25rem; /* 右上の全画面ボタンに重ねない */
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.4rem 0.75rem;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+.nearby-lang {
+  display: flex;
+  gap: 0.25rem;
+}
+
+/* 押す目標は 36px 以上 */
+.nearby-lang a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 0.6rem;
+  color: var(--muted);
+  border-radius: 4px;
+}
+
+.nearby-lang a[aria-current="true"] {
+  color: var(--text);
+  background: var(--line);
+}

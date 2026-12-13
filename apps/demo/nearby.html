@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>周りの店をピンで出す — MMJ</title>
+<meta name="description" content="地点と半径を渡すと、周りの飲食店・コンビニ・パブ・バーを地図にピンで出します。店のデータは地図と同じ OpenStreetMap のタイルから拾うので、データの用意も検索のサーバーも要りません。英語・中国語の画面でも店名がその言語で出ます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="周りの店をピンで出す — MMJ">
+<meta property="og:description" content="地点と半径を渡すと、周りの飲食店・コンビニ・パブ・バーを地図にピンで出します。店のデータは地図と同じ OpenStreetMap のタイルから拾うので、データの用意も検索のサーバーも要りません。英語・中国語の画面でも店名がその言語で出ます。">
+<meta property="og:site_name" content="MMJ">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://meta-taro.github.io/mmj-map/nearby.html">
+<meta property="og:image" content="https://meta-taro.github.io/mmj-map/og/circle.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="地点を中心に円が描かれた地図の画面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://meta-taro.github.io/mmj-map/og/circle.jpg">
+<link rel="canonical" href="https://meta-taro.github.io/mmj-map/nearby.html">
+<link rel="icon" href="./favicon.svg">
+<link rel="stylesheet" href="./vendor/maplibre-gl/maplibre-gl.css">
+<link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main">地図へ飛ぶ</a>
+
+<header class="site-header">
+  <h1>周りの店をピンで出す</h1>
+  <details class="site-note">
+    <summary>この頁でできること</summary>
+    <p>
+    <strong>地点と半径を渡すだけで、周りの店がピンで出ます。</strong>
+    店のデータは、地図と同じ OpenStreetMap のタイルから拾います。
+    データの用意も、検索のサーバーも要りません。
+    ピンを押すと店の名前が出ます。名前は画面の言語で出し、その言語の名前が無い店は元の名前で出します。
+    <strong>営業時間・評価・写真は出ません</strong>（タイルに入っていないため）。
+    </p>
+  </details>
+  <nav class="site-nav" aria-label="デモの一覧">
+    <a href="./index.html">はじめに</a>
+    <a href="./plain.html">素の地図</a>
+    <a href="./elements.html">HTML だけで置く</a>
+    <a href="./3d.html">建物を立てる</a>
+    <a href="./cluster.html">点をまとめる</a>
+    <a href="./poi.html">自前の POI</a>
+    <a href="./shops.html">お店を見て回る</a>
+    <a href="./route.html">経路と案内</a>
+    <a href="./walk.html">線だけで道案内</a>
+    <a href="./3d-route.html">3D で道案内</a>
+    <a href="./themes.html">配色を見くらべる</a>
+    <a href="./brand.html">サイトの色を当てる</a>
+    <a href="./regions.html">地域を切り替える</a>
+    <a href="./venue.html">会場の地図</a>
+    <a href="./circle.html">半径で囲む</a>
+    <a href="./nearby.html" aria-current="page">周りの店</a>
+    <a href="./raster.html">重ねる</a>
+    <a href="./rain.html">雨雲を動かす</a>
+    <a href="./flood.html">面で塗り分ける</a>
+    <a href="./delivery.html">配達区域</a>
+    <a href="https://github.com/meta-taro/mmj-map">リポジトリ</a>
+  </nav>
+</header>
+
+<main id="main" class="map-area">
+  <mmj-map id="map" center="139.7020,35.6950" zoom="16" cooperative fullscreen>
+    <mmj-circle center="139.7020,35.6950" radius="300"></mmj-circle>
+    <mmj-nearby id="nearby" center="139.7020,35.6950" radius="300" limit="400" kinds="restaurant,fast_food,cafe,convenience,pub,bar"></mmj-nearby>
+    <mmj-marker lnglat="139.7020,35.6950" popup="ここ"></mmj-marker>
+  </mmj-map>
+
+  <div class="nearby-bar">
+    <span id="nearby-count" aria-live="polite">店を拾っています…</span>
+    <span class="nearby-lang" role="group" aria-label="言語">
+      <a href="?lang=ja" data-lang="ja">日本語</a>
+      <a href="?lang=en" data-lang="en">English</a>
+      <a href="?lang=zh-Hans" data-lang="zh-Hans">简体中文</a>
+    </span>
+  </div>
+
+  <div id="notice" class="notice" hidden>
+    <div class="box">
+      <p>まだタイルの配信元がありません。<code>apps/demo/config.js</code> に設定します。</p>
+    </div>
+  </div>
+</main>
+
+<script type="module" src="./maplibre.js"></script>
+<script src="./vendor/pmtiles/pmtiles.js"></script>
+<script src="./config.js"></script>
+<script type="module">
+  const cfg = window.MMJ_CONFIG ?? {};
+  const map = document.getElementById('map');
+
+  // **言語は頁を開くときに決める**（`<mmj-map lang>` は読み込むときに一度だけ読む）
+  const LANGS = { ja: null, en: 'en', 'zh-Hans': 'zh-Hans' };
+  const asked = new URLSearchParams(location.search).get('lang') ?? 'ja';
+  const lang = Object.hasOwn(LANGS, asked) ? asked : 'ja';
+  if (LANGS[lang]) map.setAttribute('lang', LANGS[lang]);
+  for (const link of document.querySelectorAll('.nearby-lang a')) {
+    if (link.dataset.lang === lang) link.setAttribute('aria-current', 'true');
+  }
+
+  // **店の名前は頁の本文に書かない。**数だけを出す（名前はピンを押すと出る）
+  const LABELS = {
+    ja: { restaurant: '飲食店', fast_food: '軽食', cafe: '喫茶', convenience: 'コンビニ', pub: 'パブ', bar: 'バー', within: (m, n) => `半径 ${m}m に ${n} 軒:`, none: '半径の中に店が見つかりませんでした' },
+    en: { restaurant: 'restaurants', fast_food: 'fast food', cafe: 'cafés', convenience: 'convenience stores', pub: 'pubs', bar: 'bars', within: (m, n) => `${n} within ${m} m:`, none: 'No shops found within the radius' },
+    'zh-Hans': { restaurant: '餐厅', fast_food: '快餐', cafe: '咖啡店', convenience: '便利店', pub: '酒馆', bar: '酒吧', within: (m, n) => `半径 ${m} 米内 ${n} 家：`, none: '半径内没有找到店铺' },
+  };
+  document.getElementById('nearby').addEventListener('mmj-nearby', (event) => {
+    const words = LABELS[lang];
+    const tally = new Map();
+    for (const place of event.detail.places) tally.set(place.kind, (tally.get(place.kind) ?? 0) + 1);
+    const parts = [...tally].map(([kind, count]) => `${words[kind] ?? kind} ${count}`);
+    // **総数（`total`）を先に出す。**店が少ない場所は、数で分かる
+    document.getElementById('nearby-count').textContent =
+      event.detail.total === 0 ? words.none : `${words.within(300, event.detail.total)} ${parts.join(' · ')}`;
+  });
+
+  if (!cfg.tilesUrl || !cfg.styleUrl) {
+    map.remove();
+    document.getElementById('notice').hidden = false;
+  } else {
+    map.setAttribute('tiles', cfg.tilesUrl);
+    map.setAttribute('style-url', cfg.styleUrl);
+    await import('./elements/index.js');
+  }
+</script>
+</body>
+</html>

@@ -86,7 +86,7 @@ export function tilesFor(bbox, zoom) {
  * @param {number} extent
  * @returns {(point: number[]) => [number, number]}
  */
-function toLngLat(tile, extent) {
+export function toLngLat(tile, extent) {
   const n = 2 ** tile.z;
   return ([px = 0, py = 0]) => {
     const lng = ((tile.x + px / extent) / n) * 360 - 180;

@@ -826,6 +826,51 @@ editor.undo();
 同じ理由で、`javascript:` と `data:` の画像は**黙って落とします**。
 `data:` は「画像に見せかけた SVG」からスクリプトが走る経路があるためです。
 
+### `<mmj-nearby>` — 周りの店をピンで出す（0.17.0）
+
+```html
+<mmj-map tiles="./japan.pmtiles" style-url="./styles/modern-dark.json" lang="en"
+         center="139.7020,35.6950" zoom="16">
+  <mmj-nearby center="139.7020,35.6950" radius="300" kinds="restaurant,convenience,pub,bar"></mmj-nearby>
+</mmj-map>
+```
+
+地点と半径を渡すと、周りの店をピンで出します。**店のデータは渡しません。**
+地図と同じベースタイル（OpenStreetMap）の `pois` の層から拾います。
+データを用意する必要も、検索のサーバーを立てる必要もありません。
+
+| 属性 | 既定 | 意味 |
+|---|---|---|
+| `center` | （必須） | 中心の `経度,緯度` |
+| `radius` | `300` | 半径（m）。2000 まで |
+| `kinds` | `restaurant,fast_food,cafe,convenience,pub,bar` | 拾う種類（ベースタイルの `kind`） |
+| `limit` | `60` | 出すピンの数（近い順）。繁華街は 500m に 700 軒あるので、全部は出しません |
+| `color` | サイトのテーマカラー | ピンの色 |
+
+- ピンを押すと店の名前が出ます。名前は `<mmj-map lang>` の言語で出し、その言語の名前が無い店は元の名前で出します
+- 拾った一覧は `mmj-nearby` イベントの `detail.places`（`name`・`kind`・`lngLat`・`distance`）で頁へ渡します。数えたり並べたりするのは頁の側です
+- `detail.total` は、`limit` で絞る前の数です。郊外で店が少ないことを、頁が数で出せます（`0` なら半径の中に 1 軒もありません）
+- **営業時間・評価・写真は出ません**。ベースタイルに入っていないためです
+- 店の数は、OpenStreetMap に載っている数です。繁華街は多く、郊外は少なくなります。
+  2026-12-13 に新宿・歌舞伎町の半径 500m を数えると 700 軒（飲食店 335・バー 93・パブ 85・軽食 67・喫茶 70・コンビニ 50）で、
+  名前の無い店が 21 軒ありました
+
+地図を使わずに、一覧だけが欲しいときは関数を呼びます。PMTiles を HTTP Range で読むので、ブラウザでも Node でも動きます:
+
+```js
+import { PMTiles } from "pmtiles";
+import { findNearby } from "@mmj-map/elements/nearby";
+
+const { places, missing } = await findNearby({
+  source: new PMTiles("https://example.com/japan.pmtiles"),
+  center: [139.7020, 35.6950],
+  radius: 300,
+  lang: "zh-Hans",
+});
+```
+
+`missing` は、書庫に無かったタイルの数です。地図の外を聞いたときに、「0 軒」と区別できるようにしています。
+
 ### `<mmj-poi>`
 
 **利用者が自分で持っている POI** を、ベース地図の上に重ねます。
