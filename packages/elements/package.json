@@ -10,6 +10,7 @@
     "./area": "./src/area.js",
     "./attrs": "./src/attrs.js",
     "./journey": "./src/journey.js",
+    "./timetable": "./src/timetable.js",
     "./machibari": "./src/machibari-image.js",
     "./nearby": "./src/nearby.js",
     "./outline": "./src/outline.js",

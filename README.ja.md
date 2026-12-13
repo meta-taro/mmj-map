@@ -85,8 +85,8 @@ npx @mmj-map/tiles extract osaka --bbox=135.4,34.6,135.6,34.8
 
 `center` は `経度,緯度` です。**GeoJSON と同じ並び**で、口で言う順番とは逆です。
 
-部品は **12 個**あります（`mmj-map` `mmj-marker` `mmj-poi` `mmj-cluster` `mmj-route` `mmj-route-editor`
-`mmj-circle` `mmj-nearby` `mmj-journey` `mmj-raster` `mmj-fill` `mmj-typhoon`）。どれも素の ESM で、**ビルド工程はありません**。
+部品は **13 個**あります（`mmj-map` `mmj-marker` `mmj-poi` `mmj-cluster` `mmj-route` `mmj-route-editor`
+`mmj-circle` `mmj-nearby` `mmj-journey` `mmj-lines` `mmj-raster` `mmj-fill` `mmj-typhoon`）。どれも素の ESM で、**ビルド工程はありません**。
 
 `mmj-nearby` は、地点の周りの飲食店・喫茶・コンビニ・パブ・バーをピンで出します。店は地図と同じ
 OpenStreetMap のタイルから拾うので、**店のデータも検索のサーバーも要りません**（[見本](https://meta-taro.github.io/mmj-map/nearby.html)）。

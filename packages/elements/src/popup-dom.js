@@ -492,3 +492,63 @@ export function popupColorsFrom(parent) {
     border: theme?.border ?? POPUP_COLORS.border,
   };
 }
+
+/**
+ * 停留所の時刻表。**掲示と同じ形**（左に時、右に分を並べる）。
+ *
+ * 表が 2 つ以上あれば（行き先・平日／土休日）、上の釦で切り替える。
+ * **「次の便」は渡された時刻から数える**（`now` が無ければ出さない。曜日の判断はしない）。
+ *
+ * @param {import("./timetable.js").Timetable[]} tables
+ * @param {{ hour: number, minute: number } | null} now
+ * @param {(table: import("./timetable.js").Timetable, now: { hour: number, minute: number }) => { time: string, inMinutes: number }[]} next
+ * @returns {HTMLElement}
+ */
+export function renderTimetable(tables, now, next) {
+  const box = document.createElement("div");
+  box.className = "mmj-timetable";
+  const picker = document.createElement("div");
+  picker.className = "mmj-timetable-picker";
+  const body = document.createElement("div");
+
+  /** @param {number} index */
+  const show = (index) => {
+    const table = /** @type {import("./timetable.js").Timetable} */ (tables[index]);
+    for (const [i, button] of [...picker.children].entries()) button.setAttribute("aria-pressed", String(i === index));
+    const parts = [];
+    if (now) {
+      const soon = next(table, now);
+      const line = document.createElement("p");
+      line.className = "mmj-timetable-next";
+      line.textContent =
+        soon.length === 0 ? "きょうの便は終わりました" : `次は ${soon.map((s) => `${s.time}（あと ${s.inMinutes} 分）`).join("・")}`;
+      parts.push(line);
+    }
+    const grid = document.createElement("table");
+    for (const row of table.hours) {
+      const tr = document.createElement("tr");
+      const th = document.createElement("th");
+      th.scope = "row";
+      th.textContent = String(row.hour);
+      const td = document.createElement("td");
+      td.textContent = row.minutes.join(" ");
+      tr.append(th, td);
+      grid.append(tr);
+    }
+    parts.push(grid);
+    body.replaceChildren(...parts);
+  };
+
+  tables.forEach((table, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = table.day ? `${table.label}（${table.day}）` : table.label;
+    button.addEventListener("click", () => show(index));
+    picker.append(button);
+  });
+  // 表が 1 つなら切り替えは要らない（**押せそうで押せない釦を出さない**）
+  if (tables.length > 1) box.append(picker);
+  box.append(body);
+  show(0);
+  return box;
+}

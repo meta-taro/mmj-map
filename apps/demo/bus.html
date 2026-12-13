@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>バスの系統と時刻表 — MMJ</title>
+<meta name="description" content="バスの系統を線で描き、停留所を押すと時刻表が出ます。時刻表は停留所の掲示と同じ形（左に時、右に分）で、いまから次の便とあと何分かも出します。路線と時刻の中身は使う側が用意し、MMJ は見せ方だけを持ちます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="バスの系統と時刻表 — MMJ">
+<meta property="og:description" content="バスの系統を線で描き、停留所を押すと時刻表が出ます。時刻表は停留所の掲示と同じ形（左に時、右に分）で、いまから次の便とあと何分かも出します。路線と時刻の中身は使う側が用意し、MMJ は見せ方だけを持ちます。">
+<meta property="og:site_name" content="MMJ">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://meta-taro.github.io/mmj-map/bus.html">
+<meta property="og:image" content="https://meta-taro.github.io/mmj-map/og/circle.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="地点を中心に円が描かれた地図の画面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://meta-taro.github.io/mmj-map/og/circle.jpg">
+<link rel="canonical" href="https://meta-taro.github.io/mmj-map/bus.html">
+<link rel="icon" href="./favicon.svg">
+<link rel="stylesheet" href="./vendor/maplibre-gl/maplibre-gl.css">
+<link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main">地図へ飛ぶ</a>
+
+<header class="site-header">
+  <h1>バスの系統と時刻表</h1>
+  <details class="site-note">
+    <summary>この頁でできること</summary>
+    <p>
+    <strong>バスの系統を線で描き、停留所を押すと時刻表が出ます。</strong>
+    時刻表は停留所の掲示と同じ形（左に時、右に分）で、いまから次の便と、あと何分かも出します。
+    行き先や平日・土休日は、上の釦で切り替えます。線を押すと、その系統が太くなります。
+    </p>
+    <p>
+    <strong>路線と時刻の中身は、使う側が用意します</strong>（MMJ は持ちません）。
+    この頁の系統・停留所・時刻はすべて見本で、実在のバスではありません。
+    京都など別の町でも、その町のタイルと路線を渡せば同じように出ます。
+    </p>
+  </details>
+  <nav class="site-nav" aria-label="デモの一覧">
+    <a href="./index.html">はじめに</a>
+    <a href="./plain.html">素の地図</a>
+    <a href="./elements.html">HTML だけで置く</a>
+    <a href="./3d.html">建物を立てる</a>
+    <a href="./cluster.html">点をまとめる</a>
+    <a href="./poi.html">自前の POI</a>
+    <a href="./shops.html">お店を見て回る</a>
+    <a href="./route.html">経路と案内</a>
+    <a href="./walk.html">線だけで道案内</a>
+    <a href="./3d-route.html">3D で道案内</a>
+    <a href="./themes.html">配色を見くらべる</a>
+    <a href="./brand.html">サイトの色を当てる</a>
+    <a href="./regions.html">地域を切り替える</a>
+    <a href="./venue.html">会場の地図</a>
+    <a href="./circle.html">半径で囲む</a>
+    <a href="./nearby.html">周りの店</a>
+    <a href="./journey.html">乗換案内</a>
+    <a href="./bus.html" aria-current="page">バスと時刻表</a>
+    <a href="./raster.html">重ねる</a>
+    <a href="./rain.html">雨雲を動かす</a>
+    <a href="./flood.html">面で塗り分ける</a>
+    <a href="./delivery.html">配達区域</a>
+    <a href="https://github.com/meta-taro/mmj-map">リポジトリ</a>
+  </nav>
+</header>
+
+<main id="main" class="map-area">
+  <mmj-map id="map" center="135.5080,34.6880" zoom="13.3" cooperative fullscreen>
+    <!-- 系統の線。**色は線が持つ値**（見本の色。MMJ は色を作らない） -->
+    <mmj-lines src="./data/bus-routes.geojson" color-key="color" label-key="name" width="5"></mmj-lines>
+    <!-- 停留所。押すとカードに時刻表が出る（`card-timetable`） -->
+    <mmj-poi src="./data/bus-stops.geojson" label-key="stop_name" card-id="stop_id"
+             card-title="stop_name" card-body="routes" card-timetable="timetable"></mmj-poi>
+  </mmj-map>
+
+  <div id="notice" class="notice" hidden>
+    <div class="box">
+      <p>まだタイルの配信元がありません。<code>apps/demo/config.js</code> に設定します。</p>
+    </div>
+  </div>
+</main>
+
+<script type="module" src="./maplibre.js"></script>
+<script src="./vendor/pmtiles/pmtiles.js"></script>
+<script src="./config.js"></script>
+<script type="module">
+  const cfg = window.MMJ_CONFIG ?? {};
+  const map = document.getElementById('map');
+  if (!cfg.tilesUrl || !cfg.styleUrl) {
+    map.remove();
+    document.getElementById('notice').hidden = false;
+  } else {
+    map.setAttribute('tiles', cfg.tilesUrl);
+    map.setAttribute('style-url', cfg.styleUrl);
+    await import('./elements/index.js');
+  }
+</script>
+</body>
+</html>

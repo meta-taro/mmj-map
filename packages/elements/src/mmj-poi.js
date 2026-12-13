@@ -56,7 +56,9 @@ import {
   renderHours,
   renderReviews,
   renderTabbed,
+  renderTimetable,
 } from "./popup-dom.js";
+import { buildTimetable, nextDepartures } from "./timetable.js";
 import { parseCount } from "./cluster.js";
 import { addImageResolver } from "./image-resolver.js";
 import { focusZoom, sameIds, visibleIds } from "./sync.js";
@@ -814,6 +816,15 @@ export class MmjPoi extends HTMLElement {
     const reviews = buildReviews(properties, this.getAttribute("card-reviews"));
     if (reviews.length > 0) {
       tabs.push({ label: `口コミ（${reviews.length}）`, node: renderReviews(reviews) });
+    }
+    // 停留所の時刻表。**時刻は使う側が渡す**（MMJ は持たない・曜日の判断もしない）
+    const timetable = buildTimetable(properties, this.getAttribute("card-timetable"));
+    if (timetable.length > 0) {
+      const clock = new Date();
+      tabs.unshift({
+        label: "時刻表",
+        node: renderTimetable(timetable, { hour: clock.getHours(), minute: clock.getMinutes() }, nextDepartures),
+      });
     }
     // **取れたときだけ足す。**取れなければタブそのものが出ない
     return renderTabbed({ parts: content, tabs: live === null ? tabs : [...tabs, live] });

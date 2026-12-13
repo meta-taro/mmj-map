@@ -837,6 +837,26 @@ editor.undo();
 同じ理由で、`javascript:` と `data:` の画像は**黙って落とします**。
 `data:` は「画像に見せかけた SVG」からスクリプトが走る経路があるためです。
 
+### `<mmj-lines>` — 線を、線ごとの色で描く（0.17.0）
+
+```html
+<mmj-map tiles="./tiles/japan.pmtiles" style-url="./styles/modern-dark.json">
+  <mmj-lines src="./bus-routes.geojson" color-key="color" label-key="name"></mmj-lines>
+</mmj-map>
+```
+
+バスの系統・配達の道順・散歩道など、**線を線ごとの色で描きます**（[見本](https://meta-taro.github.io/mmj-map/bus.html)）。
+線を押すとその線が太くなり、名前が吹き出しに出ます。押した線は `mmj-lines-click` イベント（`detail.properties`）で頁へ渡します。
+
+| 属性 | 何をするか |
+|---|---|
+| `src` | 線の GeoJSON（`LineString` / `MultiLineString`。点や面は線として描きません） |
+| `color-key` | 色が入っている属性名（既定 `color`）。**MMJ は色を作りません**。読めない色はサイトのテーマカラーで描きます |
+| `label-key` | 押したときに出す名前の属性名（既定 `name`） |
+| `width` | 線の太さ（px・既定 4） |
+
+停留所に時刻表を出すときは、`<mmj-poi card-timetable>` と組み合わせます。
+
 ### `<mmj-journey>` — 乗換案内のように行程を見せる（0.17.0）
 
 ```html
@@ -990,6 +1010,7 @@ const { places, missing } = await findNearby({
 | `card-tabs` | タブ。`"見出し:属性名,…"` の並び（下記） |
 | `card-hours` | **曜日ごとの営業時間**が入っている属性名（下記） |
 | `card-reviews` | **口コミ本文**が入っている属性名（下記） |
+| `card-timetable` | **停留所の時刻表**が入っている属性名（下記） |
 | `card-links` | SNS などへのリンク。`"見出し:属性名[:アイコンのURL],…"`（下記） |
 | `card-rich` | **本文を HTML として読む項目**の名前。既定は読みません（下記） |
 | `card-live` | **時間で変わる中身**を、開いたときに取りに行く。`"見出し:URLの型"`（下記） |
@@ -1106,6 +1127,26 @@ URL はカードの写真と同じ判定を通ったもの（`http` / `https` / 
 > **星の件数とは別の属性にしてください**。`card-rating-count` と同じ名前に入れると、
 > **件数が消えます**（実際にやりました・2026-09-29。`4.3 / 5（128 件）` が
 > `4.3 / 5` になった）。
+
+#### `card-timetable` — 停留所の時刻表（0.17.0）
+
+```html
+<mmj-poi src="./bus-stops.geojson" card-title="stop_name" card-timetable="timetable" ...>
+```
+
+```json
+"timetable": [
+  { "label": "なんば ゆき", "day": "平日",   "times": ["06:05", "06:17", "06:29"] },
+  { "label": "なんば ゆき", "day": "土休日", "times": "07:00, 07:20, 07:40" } ]
+```
+
+「時刻表」のタブが先頭に増えます。**停留所の掲示と同じ形**（左に時、右に分）で、
+開いた時刻から**次の便と、あと何分か**も出します。行き先や平日・土休日が 2 つ以上あれば、上の釦で切り替えます。
+
+- **時刻は MMJ が持ちません**。使う側が点の属性に入れて渡します
+- **曜日は判断しません**（祝日の表を持つことになるため）。最初の表を先に出します
+- 読めない時刻（`25:00` など）は捨てます。直して出すことはしません
+- 終バスのあとは「きょうの便は終わりました」と出します（翌日の始発へは回しません）
 
 #### `card-live` — 時間で変わる中身（クーポン・シフト・今日の品切れ）
 

@@ -149,6 +149,15 @@ export function buildCardStyle(colors, className) {
     // **長い行は読めない。**広げたときに 1 行が 1400px になると目が戻れない
     // （2026-09-29・頁の上の文字が地図を押しのけている、という指摘）
     `.${SHEET_CLASS} .mmj-popup-text,.${SHEET_CLASS} .mmj-popup-review{max-width:42rem;}` +
+    // 時刻表も同じ。**面には吹き出しの指定が届かない**
+    `.${SHEET_CLASS} .mmj-timetable-picker{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:.4em;}` +
+    `.${SHEET_CLASS} .mmj-timetable-picker button{min-height:36px;padding:0 .6em;border:1px solid ${colors.border};border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:.85em;cursor:pointer;}` +
+    `.${SHEET_CLASS} .mmj-timetable-picker button[aria-pressed=true]{font-weight:700;border-color:currentColor;}` +
+    `.${SHEET_CLASS} .mmj-timetable-next{margin:.2em 0 .5em;font-weight:700;}` +
+    `.${SHEET_CLASS} .mmj-timetable table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;}` +
+    `.${SHEET_CLASS} .mmj-timetable th{width:2.5em;padding:.2em .4em;text-align:right;border-right:1px solid ${colors.border};}` +
+    `.${SHEET_CLASS} .mmj-timetable td{padding:.2em .6em;word-spacing:.5em;}` +
+    `.${SHEET_CLASS} .mmj-timetable tr + tr{border-top:1px solid ${colors.border};}` +
     // 口コミの顔と写真。**吹き出しの指定は面に届かない**ので、面にも同じものを書く
     `.${SHEET_CLASS} .mmj-popup-by{display:flex;align-items:center;gap:.4em;}` +
     `.${SHEET_CLASS} .mmj-popup-by img.mmj-popup-avatar{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none;}` +

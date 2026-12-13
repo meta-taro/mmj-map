@@ -456,6 +456,15 @@ export function buildPopupStyle(colors = POPUP_COLORS, className = DEFAULT_POPUP
     // 口コミ。**本文が主役**で、星と名前は添えもの
     `.${className} .mmj-popup-review{padding:.4em 0;}` +
     `.${className} .mmj-popup-review + .mmj-popup-review{border-top:1px solid ${colors.border};}` +
+    // 停留所の時刻表（`renderTimetable`）。左に時、右に分
+    `.${className} .mmj-timetable-picker{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:.4em;}` +
+    `.${className} .mmj-timetable-picker button{min-height:36px;padding:0 .6em;border:1px solid ${colors.border};border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:.85em;cursor:pointer;}` +
+    `.${className} .mmj-timetable-picker button[aria-pressed=true]{font-weight:700;border-color:currentColor;}` +
+    `.${className} .mmj-timetable-next{margin:.2em 0 .5em;font-weight:700;}` +
+    `.${className} .mmj-timetable table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;}` +
+    `.${className} .mmj-timetable th{width:2.5em;padding:.2em .4em;text-align:right;border-right:1px solid ${colors.border};}` +
+    `.${className} .mmj-timetable td{padding:.2em .6em;word-spacing:.5em;}` +
+    `.${className} .mmj-timetable tr + tr{border-top:1px solid ${colors.border};}` +
     `.${className} .mmj-popup-by{display:flex;align-items:center;gap:.4em;}` +
     `.${className} .mmj-popup-by img.mmj-popup-avatar{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none;}` +
     `.${className} .mmj-popup-review-photos{display:flex;gap:4px;margin:.35em 0;overflow-x:auto;}` +

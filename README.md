@@ -90,8 +90,8 @@ Done: ./tiles/osaka.20260924.pmtiles
 
 `center` is `longitude,latitude` — the same order as GeoJSON, not the order you say out loud.
 
-**Twelve elements** ship in the package: `mmj-map`, `mmj-marker`, `mmj-poi`, `mmj-cluster`,
-`mmj-route`, `mmj-route-editor`, `mmj-circle`, `mmj-nearby`, `mmj-journey`, `mmj-raster`, `mmj-fill`, `mmj-typhoon`. All of them are plain ESM; there is
+**Thirteen elements** ship in the package: `mmj-map`, `mmj-marker`, `mmj-poi`, `mmj-cluster`,
+`mmj-route`, `mmj-route-editor`, `mmj-circle`, `mmj-nearby`, `mmj-journey`, `mmj-lines`, `mmj-raster`, `mmj-fill`, `mmj-typhoon`. All of them are plain ESM; there is
 nothing to compile.
 
 `mmj-nearby` pins the restaurants, cafés, convenience stores, pubs and bars around a point, read from the
