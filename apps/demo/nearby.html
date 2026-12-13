@@ -64,14 +64,18 @@
 </header>
 
 <main id="main" class="map-area">
-  <mmj-map id="map" center="139.7020,35.6950" zoom="16" cooperative fullscreen>
-    <mmj-circle center="139.7020,35.6950" radius="300"></mmj-circle>
-    <mmj-nearby id="nearby" center="139.7020,35.6950" radius="300" limit="400" kinds="restaurant,fast_food,cafe,convenience,pub,bar"></mmj-nearby>
-    <mmj-marker lnglat="139.7020,35.6950" popup="ここ"></mmj-marker>
+  <mmj-map id="map" center="135.4985,34.6990" zoom="16" cooperative fullscreen>
+    <mmj-circle center="135.4985,34.6990" radius="300"></mmj-circle>
+    <mmj-nearby id="nearby" center="135.4985,34.6990" radius="300" limit="400" kinds="restaurant,fast_food,cafe,convenience,pub,bar"></mmj-nearby>
+    <mmj-marker lnglat="135.4985,34.6990" popup="ここ"></mmj-marker>
   </mmj-map>
 
   <div class="nearby-bar">
     <span id="nearby-count" aria-live="polite">店を拾っています…</span>
+    <span class="nearby-lang" role="group" aria-label="場所">
+      <a href="?at=umeda" data-at="umeda">梅田</a>
+      <a href="?at=nakanoshima" data-at="nakanoshima">中之島</a>
+    </span>
     <span class="nearby-lang" role="group" aria-label="言語">
       <a href="?lang=ja" data-lang="ja">日本語</a>
       <a href="?lang=en" data-lang="en">English</a>
@@ -95,11 +99,25 @@
 
   // **言語は頁を開くときに決める**（`<mmj-map lang>` は読み込むときに一度だけ読む）
   const LANGS = { ja: null, en: 'en', 'zh-Hans': 'zh-Hans' };
-  const asked = new URLSearchParams(location.search).get('lang') ?? 'ja';
+  const params = new URLSearchParams(location.search);
+  const asked = params.get('lang') ?? 'ja';
   const lang = Object.hasOwn(LANGS, asked) ? asked : 'ja';
   if (LANGS[lang]) map.setAttribute('lang', LANGS[lang]);
+  // 場所も頁を開くときに決める。**店の多い所と少ない所を、数で見くらべられるように**
+  const PLACES = { umeda: '135.4985,34.6990', nakanoshima: '135.5023,34.6937' };
+  const PLACE_NAMES = { umeda: 'Umeda', nakanoshima: 'Nakanoshima' };
+  const askedAt = params.get('at') ?? 'umeda';
+  const at = Object.hasOwn(PLACES, askedAt) ? askedAt : 'umeda';
+  map.setAttribute('center', PLACES[at]);
+  for (const el of map.querySelectorAll('[center]')) el.setAttribute('center', PLACES[at]);
+  map.querySelector('mmj-marker').setAttribute('lnglat', PLACES[at]);
   for (const link of document.querySelectorAll('.nearby-lang a')) {
-    if (link.dataset.lang === lang) link.setAttribute('aria-current', 'true');
+    const keep = new URLSearchParams(params);
+    if (link.dataset.lang) keep.set('lang', link.dataset.lang);
+    if (link.dataset.at) keep.set('at', link.dataset.at);
+    link.href = `?${keep}`;
+    if (link.dataset.lang === lang || link.dataset.at === at) link.setAttribute('aria-current', 'true');
+    if (link.dataset.at && lang !== 'ja') link.textContent = PLACE_NAMES[link.dataset.at];
   }
 
   // **店の名前は頁の本文に書かない。**数だけを出す（名前はピンを押すと出る）
