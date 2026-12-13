@@ -24,7 +24,7 @@ No API key. No per-view billing. No tile server to run.
 
 Eight regions you can switch between — Osaka, Hanoi, Ho Chi Minh City, New York, Singapore,
 Shanghai, Taipei, Seoul — and seventeen demo pages in all. With `rail-colors`, the subways of Osaka,
-Taipei, Shanghai, Singapore, Seoul and New York are drawn in the colours their operators use.
+Taipei, Shanghai, Singapore, Seoul, New York and Hanoi are drawn in the colours their operators use.
 
 ## When this is the right tool
 

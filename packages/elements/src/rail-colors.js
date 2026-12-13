@@ -44,6 +44,7 @@ const LTA = "https://www.lta.gov.sg/content/dam/ltagov/getting_around/image/Syst
 const SEOUL_METRO = "http://www.seoulmetro.co.kr/kr/getLineData.do";
 const SEOUL_LINE9 = "https://www.metro9.co.kr/css/kor/acego.main.css";
 
+const HANOI_METRO = "https://metrohanoi.vn/line/map";
 const MTA_GTFS = "http://web.mta.info/developers/data/nyct/subway/google_transit.zip";
 
 /**
@@ -97,6 +98,8 @@ const NEW_YORK = (/** @type {[string, string][]} */ ([
  *   2022-01 から中身が変わっていない。15 号線は 4 か所のうち 3 か所の値（1 か所は 14 号線の色の写し間違い）
  * - **シンガポール** — 陸上交通庁（LTA）の路線図 SVG の色
  * - **ソウル** — ソウル交通公社の路線図が読むデータ。**9 号線だけは、その線の事業者（ソウル市メトロ 9 号線）の色**
+ * - **ハノイ** — 事業者（ハノイ・メトロ）の路線図の頁が、線ごとに付けている色（2026-12-13）。
+ *   頁の上の固定値ではなく、**線のデータから入る値**（`--line-color`）。3 号線は頁では「3.1」（いま走っている区間）
  *
  * **載せていないもの**: 桃園空港 MRT・ホーチミン 1 号線（事業者の値が見つからない）、
  * 牛耳新設線・新林線（その線の事業者のサイトが応答しない）、上海の 3/4 号線の共用区間（2 線の色のどちらとも言えない）。
@@ -135,6 +138,9 @@ const OVERSEAS = [
   ]),
   { match: "9호선", color: "#A86809", key: "name", exact: true, operator: "서울시메트로9호선", source: SEOUL_LINE9 },
   { match: "서울 지하철 9호선", color: "#A86809", key: "name", operator: "서울시메트로9호선", source: SEOUL_LINE9 },
+  // **「Đường sắt đô thị 3 Hà Nội」まで当てる。**「3」だけでは、同じタイルの道の名前（「3」）に付く
+  { match: "Đường sắt đô thị 2A Hà Nội", color: "#39C388", key: "name", operator: "Hanoi Metro", source: HANOI_METRO },
+  { match: "Đường sắt đô thị 3 Hà Nội", color: "#E70808", key: "name", operator: "Hanoi Metro", source: HANOI_METRO },
   ...NEW_YORK,
 ];
 

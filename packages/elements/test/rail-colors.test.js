@@ -190,6 +190,8 @@ describe("RAIL_LINES overseas (names counted in the region tiles, 2026-12-01)", 
       "1호선": "#052F93",
       "서울 지하철 1호선": "#052F93",
       "9호선": "#A86809",
+      "Đường sắt đô thị 2A Hà Nội (Phân đoạn Cát Linh - Hà Đông)": "#39C388",
+      "Đường sắt đô thị 3 Hà Nội (phân đoạn Nhổn - Ga Hà Nội)": "#E70808",
     };
     for (const [name, color] of Object.entries(known)) expect(colourOf({ name }), name).toBe(color);
   });
@@ -202,6 +204,9 @@ describe("RAIL_LINES overseas (names counted in the region tiles, 2026-12-01)", 
       "우이신설선",
       "上海地铁3/4号线",
       "桃園機場捷運",
+      // 車庫への引き込み線は線の名前を持たないので、灰色のまま
+      "Nhánh ra vào Depot Nhổn",
+      "Đường sắt Hà Nội - Lào Cai",
       "Đường sắt đô thị số 1 Thành phố Hồ Chí Minh (Phân đoạn Bến Thành - Suối Tiên)",
       "Sentosa Express",
       "Northeast Corridor",
