@@ -904,7 +904,8 @@ mmj-map,
 @media (max-width: 760px) {
   .journey-main {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 55dvh auto;
+    /* **地図を取りすぎない。**55% では並びが 146px しか見えなかった（390×680 で実測・2026-12-13） */
+    grid-template-rows: 40dvh minmax(0, 1fr);
   }
 }
 

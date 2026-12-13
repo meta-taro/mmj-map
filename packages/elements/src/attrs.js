@@ -457,9 +457,9 @@ export function buildPopupStyle(colors = POPUP_COLORS, className = DEFAULT_POPUP
     `.${className} .mmj-popup-review{padding:.4em 0;}` +
     `.${className} .mmj-popup-review + .mmj-popup-review{border-top:1px solid ${colors.border};}` +
     `.${className} .mmj-popup-by{display:flex;align-items:center;gap:.4em;}` +
-    `.${className} .mmj-popup-avatar{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none;}` +
+    `.${className} .mmj-popup-by img.mmj-popup-avatar{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none;}` +
     `.${className} .mmj-popup-review-photos{display:flex;gap:4px;margin:.35em 0;overflow-x:auto;}` +
-    `.${className} .mmj-popup-review-photos img{width:72px;height:72px;object-fit:cover;border-radius:4px;flex:none;}` +
+    `.${className} .mmj-popup-review .mmj-popup-review-photos img{width:72px;height:72px;max-width:none;object-fit:cover;border-radius:4px;flex:none;}` +
     `.${className} .mmj-popup-by{margin-top:.2em;font-size:.85em;opacity:.7;}` +
     // 曜日ごとの営業時間。**行で読ませる**（表の罫線は要らない）
     `.${className} .mmj-popup-hours-row{display:flex;gap:.6em;padding:.15em 0;}` +

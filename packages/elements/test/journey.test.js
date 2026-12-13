@@ -149,7 +149,7 @@ describe("describeLeg", () => {
       mode: "電車",
       title: "JR 京都線 新快速",
       duration: "29 分",
-      details: ["大阪 9 番線から", "前から 4 両目"],
+      details: ["前から 4 両目"],
     });
   });
 

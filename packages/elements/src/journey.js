@@ -208,14 +208,12 @@ const WORDS = {
     walk: "徒歩", train: "電車", subway: "地下鉄", bus: "バス", ropeway: "ケーブル・ロープウェイ", ferry: "船",
     car: "車", taxi: "タクシー", plane: "飛行機", other: "移動",
     minutes: (/** @type {number} */ n) => (n >= 60 ? `${Math.floor(n / 60)} 時間${n % 60 === 0 ? "" : ` ${n % 60} 分`}` : `${n} 分`),
-    platform: (/** @type {string} */ station, /** @type {string} */ where) => `${station} ${where}から`,
     changes: (/** @type {number} */ n) => (n === 0 ? "乗り換えなし" : `乗り換え ${n} 回`),
   },
   en: {
     walk: "Walk", train: "Train", subway: "Subway", bus: "Bus", ropeway: "Cable car", ferry: "Ferry",
     car: "Car", taxi: "Taxi", plane: "Flight", other: "Move",
     minutes: (/** @type {number} */ n) => (n >= 60 ? `${Math.floor(n / 60)} h${n % 60 === 0 ? "" : ` ${n % 60} min`}` : `${n} min`),
-    platform: (/** @type {string} */ station, /** @type {string} */ where) => `${where} at ${station}`,
     changes: (/** @type {number} */ n) => (n === 0 ? "no changes" : `${n} change${n === 1 ? "" : "s"}`),
   },
 };
@@ -237,7 +235,7 @@ export function describeLeg(item, lang) {
   const minutes = legMinutes(item);
   /** @type {string[]} */
   const details = [];
-  if (item.from.platform) details.push(words.platform(item.from.name, item.from.platform));
+  // **番線はここに書かない。**駅の行が「次に乗る番線」を出す（`journeyRows`）。2 回出すと読みにくい
   if (item.board) details.push(item.board);
   if (item.note) details.push(item.note);
   return {
