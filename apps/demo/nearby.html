@@ -37,6 +37,11 @@
     ピンを押すと店の名前が出ます。名前は画面の言語で出し、その言語の名前が無い店は元の名前で出します。
     <strong>営業時間・評価・写真は出ません</strong>（タイルに入っていないため）。
     </p>
+    <p>
+    <strong>見せ方はサイトが決めます。</strong>上の帯の件数は、部品が渡す数をこの頁が自分で組んだものです。
+    写真の丸いピンは、サイトが自分で書いた「おすすめ」（写真・文・色）を重ねたものです。押すとカードが開きます。
+    ここの店と写真は見本で、実在しません。
+    </p>
   </details>
   <nav class="site-nav" aria-label="デモの一覧">
     <a href="./index.html">はじめに</a>
@@ -68,6 +73,15 @@
     <mmj-circle center="135.4985,34.6990" radius="300"></mmj-circle>
     <mmj-nearby id="nearby" center="135.4985,34.6990" radius="300" limit="400" kinds="restaurant,fast_food,cafe,convenience,pub,bar"></mmj-nearby>
     <mmj-marker lnglat="135.4985,34.6990" popup="ここ"></mmj-marker>
+    <!--
+      **おすすめは、サイトが自分で書く。**写真・文・色は導入側が決める（OSM の店のピンとは別の層）。
+      ここの店と写真は見本で、実在しません（data/README.md）。
+    -->
+    <mmj-poi id="picks" src="./data/nearby-picks.geojson" label-key="shop_name"
+             card-id="pick_id" card-title="shop_name" card-images="photos" card-body="description"
+             card-rich="description" card-image-credit="photo_author"
+             pin-image="photos" pin-color-key="category"
+             pin-colors="cafe:#C9A227,ramen:#E4572E,books:#4E8098"></mmj-poi>
   </mmj-map>
 
   <div class="nearby-bar">
@@ -130,10 +144,19 @@
     const words = LABELS[lang];
     const tally = new Map();
     for (const place of event.detail.places) tally.set(place.kind, (tally.get(place.kind) ?? 0) + 1);
-    const parts = [...tally].map(([kind, count]) => `${words[kind] ?? kind} ${count}`);
-    // **総数（`total`）を先に出す。**店が少ない場所は、数で分かる
-    document.getElementById('nearby-count').textContent =
-      event.detail.total === 0 ? words.none : `${words.within(300, event.detail.total)} ${parts.join(' · ')}`;
+    const out = document.getElementById('nearby-count');
+    if (event.detail.total === 0) return void (out.textContent = words.none);
+    // **総数（`total`）を先に出す。**店が少ない場所は、数で分かる。
+    // **組み方はこの頁の自由。**部品は数を渡すだけで、帯の形も文言も決めない
+    const head = document.createElement('b');
+    head.textContent = words.within(300, event.detail.total);
+    const chips = [...tally].sort((a, b) => b[1] - a[1]).map(([kind, count]) => {
+      const chip = document.createElement('span');
+      chip.className = 'nearby-chip';
+      chip.textContent = `${words[kind] ?? kind} ${count}`;
+      return chip;
+    });
+    out.replaceChildren(head, ...chips);
   });
 
   if (!cfg.tilesUrl || !cfg.styleUrl) {

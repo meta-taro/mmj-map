@@ -794,3 +794,20 @@ mmj-map,
   color: var(--text);
   background: var(--line);
 }
+
+/* 件数の札。**部品は数を渡すだけ**で、見せ方はこの頁が決める（nearby.html） */
+#nearby-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.4rem;
+}
+
+.nearby-chip {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.85em;
+  white-space: nowrap;
+}

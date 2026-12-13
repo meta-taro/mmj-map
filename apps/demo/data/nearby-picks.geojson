@@ -1,0 +1,113 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          135.4972,
+          34.6999
+        ]
+      },
+      "properties": {
+        "pick_id": "umeda-1",
+        "shop_name": "喫茶 あかり",
+        "category": "cafe",
+        "photos": "./data/photos/akari-1.jpg,./data/photos/akari-2.jpg,./data/photos/akari-3.jpg",
+        "description": "<strong>フロントのおすすめ</strong>。<strong>朝 7 時から</strong>開いている喫茶店。チェックアウトの前に、厚切りのトーストを。窓際の席から、駅へ向かう人の流れが見えます。※これは見本の文章です。この店は実在しません。",
+        "photo_author": "生成した見本の写真"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          135.5,
+          34.6982
+        ]
+      },
+      "properties": {
+        "pick_id": "umeda-2",
+        "shop_name": "らーめん みぎわ",
+        "category": "ramen",
+        "photos": "./data/photos/migiwa-1.jpg,./data/photos/migiwa-2.jpg,./data/photos/migiwa-3.jpg",
+        "description": "<strong>夜遅くでも</strong>。夜だけ開く小さな店。<strong>遅くに着いた日</strong>に。醤油と煮干し、替玉は半分から頼めます。※これは見本の文章です。この店は実在しません。",
+        "photo_author": "生成した見本の写真"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          135.499,
+          34.7008
+        ]
+      },
+      "properties": {
+        "pick_id": "umeda-3",
+        "shop_name": "古本と珈琲 みさき",
+        "category": "books",
+        "photos": "./data/photos/misaki-1.jpg,./data/photos/misaki-2.jpg,./data/photos/misaki-3.jpg",
+        "description": "<strong>雨の日に</strong>。雨の日の時間つぶしに。旅の本の棚が一列あり、<strong>英語の本</strong>も少し置いています。※これは見本の文章です。この店は実在しません。",
+        "photo_author": "生成した見本の写真"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          135.5035,
+          34.6925
+        ]
+      },
+      "properties": {
+        "pick_id": "naka-1",
+        "shop_name": "喫茶 あかり 中之島店",
+        "category": "cafe",
+        "photos": "./data/photos/akari-1.jpg,./data/photos/akari-2.jpg,./data/photos/akari-3.jpg",
+        "description": "<strong>フロントのおすすめ</strong>。川沿いの喫茶店。<strong>テラス席</strong>は春と秋がおすすめです。※これは見本の文章です。この店は実在しません。",
+        "photo_author": "生成した見本の写真"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          135.5008,
+          34.693
+        ]
+      },
+      "properties": {
+        "pick_id": "naka-2",
+        "shop_name": "らーめん みぎわ 肥後橋",
+        "category": "ramen",
+        "photos": "./data/photos/migiwa-1.jpg,./data/photos/migiwa-2.jpg,./data/photos/migiwa-3.jpg",
+        "description": "<strong>夜遅くでも</strong>。この辺りは夜に開いている店が少ないので、<strong>ここを覚えておくと安心</strong>です。※これは見本の文章です。この店は実在しません。",
+        "photo_author": "生成した見本の写真"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          135.504,
+          34.6948
+        ]
+      },
+      "properties": {
+        "pick_id": "naka-3",
+        "shop_name": "古本と珈琲 みさき 図書館前",
+        "category": "books",
+        "photos": "./data/photos/misaki-1.jpg,./data/photos/misaki-2.jpg,./data/photos/misaki-3.jpg",
+        "description": "<strong>雨の日に</strong>。図書館の向かい。<strong>静かに過ごしたい日</strong>に。※これは見本の文章です。この店は実在しません。",
+        "photo_author": "生成した見本の写真"
+      }
+    }
+  ]
+}
