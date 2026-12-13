@@ -17,7 +17,8 @@
  * el.addEventListener("mmj-nearby", (e) => console.log(e.detail.places.length));
  * ```
  */
-import { parseLngLat } from "./attrs.js";
+import { buildPopupOptions, parseLngLat } from "./attrs.js";
+import { ensurePopupContrast, popupColorsFrom } from "./popup-dom.js";
 import { readLanguage } from "./lang.js";
 import { findNearby, readKinds } from "./nearby.js";
 
@@ -25,6 +26,9 @@ import { findNearby, readKinds } from "./nearby.js";
 const DEFAULT_RADIUS = 300;
 /** 既定で出すピンの数（近い順）。繁華街では 500m に 700 軒あり、全部出すと地図が埋まる */
 const DEFAULT_LIMIT = 60;
+
+/** 吹き出しを持ち上げる量（px）。**ピンは小さな丸**なので、目印の既定（24px）では浮きすぎる */
+const PIN_OFFSET = 8;
 
 let serial = 0;
 
@@ -180,7 +184,9 @@ export class MmjNearby extends HTMLElement {
       const body = document.createElement("div");
       body.textContent = name;
       this.popup?.remove();
-      this.popup = new maplibregl.Popup({ offset: 8 }).setLngLat(feature.geometry.coordinates).setDOMContent(body).addTo(map);
+      // **配色は地図から借りる。**借りないと、暗い地図の文字色（#d8dce1）が白い箱に乗って読めなかった（実測・2026-12-13）
+      const className = ensurePopupContrast(popupColorsFrom(this.owner));
+      this.popup = new maplibregl.Popup({ ...buildPopupOptions(className), offset: PIN_OFFSET }).setLngLat(feature.geometry.coordinates).setDOMContent(body).addTo(map);
     };
     map.on("click", id, this.onClick);
     map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
