@@ -90,6 +90,8 @@ npx @mmj-map/tiles extract osaka --bbox=135.4,34.6,135.6,34.8
 
 `mmj-nearby` は、地点の周りの飲食店・喫茶・コンビニ・パブ・バーをピンで出します。店は地図と同じ
 OpenStreetMap のタイルから拾うので、**店のデータも検索のサーバーも要りません**（[見本](https://meta-taro.github.io/mmj-map/nearby.html)）。
+`mmj-journey` は、乗換案内のように行程を見せます。何時に何番線から、何両目に乗るか、徒歩・バス・車・飛行機の区間まで、
+地図と時刻の並びで出します。**時刻や番線の中身は使う側が用意し、MMJ は見せ方だけを持ちます**（[見本](https://meta-taro.github.io/mmj-map/journey.html)）。
 
 | | |
 |---|---|

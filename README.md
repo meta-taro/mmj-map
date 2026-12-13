@@ -97,6 +97,9 @@ nothing to compile.
 `mmj-nearby` pins the restaurants, cafés, convenience stores, pubs and bars around a point, read from the
 same OpenStreetMap tiles as the map — no shop data to prepare and no search server
 ([demo](https://meta-taro.github.io/mmj-map/nearby.html)).
+`mmj-journey` lays out a trip like a transit planner — departure times, platforms, which car to board,
+and walking, bus, car or flight legs — on the map and in a timeline. The times and platforms come from you;
+MMJ only draws them ([demo](https://meta-taro.github.io/mmj-map/journey.html)).
 
 | | |
 |---|---|
