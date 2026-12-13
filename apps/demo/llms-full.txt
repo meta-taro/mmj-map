@@ -837,6 +837,50 @@ editor.undo();
 同じ理由で、`javascript:` と `data:` の画像は**黙って落とします**。
 `data:` は「画像に見せかけた SVG」からスクリプトが走る経路があるためです。
 
+### `<mmj-journey>` — 乗換案内のように行程を見せる（0.17.0）
+
+```html
+<mmj-map tiles="./tiles/japan.pmtiles" style-url="./styles/modern-dark.json">
+  <mmj-journey src="./journeys/osaka-kyoto.json" panel="#journey"></mmj-journey>
+</mmj-map>
+<section id="journey"></section>
+```
+
+**時刻・番線・号車の中身は、MMJ が持ちません**。使う側が JSON で渡し、MMJ は見せ方だけを持ちます
+（[見本](https://meta-taro.github.io/mmj-map/journey.html)）。
+
+```json
+{ "title": "大阪から京都へ",
+  "legs": [
+    { "mode": "walk", "from": { "name": "ホテル", "lngLat": [135.4985, 34.699] },
+      "to": { "name": "大阪", "lngLat": [135.4959, 34.7025] }, "minutes": 8 },
+    { "mode": "train", "line": "JR 京都線 新快速",
+      "from": { "name": "大阪", "lngLat": [135.4959, 34.7025], "time": "09:00", "platform": "9 番線" },
+      "to": { "name": "京都", "lngLat": [135.7588, 34.9858], "time": "09:29" },
+      "board": "前から 4 両目", "path": [[135.4959, 34.7025], [135.7588, 34.9858]] } ] }
+```
+
+| 区間の項目 | 何を書くか |
+|---|---|
+| `mode` | `walk` `train` `subway` `bus` `ropeway` `ferry` `car` `taxi` `plane`（知らない値は `other` として描きます） |
+| `from` / `to` | `name` と `lngLat` は必須。`time`（`HH:MM`）と `platform`（番線・のりば）は任意 |
+| `line` | 路線や便の名前 |
+| `color` | 線の色（`#rrggbb`）。**路線色は事業者が決めるもので、MMJ は作りません**。無ければサイトのテーマカラー |
+| `board` / `note` | 乗る前に知っておくこと（「前から 4 両目」など）と、ひとこと |
+| `minutes` | 時刻が無い区間（歩きなど）の所要 |
+| `path` | 線の形。無ければ 2 点を結びます。**飛行機は弧で描きます**（実際の航路ではありません） |
+
+| 属性 | 何をするか |
+|---|---|
+| `src` | 行程の JSON の URL |
+| `panel` | 時刻の並びを書く入れ物の CSS セレクタ。**見た目は頁の CSS が決めます**（`.mmj-journey-*` のクラスだけ付けます） |
+| `color` | 色の無い区間の色。省くと地図のテーマカラー |
+
+- 歩きは点線、飛行機は弧の破線で描きます。乗り換えの所に丸が付きます
+- 並びの区間を押すと、地図がその区間へ寄ります。駅の名前を押すと、その駅へ寄ります
+- 読めた行程は `mmj-journey` イベントで頁へ渡します（`panel` を使わず、頁が自分で並べてもかまいません）
+- **読めない区間は、その区間だけ描かずに知らせます**（コンソールの警告とイベントの `issues`）
+
 ### `<mmj-nearby>` — 周りの店をピンで出す（0.17.0）
 
 ```html

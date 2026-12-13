@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>乗換案内のように見せる — MMJ</title>
+<meta name="description" content="出発から到着までの行程を、地図と時刻の並びで見せます。何番線から乗るか、何両目に乗ると乗り換えが近いか、徒歩・バス・ケーブル・車・飛行機の区間まで同じ並びで出せます。時刻や番線の中身は使う側が用意し、MMJ は見せ方だけを持ちます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="乗換案内のように見せる — MMJ">
+<meta property="og:description" content="出発から到着までの行程を、地図と時刻の並びで見せます。何番線から乗るか、何両目に乗ると乗り換えが近いか、徒歩・バス・ケーブル・車・飛行機の区間まで同じ並びで出せます。時刻や番線の中身は使う側が用意し、MMJ は見せ方だけを持ちます。">
+<meta property="og:site_name" content="MMJ">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://meta-taro.github.io/mmj-map/journey.html">
+<meta property="og:image" content="https://meta-taro.github.io/mmj-map/og/circle.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="地点を中心に円が描かれた地図の画面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://meta-taro.github.io/mmj-map/og/circle.jpg">
+<link rel="canonical" href="https://meta-taro.github.io/mmj-map/journey.html">
+<link rel="icon" href="./favicon.svg">
+<link rel="stylesheet" href="./vendor/maplibre-gl/maplibre-gl.css">
+<link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main">地図へ飛ぶ</a>
+
+<header class="site-header">
+  <h1>乗換案内のように見せる</h1>
+  <details class="site-note">
+    <summary>この頁でできること</summary>
+    <p>
+    <strong>行程を渡すと、地図と時刻の並びで見せます。</strong>
+    何番線から乗るか、何両目に乗ると乗り換えが近いかも書けます。
+    電車のほか、徒歩（点線）・バス・ケーブル・車・飛行機（弧）の区間も同じ並びで出せます。
+    区間を押すと、地図がその区間へ寄ります。
+    </p>
+    <p>
+    <strong>時刻や番線の中身は、使う側が用意します</strong>（MMJ は持ちません）。
+    この頁の時刻・番線・号車は見本です。阪急の線の色だけは、事業者のサイトの路線色です。
+    </p>
+  </details>
+  <nav class="site-nav" aria-label="デモの一覧">
+    <a href="./index.html">はじめに</a>
+    <a href="./plain.html">素の地図</a>
+    <a href="./elements.html">HTML だけで置く</a>
+    <a href="./3d.html">建物を立てる</a>
+    <a href="./cluster.html">点をまとめる</a>
+    <a href="./poi.html">自前の POI</a>
+    <a href="./shops.html">お店を見て回る</a>
+    <a href="./route.html">経路と案内</a>
+    <a href="./walk.html">線だけで道案内</a>
+    <a href="./3d-route.html">3D で道案内</a>
+    <a href="./themes.html">配色を見くらべる</a>
+    <a href="./brand.html">サイトの色を当てる</a>
+    <a href="./regions.html">地域を切り替える</a>
+    <a href="./venue.html">会場の地図</a>
+    <a href="./circle.html">半径で囲む</a>
+    <a href="./nearby.html">周りの店</a>
+    <a href="./journey.html" aria-current="page">乗換案内</a>
+    <a href="./raster.html">重ねる</a>
+    <a href="./rain.html">雨雲を動かす</a>
+    <a href="./flood.html">面で塗り分ける</a>
+    <a href="./delivery.html">配達区域</a>
+    <a href="https://github.com/meta-taro/mmj-map">リポジトリ</a>
+  </nav>
+</header>
+
+<main id="main" class="map-area journey-main">
+  <mmj-map id="map" center="135.4985,34.6990" zoom="10" cooperative fullscreen>
+    <mmj-journey id="journey" panel="#journey-panel"></mmj-journey>
+  </mmj-map>
+
+  <aside class="journey-side" aria-label="行程">
+    <nav class="journey-trips" aria-label="見本の行程">
+      <a href="?trip=osaka-kyoto" data-trip="osaka-kyoto">京都へ</a>
+      <a href="?trip=rokko" data-trip="rokko">六甲山へ</a>
+      <a href="?trip=itami-haneda" data-trip="itami-haneda">飛行機で東京へ</a>
+      <a href="?trip=arima-drive" data-trip="arima-drive">車で有馬へ</a>
+    </nav>
+    <section id="journey-panel" class="journey-panel" aria-live="polite"></section>
+    <p class="journey-note">時刻・番線・号車は見本です。実際は各社の案内で確かめてください。</p>
+  </aside>
+
+  <div id="notice" class="notice" hidden>
+    <div class="box">
+      <p>まだタイルの配信元がありません。<code>apps/demo/config.js</code> に設定します。</p>
+    </div>
+  </div>
+</main>
+
+<script type="module" src="./maplibre.js"></script>
+<script src="./vendor/pmtiles/pmtiles.js"></script>
+<script src="./config.js"></script>
+<script type="module">
+  const cfg = window.MMJ_CONFIG ?? {};
+  const map = document.getElementById('map');
+
+  // **行程は頁を開くときに決める。**中身は見本の JSON（data/journeys/）
+  const TRIPS = ['osaka-kyoto', 'rokko', 'itami-haneda', 'arima-drive'];
+  const asked = new URLSearchParams(location.search).get('trip') ?? TRIPS[0];
+  const trip = TRIPS.includes(asked) ? asked : TRIPS[0];
+  document.getElementById('journey').setAttribute('src', `./data/journeys/${trip}.json`);
+  for (const link of document.querySelectorAll('.journey-trips a')) {
+    if (link.dataset.trip === trip) link.setAttribute('aria-current', 'true');
+  }
+
+  if (!cfg.tilesUrl || !cfg.styleUrl) {
+    map.remove();
+    document.getElementById('notice').hidden = false;
+  } else {
+    map.setAttribute('tiles', cfg.tilesUrl);
+    map.setAttribute('style-url', cfg.styleUrl);
+    // 線の色を合わせる（阪急の線は、地図の線と同じ色になる）
+    map.setAttribute('rail-colors', '');
+    await import('./elements/index.js');
+  }
+</script>
+</body>
+</html>

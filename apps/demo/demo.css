@@ -894,3 +894,151 @@ mmj-map,
 .rail-legend ol {
   counter-reset: station;
 }
+
+/* --- 乗換案内（journey.html）。**地図と並びを横に**、狭い画面では縦に ------------ */
+.journey-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+}
+
+@media (max-width: 760px) {
+  .journey-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 55dvh auto;
+  }
+}
+
+.journey-side {
+  overflow-y: auto;
+  padding: 0.75rem 1rem 1.5rem;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  color: var(--text);
+}
+
+.journey-trips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+/* 押す目標は 36px 以上 */
+.journey-trips a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.journey-trips a[aria-current="true"] {
+  background: var(--code);
+  color: var(--text);
+}
+
+.journey-panel h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.mmj-journey-totals {
+  margin: 0.2rem 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.mmj-journey-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mmj-journey-stop {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mmj-journey-stop time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mmj-journey-stop button {
+  justify-self: start;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mmj-journey-platform {
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* 区間は、左の色の帯で乗り物を示す。**色は区間が持つ値**（無ければサイトのテーマカラー） */
+.mmj-journey-leg {
+  margin: 0.15rem 0 0.15rem 1.35rem;
+  padding: 0.1rem 0 0.4rem 1.4rem;
+  border-left: 5px solid var(--mmj-journey-color);
+}
+
+.mmj-journey-walk,
+.mmj-journey-plane {
+  border-left-style: dotted;
+}
+
+.mmj-journey-leg button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.5rem;
+  width: 100%;
+  min-height: 36px;
+  padding: 0.25rem 0.4rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mmj-journey-leg button:hover,
+.mmj-journey-leg button[aria-pressed="true"] {
+  background: var(--code);
+}
+
+.mmj-journey-mode,
+.mmj-journey-duration {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.mmj-journey-leg p {
+  margin: 0.1rem 0.4rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.journey-note {
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
