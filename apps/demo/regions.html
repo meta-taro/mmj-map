@@ -71,6 +71,16 @@
 
   <div id="stage" class="region-stage"></div>
 
+  <!-- 路線の色の凡例。**中身は地図に出ている線から組む**（表にある線だけ） -->
+  <details id="legend" class="rail-legend" hidden>
+    <summary>路線の色</summary>
+    <ul id="legend-lines" class="rail-legend-lines"></ul>
+    <div id="legend-stations" class="rail-legend-stations" hidden>
+      <p id="legend-line-name"></p>
+      <ol id="legend-station-list"></ol>
+    </div>
+  </details>
+
   <div id="notice" class="notice" hidden>
     <div class="box">
       <p>まだタイルの配信元がありません。<code>apps/demo/config.js</code> に設定します。</p>
@@ -137,11 +147,91 @@
       // 鉄道を事業者が決めた路線色で描く。**載せた色が無い線は、スタイルの色のまま**
       map.setAttribute('rail-colors', '');
       stage.replaceChildren(map);
+      watchLegend(map, region);
 
       // 画面に出ているものと、書く内容を一致させる。**片方だけ直すと嘘になる**
       const lang = region.lang === undefined ? '' : ` lang="${region.lang}"`;
       snippet.textContent = `<mmj-map tiles="./tiles/${region.file}.pmtiles" style-url="./styles/modern-dark.json"${lang} fullscreen rail-colors>`;
     };
+
+    const { focusLayer, legendFrom, stationsAlong } = await import('./elements/rail-legend.js');
+    const legend = document.getElementById('legend');
+    const lineList = document.getElementById('legend-lines');
+    const stationBox = document.getElementById('legend-stations');
+    const stationList = document.getElementById('legend-station-list');
+    // 広い画面では開いておく。**携帯では閉じておく**（地図を隠しすぎない）
+    legend.open = matchMedia('(min-width: 700px)').matches;
+
+    /** 駅の名前は地図の言葉で（無ければ元の名前） */
+    const stationName = (props, lang) => String(props[`name:${lang ?? 'ja'}`] ?? props.name ?? '');
+
+    /** 押した線を太くし、その線の駅を並べる。**もう一度押すと戻す** */
+    const focus = (map, region, entry, button) => {
+      const was = button.getAttribute('aria-pressed') === 'true';
+      for (const other of lineList.querySelectorAll('button')) other.setAttribute('aria-pressed', 'false');
+      if (map.getLayer('mmj-rail-focus')) map.removeLayer('mmj-rail-focus');
+      stationBox.hidden = true;
+      if (was) return;
+      button.setAttribute('aria-pressed', 'true');
+      const source = map.getLayer('rail').source;
+      // **線の模様（rail-hatch）の上、文字の下に入れる**
+      const layers = map.getStyle().layers;
+      const above = layers[layers.findIndex((l) => l.id === 'rail-hatch') + 1]?.id;
+      map.addLayer(focusLayer(entry, { source }), above);
+      const filter = ['==', ['get', 'kind'], 'rail'];
+      const parts = map.querySourceFeatures(source, { sourceLayer: 'roads', filter })
+        .filter((f) => entry.matches.some((m) => String(f.properties[entry.key] ?? '').includes(m)))
+        .flatMap((f) => (f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [f.geometry.coordinates]));
+      const stations = map.querySourceFeatures(source, { sourceLayer: 'pois', filter: ['==', ['get', 'kind'], 'station'] })
+        .map((f) => ({ name: stationName(f.properties, region.lang), lngLat: f.geometry.coordinates }))
+        .filter((s) => s.name !== '');
+      const along = stationsAlong(parts, stations);
+      document.getElementById('legend-line-name').textContent =
+        along.length === 0 ? `${entry.label}: この画面に駅がありません` : `${entry.label} の駅（${along.length}）`;
+      stationList.replaceChildren(...along.map((station) => {
+        const item = document.createElement('li');
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.textContent = station.name;
+        // **ぐいーんと寄る。**押した駅へ飛んで、少し寄る
+        go.addEventListener('click', () => map.flyTo({ center: station.lngLat, zoom: Math.max(map.getZoom(), 15), speed: 1.2 }));
+        item.append(go);
+        return item;
+      }));
+      stationBox.hidden = false;
+    };
+
+    /** 地図が落ち着くたびに、出ている線から凡例を組み直す */
+    function watchLegend(element, region) {
+      legend.hidden = true;
+      lineList.replaceChildren();
+      stationBox.hidden = true;
+      element.addEventListener('mmj-ready', ({ detail: { map } }) => {
+        let shown = '';
+        map.on('idle', () => {
+          if (!map.getLayer('rail')) return;
+          const source = map.getLayer('rail').source;
+          const lines = legendFrom(map.querySourceFeatures(source, { sourceLayer: 'roads', filter: ['==', ['get', 'kind'], 'rail'] }));
+          const key = lines.map((l) => l.label).join('|');
+          if (key === shown) return; // 同じ並びなら作り直さない（押した状態を消さない）
+          shown = key;
+          legend.hidden = lines.length === 0;
+          lineList.replaceChildren(...lines.map((entry) => {
+            const item = document.createElement('li');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.setAttribute('aria-pressed', 'false');
+            const swatch = document.createElement('span');
+            swatch.className = 'rail-legend-swatch';
+            swatch.style.background = entry.color;
+            button.append(swatch, entry.label);
+            button.addEventListener('click', () => focus(map, region, entry, button));
+            item.append(button);
+            return item;
+          }));
+        });
+      }, { once: true });
+    }
 
     select.addEventListener('change', () => {
       show(REGIONS.find((r) => r.file === select.value));
