@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildLinesLayers } from "../src/lines.js";
+import { buildLinesLayers, isCoveredByOther } from "../src/lines.js";
 
 describe("buildLinesLayers", () => {
   const [casing, line, focus] = buildLinesLayers({ id: "bus", colorKey: "color", fallback: "#8fa9b8", width: 4 });
@@ -25,5 +25,21 @@ describe("buildLinesLayers", () => {
 
   it("draws only lines (a point or an area in the file is not drawn as a line)", () => {
     expect(JSON.stringify(line?.filter)).toContain("LineString");
+  });
+});
+
+describe("isCoveredByOther", () => {
+  it("leaves the tap to a stop or pin drawn on top of the line (one popup, not two)", () => {
+    expect(isCoveredByOther(["mmj-poi-1-hit", "bus"], "bus")).toBe(true);
+  });
+
+  it("takes the tap when the line itself is on top", () => {
+    expect(isCoveredByOther(["bus-focus", "bus", "bus-casing"], "bus")).toBe(false);
+    expect(isCoveredByOther(["bus"], "bus")).toBe(false);
+  });
+
+  it("ignores the base map under the line (only other MMJ parts can take the tap)", () => {
+    expect(isCoveredByOther(["label-poi", "bus"], "bus")).toBe(false);
+    expect(isCoveredByOther([], "bus")).toBe(false);
   });
 });

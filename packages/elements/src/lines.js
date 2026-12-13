@@ -38,3 +38,17 @@ export function buildLinesLayers({ id, colorKey, fallback, width }) {
     },
   ];
 }
+
+/**
+ * 押した所で、**線より上に別の MMJ の部品（停留所の点・ピン）があるか。**
+ * あれば押したのはそちらなので、線は吹き出しを出さない（**吹き出しが 2 つ重なる**のを防ぐ）。
+ * ベース地図の層は数えない（線の下にあり、押す相手ではない）。
+ *
+ * @param {string[]} layerIds 押した所の層、**上から順**（`queryRenderedFeatures` の並び）
+ * @param {string} id この線の層の名前
+ */
+export function isCoveredByOther(layerIds, id) {
+  const own = new Set([id, `${id}-focus`, `${id}-casing`]);
+  const top = layerIds.find((layerId) => own.has(layerId) || layerId.startsWith("mmj-"));
+  return top !== undefined && !own.has(top);
+}

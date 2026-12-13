@@ -14,7 +14,7 @@
  * 押した線は `mmj-lines-click` イベントで頁へ渡す（`detail.properties`）。
  */
 import { buildPopupOptions } from "./attrs.js";
-import { buildLinesLayers } from "./lines.js";
+import { buildLinesLayers, isCoveredByOther } from "./lines.js";
 import { ensurePopupContrast, popupColorsFrom } from "./popup-dom.js";
 
 /** 既定の線の太さ（px） */
@@ -120,6 +120,9 @@ export class MmjLines extends HTMLElement {
     this.onClick = (/** @type {any} */ event) => {
       const feature = event.features?.[0];
       if (!feature) return;
+      // **停留所を押したときは、停留所に譲る**（線の吹き出しを重ねない）
+      const hits = map.queryRenderedFeatures(event.point).map((/** @type {any} */ hit) => hit.layer.id);
+      if (isCoveredByOther(hits, id)) return;
       map.setFilter(`${id}-focus`, ["==", ["id"], feature.id ?? -1]);
       this.dispatchEvent(new CustomEvent("mmj-lines-click", { detail: { properties: feature.properties }, bubbles: true }));
       const name = String(feature.properties?.[labelKey] ?? "");
