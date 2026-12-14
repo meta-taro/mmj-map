@@ -101,6 +101,7 @@ OpenStreetMap のタイルから拾うので、**店のデータも検索のサ�
 | 切り出し | [`@mmj-map/tiles`](https://www.npmjs.com/package/@mmj-map/tiles) |
 | 導入手順 | [日本語](docs/install/ja.md) · [English](docs/install/en.md) · [繁體中文](docs/install/zh-TW.md) · [简体中文](docs/install/zh-CN.md) · [Tiếng Việt](docs/install/vi.md) |
 | 属性の全文（1 回の取得で全部） | <https://meta-taro.github.io/mmj-map/llms-full.txt> |
+| 版数の意味と、1.0 の条件 | [`docs/roadmap.md`](docs/roadmap.md) |
 | Chrome 拡張 | [Chrome ウェブストア](https://chromewebstore.google.com/detail/omcbdcaobfbdnanmmlilondkmgpcfaph) |
 
 ### Google マップから始める（Chrome 拡張）

@@ -109,6 +109,7 @@ MMJ only draws them ([demo](https://meta-taro.github.io/mmj-map/journey.html)).
 | Tile extractor | [`@mmj-map/tiles`](https://www.npmjs.com/package/@mmj-map/tiles) |
 | Full install guide | [English](docs/install/en.md) · [日本語](docs/install/ja.md) · [繁體中文](docs/install/zh-TW.md) · [简体中文](docs/install/zh-CN.md) · [Tiếng Việt](docs/install/vi.md) |
 | Every attribute, in one fetch | <https://meta-taro.github.io/mmj-map/llms-full.txt> |
+| Version numbers and the road to 1.0 | [`docs/roadmap.md`](docs/roadmap.md) (Japanese) |
 | Chrome extension | [Chrome Web Store](https://chromewebstore.google.com/detail/omcbdcaobfbdnanmmlilondkmgpcfaph) |
 
 ### Start from Google Maps (Chrome extension)
