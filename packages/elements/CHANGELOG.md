@@ -5,6 +5,23 @@
 
 ---
 
+## 0.18.0（未定）
+
+**主題: 記録を再生する** — GPS ログを地図の上で再生する
+
+### GPS ログを、地図の上で再生できます
+
+```html
+<mmj-track src="./logs/morning-walk.gpx" fit follow></mmj-track>
+```
+
+- 新しい部品 `<mmj-track>` を足しました。時刻つきの GPS ログ（GPX か GeoJSON）を渡すと、地図の上で動きを再生します
+- 左下の操作盤で、再生・一時停止、好きな時刻へ飛ぶ、速く・遅くができます。**キーボードでも操作できます**
+- 速さの既定は、全体がおよそ 1 分で流れる倍率です。`speed` で決められます
+- `follow` を付けると、今の位置が画面の縁へ寄ったときに地図が付いてきます
+- **ログはどこへも送りません**。読むのは置いた側が指した URL だけです
+- 地図を使わない関数 `readTrack`・`positionAt`・`speedAt` など（`@mmj-map/elements/track`）も足しました
+
 ## 0.17.0（2026-12-14）
 
 **主題: 移動を見せる** — 路線色と凡例、バスの系統と時刻表、乗換案内のような行程、現在地での道案内（版数の付け方は [`docs/roadmap.md`](https://github.com/meta-taro/mmj-map/blob/develop/docs/roadmap.md)）

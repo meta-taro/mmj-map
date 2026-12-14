@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPS ログを再生する — MMJ</title>
+<meta name="description" content="時刻つきの GPS ログ（GPX か GeoJSON）を渡すと、地図の上で動きを再生します。再生・一時停止・好きな時刻へ飛ぶ・速く遅く。ログはどこへも送りません。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GPS ログを再生する — MMJ">
+<meta property="og:description" content="時刻つきの GPS ログ（GPX か GeoJSON）を渡すと、地図の上で動きを再生します。再生・一時停止・好きな時刻へ飛ぶ・速く遅く。ログはどこへも送りません。">
+<meta property="og:site_name" content="MMJ">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://meta-taro.github.io/mmj-map/track.html">
+<meta property="og:image" content="https://meta-taro.github.io/mmj-map/og/route.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="青い線で経路が引かれ、曲がる地点に目印が立っている画面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://meta-taro.github.io/mmj-map/og/route.jpg">
+<link rel="canonical" href="https://meta-taro.github.io/mmj-map/track.html">
+<link rel="icon" href="./favicon.svg">
+<link rel="stylesheet" href="./vendor/maplibre-gl/maplibre-gl.css">
+<link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main">地図へ飛ぶ</a>
+
+<header class="site-header">
+  <h1>GPS ログを再生する</h1>
+  <details class="site-note">
+    <summary>この頁でできること</summary>
+    <p>
+    <code>&lt;mmj-track&gt;</code> に<strong>時刻つきの GPS ログ</strong>（GPX か GeoJSON）を渡すと、地図の上で動きを再生します。
+    操作盤で再生・一時停止、つまみで好きな時刻へ飛び、<code>−</code> <code>+</code> で速さを変えられます（キーボードでも操作できます）。
+    <code>follow</code> を付けると、今の位置が画面の縁へ寄ったときに地図が付いてきます。
+    <strong>ログはどこへも送りません</strong>——この頁の地図に描くだけです。
+    このログは<strong>架空</strong>です。道路の座標をなぞって 3 秒ごとに点を打ち、途中で 40 秒止まるように作りました（<code>data/README.md</code>）。
+    </p>
+  </details>
+  <nav class="site-nav" aria-label="デモの一覧">
+    <a href="./index.html">はじめに</a>
+    <a href="./plain.html">素の地図</a>
+    <a href="./elements.html">HTML だけで置く</a>
+    <a href="./3d.html">建物を立てる</a>
+    <a href="./cluster.html">点をまとめる</a>
+    <a href="./poi.html">自前の POI</a>
+    <a href="./shops.html">お店を見て回る</a>
+    <a href="./route.html">経路と案内</a>
+    <a href="./walk.html">線だけで道案内</a>
+    <a href="./3d-route.html">3D で道案内</a>
+    <a href="./themes.html">配色を見くらべる</a>
+    <a href="./brand.html">サイトの色を当てる</a>
+    <a href="./regions.html">地域を切り替える</a>
+    <a href="./venue.html">会場の地図</a>
+    <a href="./circle.html">半径で囲む</a>
+    <a href="./nearby.html">周りの店</a>
+    <a href="./journey.html">乗換案内</a>
+    <a href="./bus.html">バスと時刻表</a>
+    <a href="./track.html" aria-current="page">GPS ログを再生</a>
+    <a href="./raster.html">重ねる</a>
+    <a href="./rain.html">雨雲を動かす</a>
+    <a href="./flood.html">面で塗り分ける</a>
+    <a href="./delivery.html">配達区域</a>
+    <a href="https://github.com/meta-taro/mmj-map">リポジトリ</a>
+  </nav>
+</header>
+
+<main id="main" class="map-area">
+  <mmj-map id="map" center="135.4991,34.6980" zoom="15" hash fullscreen>
+    <mmj-track id="track" src="./data/walk-log.gpx" fit follow></mmj-track>
+  </mmj-map>
+
+  <!-- **上へ置く。**左下は再生の操作盤が使うので、いつもの位置だと札が操作盤の裏に隠れる（手元で実際に隠れた） -->
+  <div id="picked" class="picked" style="top: 1rem; bottom: auto;" hidden></div>
+
+  <div id="notice" class="notice" hidden>
+    <div class="box">
+      <p>まだタイルの配信元がありません。<code>apps/demo/config.js</code> に設定します。</p>
+    </div>
+  </div>
+</main>
+
+<script type="module" src="./maplibre.js"></script>
+<script src="./vendor/pmtiles/pmtiles.js"></script>
+<script src="./config.js"></script>
+<script type="module">
+  // **属性を入れてから部品を読み込む。**逆にすると connectedCallback が先に走る。
+  const cfg = window.MMJ_CONFIG ?? {};
+  const map = document.getElementById('map');
+
+  if (!cfg.tilesUrl || !cfg.styleUrl) {
+    map.remove();
+    document.getElementById('notice').hidden = false;
+  } else {
+    map.setAttribute('tiles', cfg.tilesUrl);
+    map.setAttribute('style-url', cfg.styleUrl);
+
+    // 読めたログの長さを画面に出す。**出さないと、読めていないことに気づけない**
+    document.getElementById('track').addEventListener('mmj-track-ready', (event) => {
+      const { duration, meters, points } = event.detail;
+      const box = document.getElementById('picked');
+      box.textContent = `ログ ${points} 点・${Math.round(meters)}m・${Math.round(duration / 60000)} 分。左下の ▶ で再生します`;
+      box.hidden = false;
+
+      // **?t=秒 で途中から開く。**ある時刻の位置を、リンク 1 本で人に見せられる
+      const at = Number(new URLSearchParams(location.search).get('t'));
+      if (Number.isFinite(at) && at > 0) event.target.seek(at * 1000);
+    });
+
+    await import('./elements/index.js');
+  }
+</script>
+</body>
+</html>

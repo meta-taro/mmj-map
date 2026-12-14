@@ -19,6 +19,7 @@ import { MmjLines } from "./mmj-lines.js";
 import { MmjNearby } from "./mmj-nearby.js";
 import { MmjPoi } from "./mmj-poi.js";
 import { MmjRaster } from "./mmj-raster.js";
+import { MmjTrack } from "./mmj-track.js";
 import { MmjTyphoon } from "./mmj-typhoon.js";
 import { MmjRoute } from "./mmj-route.js";
 import { MmjRouteEditor } from "./mmj-route-editor.js";
@@ -44,5 +45,6 @@ define("mmj-poi", MmjPoi);
 define("mmj-raster", MmjRaster);
 define("mmj-route", MmjRoute);
 define("mmj-route-editor", MmjRouteEditor);
+define("mmj-track", MmjTrack);
 
-export { MmjCircle, MmjCluster, MmjFill, MmjJourney, MmjLines, MmjMap, MmjMarker, MmjNearby, MmjPoi, MmjRaster, MmjRoute, MmjRouteEditor };
+export { MmjCircle, MmjCluster, MmjFill, MmjJourney, MmjLines, MmjMap, MmjMarker, MmjNearby, MmjPoi, MmjRaster, MmjRoute, MmjRouteEditor, MmjTrack };

@@ -85,13 +85,15 @@ npx @mmj-map/tiles extract osaka --bbox=135.4,34.6,135.6,34.8
 
 `center` は `経度,緯度` です。**GeoJSON と同じ並び**で、口で言う順番とは逆です。
 
-部品は **13 個**あります（`mmj-map` `mmj-marker` `mmj-poi` `mmj-cluster` `mmj-route` `mmj-route-editor`
-`mmj-circle` `mmj-nearby` `mmj-journey` `mmj-lines` `mmj-raster` `mmj-fill` `mmj-typhoon`）。どれも素の ESM で、**ビルド工程はありません**。
+部品は **14 個**あります（`mmj-map` `mmj-marker` `mmj-poi` `mmj-cluster` `mmj-route` `mmj-route-editor`
+`mmj-circle` `mmj-nearby` `mmj-journey` `mmj-lines` `mmj-raster` `mmj-fill` `mmj-typhoon` `mmj-track`（0.18.0 から））。どれも素の ESM で、**ビルド工程はありません**。
 
 `mmj-nearby` は、地点の周りの飲食店・喫茶・コンビニ・パブ・バーをピンで出します。店は地図と同じ
 OpenStreetMap のタイルから拾うので、**店のデータも検索のサーバーも要りません**（[見本](https://meta-taro.github.io/mmj-map/nearby.html)）。
 `mmj-journey` は、乗換案内のように行程を見せます。何時に何番線から、何両目に乗るか、徒歩・バス・車・飛行機の区間まで、
 地図と時刻の並びで出します。**時刻や番線の中身は使う側が用意し、MMJ は見せ方だけを持ちます**（[見本](https://meta-taro.github.io/mmj-map/journey.html)）。
+`mmj-track` は、GPS ログ（GPX か、時刻つきの GeoJSON）を地図の上で再生します。再生・一時停止・好きな時刻へ飛ぶ・速く遅くを、
+キーボードでも操作できます。**ログは置いた側の URL から読み、どこへも送りません**（[見本](https://meta-taro.github.io/mmj-map/track.html)）。
 
 | | |
 |---|---|

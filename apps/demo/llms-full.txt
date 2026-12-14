@@ -2006,6 +2006,60 @@ MapLibre の `circle-radius` は**画面のピクセル**なので、倍率を�
 ここが出すのは**直線距離**だけです。「直線で 800 m」と「歩いて 800 m」は違う、
 と読む人に分かる形で使ってください。
 
+## `<mmj-track>` — GPS ログを再生する
+
+```html
+<mmj-map tiles="./tiles/demo.pmtiles" style-url="./styles/modern-light.json">
+  <mmj-track src="./logs/morning-walk.gpx" fit follow></mmj-track>
+</mmj-map>
+```
+
+時刻つきの点の並び（GPS ログ）を渡すと、地図の上で動きを再生します。
+左下に操作盤が出ます。再生・一時停止、好きな時刻へ飛ぶつまみ、`−` `+` で速さ、経った時間と今の速さ。
+**キーボードでも全部できます**（釦は Tab で届いて Enter・空白で押せ、つまみは矢印で 1 秒ずつ動きます）。
+
+| 属性 | 意味 |
+| --- | --- |
+| `src` | ログの URL（必須）。GPX か GeoJSON |
+| `color` | 線と点の色。既定は `<mmj-map accent>`、無ければ `<mmj-route>` と同じ青 |
+| `speed` | 実際の何倍で流すか。**既定は、全体がおよそ 1 分で流れる切りのよい倍率**（12 分の散歩なら ×20） |
+| `fit` | 読んだら、ログ全体が入るように寄せる |
+| `follow` | 再生中、今の位置が画面の縁へ寄ったら地図を寄せ直す（毎回は寄せないので、地図を動かして先を見られます） |
+| `autoplay` | 読んだらすぐ再生する |
+| `loop` | 終わったら頭から流し直す |
+| `layer-id` | source 名の頭。**何本も置くときは分ける** |
+
+### 読めるログ
+
+- **GPX** … `<trkpt lat lon>` と、その中の `<time>`。時刻の無い点は落とします
+- **GeoJSON の線** … `LineString`（区切られたログは `MultiLineString`）と、点ごとの時刻を `properties.coordTimes`（ISO 8601 の文字）か `properties.times`（ms の数）に。GPX を GeoJSON に直す道具（`@tmcw/togeojson` など）が出す形です
+- **GeoJSON の点の集まり** … `Point` ごとに `properties.time`
+
+時刻の順に並べ直し、読めない点と同じ時刻の 2 つ目は落とします。**再生できる点が 2 つ残らなければ、理由をログに出して何も描きません**（地図は止めません）。
+
+### 頁から動かす
+
+```js
+const track = document.querySelector("mmj-track");
+track.addEventListener("mmj-track-ready", (e) => console.log(e.detail)); // { start, end, duration, meters, points }
+track.addEventListener("mmj-track-time", (e) => console.log(e.detail));  // { time, elapsed, lngLat, kmh, playing }
+track.play();
+track.pause();
+track.seek(5 * 60_000); // 始まりから 5 分の所へ
+```
+
+決めごと（読む・補う・速さ）は地図を使わない関数としても使えます（`@mmj-map/elements/track`）。
+
+### 速さは、前後 15 秒の直線で測ります
+
+点をたどった道のりで測ると、**GPS の揺れのぶん道のりが伸び、止まっていても歩いているように見えます**。
+前後 15 秒の 2 点を直線で結んで測るので、曲がり角ではやや低めに出ます。
+
+### ログは MMJ が持ちません
+
+ログは置いた側が指した URL から読み、**この頁の地図に描くだけです。どこへも送りません。**
+人の動きの記録は、それだけで住んでいる所や通う所が分かります。**人に見せる頁に置くなら、出発と到着の近くを削ってから**渡してください。
+
 ## 海岸線と県境だけを取り出す（`@mmj-map/elements/outline`）
 
 地図の部品を使わずに、**図の下地として海岸線と都道府県境だけ**がほしいとき

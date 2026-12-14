@@ -90,8 +90,8 @@ Done: ./tiles/osaka.20260924.pmtiles
 
 `center` is `longitude,latitude` — the same order as GeoJSON, not the order you say out loud.
 
-**Thirteen elements** ship in the package: `mmj-map`, `mmj-marker`, `mmj-poi`, `mmj-cluster`,
-`mmj-route`, `mmj-route-editor`, `mmj-circle`, `mmj-nearby`, `mmj-journey`, `mmj-lines`, `mmj-raster`, `mmj-fill`, `mmj-typhoon`. All of them are plain ESM; there is
+**Fourteen elements** ship in the package: `mmj-map`, `mmj-marker`, `mmj-poi`, `mmj-cluster`,
+`mmj-route`, `mmj-route-editor`, `mmj-circle`, `mmj-nearby`, `mmj-journey`, `mmj-lines`, `mmj-raster`, `mmj-fill`, `mmj-typhoon`, `mmj-track` (from 0.18.0). All of them are plain ESM; there is
 nothing to compile.
 
 `mmj-nearby` pins the restaurants, cafés, convenience stores, pubs and bars around a point, read from the
@@ -100,6 +100,9 @@ same OpenStreetMap tiles as the map — no shop data to prepare and no search se
 `mmj-journey` lays out a trip like a transit planner — departure times, platforms, which car to board,
 and walking, bus, car or flight legs — on the map and in a timeline. The times and platforms come from you;
 MMJ only draws them ([demo](https://meta-taro.github.io/mmj-map/journey.html)).
+`mmj-track` replays a GPS log (GPX or GeoJSON with times) on the map, with play, pause, a seek bar and
+speed buttons that also work from the keyboard. The log is read from your URL and sent nowhere
+([demo](https://meta-taro.github.io/mmj-map/track.html)).
 
 | | |
 |---|---|
