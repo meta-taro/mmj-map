@@ -5,7 +5,7 @@
 
 ---
 
-## 0.17.0（未定）
+## 0.17.0（2026-12-14）
 
 **主題: 移動を見せる** — 路線色と凡例、バスの系統と時刻表、乗換案内のような行程、現在地での道案内（版数の付け方は [`docs/roadmap.md`](https://github.com/meta-taro/mmj-map/blob/develop/docs/roadmap.md)）
 
