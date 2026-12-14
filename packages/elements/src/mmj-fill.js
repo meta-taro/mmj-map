@@ -21,6 +21,7 @@
 import { buildFillSpec, legendItems, parseSteps } from "./fill.js";
 import { firstSymbolLayerId } from "./raster.js";
 import { popupColorsFrom } from "./popup-dom.js";
+import { whenStyleReady } from "./style-ready.js";
 
 let serial = 0;
 
@@ -127,8 +128,7 @@ export class MmjFill extends HTMLElement {
   #attach(map) {
     this.attachedMap = map;
     this.style.display = "none"; // 地図の上に出るもの。要素そのものは場所を取らない
-    if (map.isStyleLoaded()) this.#add(map);
-    else map.once("load", () => this.#add(map));
+    whenStyleReady(map, () => this.#add(map));
   }
 
   /**

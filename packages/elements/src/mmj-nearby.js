@@ -21,6 +21,7 @@ import { buildPopupOptions, parseLngLat } from "./attrs.js";
 import { ensurePopupContrast, popupColorsFrom } from "./popup-dom.js";
 import { readLanguage } from "./lang.js";
 import { findNearby, readKinds } from "./nearby.js";
+import { whenStyleReady } from "./style-ready.js";
 
 /** 既定の半径（m）。**歩いて 4 分ほど**（80m/分） */
 const DEFAULT_RADIUS = 300;
@@ -96,8 +97,7 @@ export class MmjNearby extends HTMLElement {
   #attach(map) {
     this.attachedMap = map;
     this.style.display = "none";
-    if (map.isStyleLoaded()) void this.#add(map);
-    else map.once("load", () => void this.#add(map));
+    whenStyleReady(map, () => void this.#add(map));
   }
 
   /** @param {any} map */

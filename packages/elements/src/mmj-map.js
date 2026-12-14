@@ -643,13 +643,22 @@ export class MmjMap extends HTMLElement {
     this.map.on("styledata", draw);
 
     const notice = this.#missingNoticeElement();
+    // 描いた時点の件数。**`missing` は足されるだけ**なので、件数が同じなら中身も同じ
+    let drawnSize = -1;
     const update = () => {
       if (this.map === null) return;
       // **ここでも足しに行く。**`styledata` は `isStyleLoaded()` が true になる直前に
       // 出きってしまうことがあり、それだけに頼ると層が 1 枚も入らない
       // （実測 2026-09-24: `hasSrc:false` のまま地図だけ出ていた）。
       draw();
-      this.map.getSource(built.sourceId)?.setData(missingTilesFeature(this.missing));
+      // **変わったときだけ入れ直す。**毎回 `setData` すると source が読み直しになり、
+      // また `idle` が来て、の輪になる（実測 2026-12-14: 範囲の外で `idle` が毎秒 120 回、
+      // `isStyleLoaded()` がずっと false のままで、あとから足した部品が出なかった。Issue #12）
+      const source = this.map.getSource(built.sourceId);
+      if (source && this.missing.size !== drawnSize) {
+        drawnSize = this.missing.size;
+        source.setData(missingTilesFeature(this.missing));
+      }
       // **自分が足した層は数に入れない。**入れると「描けている」と判定され、
       // 何も無い画面で一行が出なくなる。
       const rendered = this.map

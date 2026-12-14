@@ -22,6 +22,7 @@ import { buildCircleSpec } from "./circle.js";
 import { arrowStep, clampWithin, moveDetail, parseRadius } from "./drag.js";
 import { buildPopupContent } from "./popup.js";
 import { ensureCardContrast, ensurePopupContrast, popupColorsFrom, renderPopup } from "./popup-dom.js";
+import { whenStyleReady } from "./style-ready.js";
 
 let serial = 0;
 
@@ -224,8 +225,7 @@ export class MmjMarker extends HTMLElement {
         console.error("[mmj-marker] 動かせる範囲を描けませんでした", error);
       }
     };
-    if (map.isStyleLoaded()) add();
-    else map.once("load", add);
+    whenStyleReady(map, add);
   }
 
   #removeRange() {

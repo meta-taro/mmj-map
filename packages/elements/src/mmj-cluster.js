@@ -28,6 +28,7 @@ import { ballOffset, drawNeedle, drawRing, needleGeometry, needleImageParts, rin
 import { paintImage } from "./machibari-image.js";
 import { parsePinColors } from "./pin.js";
 import { findPoint, focusZoom, sameIds, visibleIds } from "./sync.js";
+import { whenStyleReady } from "./style-ready.js";
 
 /** 同じページに複数置ける。source 名が衝突すると後勝ちで消えるため、番号で分ける */
 let serial = 0;
@@ -114,8 +115,7 @@ export class MmjCluster extends HTMLElement {
   #attach(map) {
     this.map = map;
     // **スタイルが読み終わる前に addSource すると落ちる。**mmj-ready は Map を作った直後に出る
-    if (map.isStyleLoaded()) void this.#add(map);
-    else map.once("load", () => void this.#add(map));
+    whenStyleReady(map, () => void this.#add(map));
   }
 
   /**

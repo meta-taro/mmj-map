@@ -19,6 +19,7 @@
  * 組み立ての判断は `typhoon.js` にある。ここは地図に付けるだけ。
  */
 import { areaFeatures, buildTyphoonSpec, centerFeatures, parseTrack, trackFeatures } from "./typhoon.js";
+import { whenStyleReady } from "./style-ready.js";
 
 let serial = 0;
 
@@ -93,8 +94,7 @@ export class MmjTyphoon extends HTMLElement {
   #attach(map) {
     this.attachedMap = map;
     this.style.display = "none"; // 地図の上に出るもの。要素そのものは場所を取らない
-    if (map.isStyleLoaded()) void this.#add(map);
-    else map.once("load", () => void this.#add(map));
+    whenStyleReady(map, () => void this.#add(map));
   }
 
   /** @param {any} map */

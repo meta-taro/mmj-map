@@ -18,6 +18,7 @@
  */
 import { parseLngLat } from "./attrs.js";
 import { buildCircleSpec } from "./circle.js";
+import { whenStyleReady } from "./style-ready.js";
 
 let serial = 0;
 
@@ -85,8 +86,7 @@ export class MmjCircle extends HTMLElement {
   #attach(map) {
     this.attachedMap = map;
     this.style.display = "none";
-    if (map.isStyleLoaded()) this.#add(map);
-    else map.once("load", () => this.#add(map));
+    whenStyleReady(map, () => this.#add(map));
   }
 
   /** @param {any} map */

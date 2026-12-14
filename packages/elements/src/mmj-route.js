@@ -36,6 +36,7 @@ import { ROUTE_DEFAULTS, buildRouteSpec, dodgeTag, extractSteps, fitSides, route
 import { formatWalk, routeEnds, turnSteps, walkSummary } from "./walk.js";
 import { routeCorners, routeTrack } from "./follow.js";
 import { createLocator } from "./route-locate-dom.js";
+import { whenStyleReady } from "./style-ready.js";
 
 /**
  * 出発・到着の名札と、いまのずらし方。
@@ -141,8 +142,7 @@ export class MmjRoute extends HTMLElement {
   #attach(map) {
     this.map = map;
     // **スタイルが読み終わる前に addSource すると落ちる。**mmj-ready は Map を作った直後に出る
-    if (map.isStyleLoaded()) void this.#add(map);
-    else map.once("load", () => void this.#add(map));
+    whenStyleReady(map, () => void this.#add(map));
   }
 
   /** @param {any} map */

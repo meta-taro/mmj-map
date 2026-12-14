@@ -16,6 +16,7 @@
 import { buildPopupOptions } from "./attrs.js";
 import { buildLinesLayers, isCoveredByOther } from "./lines.js";
 import { ensurePopupContrast, popupColorsFrom } from "./popup-dom.js";
+import { whenStyleReady } from "./style-ready.js";
 
 /** 既定の線の太さ（px） */
 const DEFAULT_WIDTH = 4;
@@ -84,8 +85,7 @@ export class MmjLines extends HTMLElement {
   #attach(map) {
     this.attachedMap = map;
     this.style.display = "none";
-    if (map.isStyleLoaded()) this.#add(map);
-    else map.once("load", () => this.#add(map));
+    whenStyleReady(map, () => this.#add(map));
   }
 
   /** @param {any} map */

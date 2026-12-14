@@ -19,6 +19,7 @@
  */
 import { readLanguage } from "./lang.js";
 import { describeLeg, describeTotals, journeyBounds, journeyRows, journeyTotals, legPath, parseJourney } from "./journey.js";
+import { whenStyleReady } from "./style-ready.js";
 
 /** 地図の端から線までの余白（px） */
 const FIT_PADDING = 48;
@@ -82,8 +83,7 @@ export class MmjJourney extends HTMLElement {
   #attach(map) {
     this.attachedMap = map;
     this.style.display = "none";
-    if (map.isStyleLoaded()) void this.#load(map);
-    else map.once("load", () => void this.#load(map));
+    whenStyleReady(map, () => void this.#load(map));
   }
 
   /** @param {any} map */

@@ -18,6 +18,7 @@
  * 組み立ての判断は `raster.js` にある。ここは地図に付けるだけ。
  */
 import { buildFrameSpecs, buildRasterSpec, firstSymbolLayerId, parseFrames } from "./raster.js";
+import { whenStyleReady } from "./style-ready.js";
 
 let serial = 0;
 
@@ -101,8 +102,7 @@ export class MmjRaster extends HTMLElement {
   #attach(map) {
     this.attachedMap = map;
     this.style.display = "none"; // 地図の上に出るもの。要素そのものは場所を取らない
-    if (map.isStyleLoaded()) this.#add(map);
-    else map.once("load", () => this.#add(map));
+    whenStyleReady(map, () => this.#add(map));
   }
 
   /** @param {any} map */

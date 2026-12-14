@@ -42,6 +42,7 @@ import {
 import { buildPanel, ensureEditorStyle, RESIZE_EVENT, stepForm, vertexElement, vertexMenu } from "./route-editor-dom.js";
 import { arrowStep } from "./drag.js";
 import { formatWalk, walkSummary } from "./walk.js";
+import { whenStyleReady } from "./style-ready.js";
 
 let serial = 0;
 
@@ -158,8 +159,7 @@ export class MmjRouteEditor extends HTMLElement {
   /** @param {any} map */
   #attach(map) {
     this.map = map;
-    if (map.isStyleLoaded()) void this.#start(map);
-    else map.once("load", () => void this.#start(map));
+    whenStyleReady(map, () => void this.#start(map));
   }
 
   /** @param {any} map */

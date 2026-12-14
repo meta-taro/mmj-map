@@ -62,6 +62,7 @@ import { buildTimetable, nextDepartures } from "./timetable.js";
 import { parseCount } from "./cluster.js";
 import { addImageResolver } from "./image-resolver.js";
 import { focusZoom, sameIds, visibleIds } from "./sync.js";
+import { whenStyleReady } from "./style-ready.js";
 
 /**
  * カードの幅。**狭い画面でははみ出さないように、画面の幅でも抑える。**
@@ -245,8 +246,7 @@ export class MmjPoi extends HTMLElement {
   #attach(map) {
     this.map = map;
     // **スタイルが読み終わる前に addSource すると落ちる。**mmj-ready は Map を作った直後に出る
-    if (map.isStyleLoaded()) this.#add(map);
-    else map.once("load", () => this.#add(map));
+    whenStyleReady(map, () => this.#add(map));
   }
 
   /** @param {any} map */
