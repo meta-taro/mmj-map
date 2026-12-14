@@ -74,7 +74,7 @@ const CORNERS = new Set(["top-left", "top-right", "bottom-left", "bottom-right"]
 const LANDMARK_WAIT_MS = 3000;
 
 export class MmjRoute extends HTMLElement {
-  /** 地図ができるのを待っているあいだの、待ちを外す口 @type {(() => void) | null} */
+  /** 地図とスタイルを待っているあいだの、待ちを外す口 @type {(() => void) | null} */
   stopWaiting = null;
 
   /** @type {any} */
@@ -142,7 +142,7 @@ export class MmjRoute extends HTMLElement {
   #attach(map) {
     this.map = map;
     // **スタイルが読み終わる前に addSource すると落ちる。**mmj-ready は Map を作った直後に出る
-    whenStyleReady(map, () => void this.#add(map));
+    this.stopWaiting = whenStyleReady(map, () => void this.#add(map));
   }
 
   /** @param {any} map */

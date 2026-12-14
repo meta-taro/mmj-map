@@ -41,7 +41,7 @@ let serial = 0;
 const IMAGE_CAP = 256;
 
 export class MmjCluster extends HTMLElement {
-  /** 地図ができるのを待っているあいだの、待ちを外す口 @type {(() => void) | null} */
+  /** 地図とスタイルを待っているあいだの、待ちを外す口 @type {(() => void) | null} */
   stopWaiting = null;
 
   /** @type {any} */
@@ -115,7 +115,7 @@ export class MmjCluster extends HTMLElement {
   #attach(map) {
     this.map = map;
     // **スタイルが読み終わる前に addSource すると落ちる。**mmj-ready は Map を作った直後に出る
-    whenStyleReady(map, () => void this.#add(map));
+    this.stopWaiting = whenStyleReady(map, () => void this.#add(map));
   }
 
   /**

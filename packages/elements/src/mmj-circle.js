@@ -34,7 +34,7 @@ function readNumber(value) {
 }
 
 export class MmjCircle extends HTMLElement {
-  /** 地図ができるのを待っているあいだの、待ちを外す口 @type {(() => void) | null} */
+  /** 地図とスタイルを待っているあいだの、待ちを外す口 @type {(() => void) | null} */
   stopWaiting = null;
 
   /** 層を付けた地図（外すときに使う） @type {any} */
@@ -86,7 +86,7 @@ export class MmjCircle extends HTMLElement {
   #attach(map) {
     this.attachedMap = map;
     this.style.display = "none";
-    whenStyleReady(map, () => this.#add(map));
+    this.stopWaiting = whenStyleReady(map, () => this.#add(map));
   }
 
   /** @param {any} map */

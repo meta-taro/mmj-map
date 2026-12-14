@@ -61,7 +61,7 @@ const NOT_THE_MAP = ".maplibregl-marker, .maplibregl-popup, .maplibregl-ctrl";
 /** @typedef {import("./route-edit.js").EditRoute} EditRoute */
 
 export class MmjRouteEditor extends HTMLElement {
-  /** 地図ができるのを待っているあいだの、待ちを外す口 @type {(() => void) | null} */
+  /** 地図とスタイルを待っているあいだの、待ちを外す口 @type {(() => void) | null} */
   stopWaiting = null;
 
   static observedAttributes = ["from", "to"];
@@ -159,7 +159,7 @@ export class MmjRouteEditor extends HTMLElement {
   /** @param {any} map */
   #attach(map) {
     this.map = map;
-    whenStyleReady(map, () => void this.#start(map));
+    this.stopWaiting = whenStyleReady(map, () => void this.#start(map));
   }
 
   /** @param {any} map */

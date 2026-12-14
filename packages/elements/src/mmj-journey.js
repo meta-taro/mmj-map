@@ -83,7 +83,7 @@ export class MmjJourney extends HTMLElement {
   #attach(map) {
     this.attachedMap = map;
     this.style.display = "none";
-    whenStyleReady(map, () => void this.#load(map));
+    this.stopWaiting = whenStyleReady(map, () => void this.#load(map));
   }
 
   /** @param {any} map */

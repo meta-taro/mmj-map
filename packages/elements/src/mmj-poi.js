@@ -86,7 +86,7 @@ const GEOCODE_ZOOM = 15;
 let serial = 0;
 
 export class MmjPoi extends HTMLElement {
-  /** 地図ができるのを待っているあいだの、待ちを外す口 @type {(() => void) | null} */
+  /** 地図とスタイルを待っているあいだの、待ちを外す口 @type {(() => void) | null} */
   stopWaiting = null;
 
   /** @type {any} */
@@ -246,7 +246,7 @@ export class MmjPoi extends HTMLElement {
   #attach(map) {
     this.map = map;
     // **スタイルが読み終わる前に addSource すると落ちる。**mmj-ready は Map を作った直後に出る
-    whenStyleReady(map, () => this.#add(map));
+    this.stopWaiting = whenStyleReady(map, () => this.#add(map));
   }
 
   /** @param {any} map */

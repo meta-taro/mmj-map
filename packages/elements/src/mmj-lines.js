@@ -85,7 +85,7 @@ export class MmjLines extends HTMLElement {
   #attach(map) {
     this.attachedMap = map;
     this.style.display = "none";
-    whenStyleReady(map, () => this.#add(map));
+    this.stopWaiting = whenStyleReady(map, () => this.#add(map));
   }
 
   /** @param {any} map */

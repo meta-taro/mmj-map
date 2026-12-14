@@ -97,7 +97,7 @@ export class MmjNearby extends HTMLElement {
   #attach(map) {
     this.attachedMap = map;
     this.style.display = "none";
-    whenStyleReady(map, () => void this.#add(map));
+    this.stopWaiting = whenStyleReady(map, () => void this.#add(map));
   }
 
   /** @param {any} map */
