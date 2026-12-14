@@ -7,7 +7,7 @@
  */
 import { createElement, forwardRef, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
-import { shouldAssign, splitProps } from "./props.js";
+import { attributeEdits, shouldAssign, splitProps } from "./props.js";
 
 /** サーバーで描くときは layout effect を使わない（React が警告を出す） */
 const useClientEffect = typeof document === "undefined" ? useEffect : useLayoutEffect;
@@ -57,6 +57,18 @@ export function createComponent(tagName, propertyNames = []) {
         for (const [name, listener] of listeners) node.removeEventListener(name, listener);
       };
     }, [eventKey]);
+
+    // **属性は属性として書く。**React 19 は同じ名前の口があると口へ入れてしまう（attributeEdits を見る）
+    /** @type {import("react").MutableRefObject<string[]>} */
+    const written = useRef([]);
+    useClientEffect(() => {
+      const node = element.current;
+      if (node === null) return;
+      const edits = attributeEdits(written.current, attributes, (name) => node.getAttribute(name));
+      for (const [name, value] of edits.set) node.setAttribute(name, value);
+      for (const name of edits.remove) node.removeAttribute(name);
+      written.current = Object.keys(attributes);
+    });
 
     /** @type {import("react").MutableRefObject<Record<string, unknown>>} */
     const assigned = useRef({});

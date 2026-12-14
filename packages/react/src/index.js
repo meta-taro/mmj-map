@@ -24,6 +24,10 @@ export const MmjPoi = createComponent("mmj-poi", ["geocode"]);
 export const MmjRaster = createComponent("mmj-raster");
 export const MmjTyphoon = createComponent("mmj-typhoon");
 export const MmjRoute = createComponent("mmj-route");
+export const MmjNearby = createComponent("mmj-nearby");
+export const MmjJourney = createComponent("mmj-journey");
+export const MmjLines = createComponent("mmj-lines");
+export const MmjTrack = createComponent("mmj-track");
 export const MmjRouteEditor = createComponent("mmj-route-editor", ["value"]);
 
 export { createComponent };

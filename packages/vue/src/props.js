@@ -42,8 +42,8 @@ export function isListener(name, value) {
  * **`false` を落とすのはここでやる。**Vue 3 は、知らない属性の `false` を `"false"` という文字で付ける。
  * 部品は「属性があるか」で読む（`fit`・`hash`）ので、`fit="false"` は**有効**になってしまう。
  *
- * **`true` は `true` のまま渡す。**要素が同じ名前の口を持つとき（`hidden`・`draggable`）、Vue は値として
- * 入れる。空の文字にすると `node.hidden = ""` で `false` になる。
+ * **`true` は `true` のまま渡す。**`^` で属性として書かせるので、`fit="true"` のように付く
+ * （部品は「付いているか」だけを読む）。
  * @param {unknown} value
  * @returns {string | true | null}
  */
@@ -82,7 +82,9 @@ export function splitAttrs(attrs, propertyNames) {
       continue;
     }
     const text = toAttributeValue(value);
-    if (text !== null) attributes[toAttributeName(name)] = text;
+    // **`^` を付けて、必ず属性として書かせる。**Vue は要素が同じ名前の口を持つと（`<mmj-track>` の `speed`、
+    // `<mmj-map>` の `accent`）属性ではなく口へ入れ、部品は属性を読むので効かなかった（vue.html で見つけた）
+    if (text !== null) attributes[`^${toAttributeName(name)}`] = text;
   }
   return { attributes, properties };
 }

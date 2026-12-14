@@ -93,6 +93,35 @@ export function splitProps(props, propertyNames) {
 }
 
 /**
+ * 描いたあとに、要素へ直接書く属性。
+ *
+ * **React 19 は、要素が同じ名前の口を持つと、属性ではなくその口へ入れる**（`<mmj-track>` の `speed`、
+ * `<mmj-map>` の `accent`）。部品は属性を読むので、`speed={50}` が効かず自動の速さになった
+ * （react.html で確かめて見つけた）。React に任せたうえで、属性が違っていれば書き直す。
+ *
+ * @param {readonly string[]} previous 前に描いたときの属性の名前
+ * @param {Record<string, unknown>} attributes `splitProps` の `attributes`
+ * @param {(name: string) => string | null} read 要素がいま持つ属性
+ * @returns {{ set: [string, string][], remove: string[] }}
+ */
+export function attributeEdits(previous, attributes, read) {
+  /** @type {[string, string][]} */
+  const set = [];
+  for (const [name, value] of Object.entries(attributes)) {
+    if (PASS_THROUGH.has(name)) continue;
+    const current = read(name);
+    // `true` は「付いている」ことだけが意味を持つ（React が "true" と書いても、"" と書いても同じ）
+    if (value === true) {
+      if (current === null) set.push([name, ""]);
+    } else if (current !== String(value)) {
+      set.push([name, String(value)]);
+    }
+  }
+  const remove = previous.filter((name) => !(name in attributes) && read(name) !== null);
+  return { set, remove };
+}
+
+/**
  * 値を部品へ入れ直すか。**同じものを入れ直さない。**
  *
  * `<mmj-route-editor>` は `value` を入れ直すと「1 つ戻す」の履歴を消す。

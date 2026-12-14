@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { shouldAssign, splitProps, toAttributeName, toAttributeValue, toEventName } from "../src/props.js";
+import { attributeEdits, shouldAssign, splitProps, toAttributeName, toAttributeValue, toEventName } from "../src/props.js";
 
 describe("toAttributeName", () => {
   it("turns camelCase props into the element's kebab-case attributes", () => {
@@ -93,5 +93,29 @@ describe("shouldAssign", () => {
   it("assigns a value that differs from what the element holds", () => {
     expect(shouldAssign(undefined, route, { type: "FeatureCollection", features: [{}] })).toBe(true);
     expect(shouldAssign(undefined, "{not json", route)).toBe(true);
+  });
+});
+
+describe("attributeEdits", () => {
+  // React 19 は、要素が同じ名前の口を持つと（<mmj-track> の speed・<mmj-map> の accent）属性ではなく口へ入れる。
+  // 部品は属性を読むので、speed={50} が効かず自動の速さになった（react.html で確かめて見つけた）
+  it("writes attributes that React put into a same-named field instead", () => {
+    const edits = attributeEdits([], { speed: "50", src: "./a.gpx", fit: true }, (name) => (name === "src" ? "./a.gpx" : null));
+    expect(edits.set).toEqual([["speed", "50"], ["fit", ""]]);
+    expect(edits.remove).toEqual([]);
+  });
+
+  it("leaves attributes that are already right alone, including true written as any text", () => {
+    const edits = attributeEdits([], { speed: "50", fit: true }, (name) => (name === "speed" ? "50" : "true"));
+    expect(edits.set).toEqual([]);
+  });
+
+  it("removes attributes that were written before and are gone now", () => {
+    const edits = attributeEdits(["speed", "fit"], { fit: true }, () => "x");
+    expect(edits.remove).toEqual(["speed"]);
+  });
+
+  it("skips what React writes itself (style, className, id)", () => {
+    expect(attributeEdits([], { style: { height: 1 }, className: "a", id: "b" }, () => null).set).toEqual([]);
   });
 });

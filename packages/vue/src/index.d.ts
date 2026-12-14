@@ -119,6 +119,46 @@ export interface Exposed {
   readonly map: any;
 }
 
+export interface MmjNearbyProps extends Common {
+  center?: Attr;
+  radius?: Attr;
+  kinds?: Attr;
+  limit?: Attr;
+  onMmjNearby?: Handler;
+}
+
+export interface MmjJourneyProps extends Common {
+  src?: string;
+  /** 行程の表を出す場所（CSS セレクタ） */
+  panel?: string;
+  onMmjJourney?: Handler;
+}
+
+export interface MmjLinesProps extends Common {
+  src?: string;
+  onMmjLinesClick?: Handler<{ properties: Record<string, unknown> }>;
+}
+
+export interface TrackTime {
+  time: number;
+  elapsed: number;
+  lngLat: [number, number];
+  kmh: number;
+  playing: boolean;
+}
+
+export interface MmjTrackProps extends Common {
+  /** GPX か、時刻つきの GeoJSON の URL */
+  src?: string;
+  speed?: Attr;
+  fit?: boolean;
+  follow?: boolean;
+  autoplay?: boolean;
+  loop?: boolean;
+  onMmjTrackReady?: Handler;
+  onMmjTrackTime?: Handler<TrackTime>;
+}
+
 type Component<P> = DefineComponent<P, Exposed>;
 
 export declare const MmjMap: Component<MmjMapProps>;
@@ -130,6 +170,10 @@ export declare const MmjPoi: Component<MmjPoiProps>;
 export declare const MmjRaster: Component<Common>;
 export declare const MmjTyphoon: Component<Common>;
 export declare const MmjRoute: Component<MmjRouteProps>;
+export declare const MmjNearby: Component<MmjNearbyProps>;
+export declare const MmjJourney: Component<MmjJourneyProps>;
+export declare const MmjLines: Component<MmjLinesProps>;
+export declare const MmjTrack: Component<MmjTrackProps>;
 export declare const MmjRouteEditor: Component<MmjRouteEditorProps>;
 
 export interface Model {

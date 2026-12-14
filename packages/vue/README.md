@@ -58,7 +58,7 @@ const route = ref(null);
 - **Ref**: a template ref gives you `{ element, map }`. `map` is the MapLibre map once `@mmj-ready` has fired
 - **SSR (Nuxt)**: the elements are registered on the client only (they extend `HTMLElement`)
 
-Components: `MmjMap` `MmjMarker` `MmjCircle` `MmjCluster` `MmjFill` `MmjPoi` `MmjRaster` `MmjTyphoon` `MmjRoute` `MmjRouteEditor`.
+Components: `MmjMap` `MmjMarker` `MmjCircle` `MmjCluster` `MmjFill` `MmjPoi` `MmjRaster` `MmjTyphoon` `MmjRoute` `MmjRouteEditor` `MmjNearby` `MmjJourney` `MmjLines` `MmjTrack`.
 Every attribute and event is documented in the [elements reference](https://github.com/meta-taro/mmj-map/blob/develop/docs/elements/README.md).
 
 ## License

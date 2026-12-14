@@ -28,6 +28,10 @@ export const MmjPoi = createComponent("mmj-poi", { properties: ["geocode"] });
 export const MmjRaster = createComponent("mmj-raster");
 export const MmjTyphoon = createComponent("mmj-typhoon");
 export const MmjRoute = createComponent("mmj-route");
+export const MmjNearby = createComponent("mmj-nearby");
+export const MmjJourney = createComponent("mmj-journey");
+export const MmjLines = createComponent("mmj-lines");
+export const MmjTrack = createComponent("mmj-track");
 /** `v-model` で、引いた線（GeoJSON）を受け取り、戻せる */
 export const MmjRouteEditor = createComponent("mmj-route-editor", {
   properties: ["value"],

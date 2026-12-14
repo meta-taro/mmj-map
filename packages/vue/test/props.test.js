@@ -52,7 +52,7 @@ describe("splitAttrs", () => {
       { from: "駅", fit: true, hidden: false, onMmjRouteChange: onChange, value: { type: "FeatureCollection" } },
       ["value"],
     );
-    expect(split.attributes).toEqual({ from: "駅", fit: true, onMmjRouteChange: onChange });
+    expect(split.attributes).toEqual({ "^from": "駅", "^fit": true, onMmjRouteChange: onChange });
     expect(split.properties).toEqual({ value: { type: "FeatureCollection" } });
   });
 
@@ -68,8 +68,8 @@ describe("splitAttrs", () => {
 
   it("renames camelCase attributes written with v-bind", () => {
     expect(splitAttrs({ styleUrl: "/s.json", popupOpen: true }, []).attributes).toEqual({
-      "style-url": "/s.json",
-      "popup-open": true,
+      "^style-url": "/s.json",
+      "^popup-open": true,
     });
   });
 });
@@ -96,5 +96,17 @@ describe("shouldAssign", () => {
   it("assigns a value that differs from what the element holds", () => {
     expect(shouldAssign(undefined, route, { type: "FeatureCollection", features: [{}] })).toBe(true);
     expect(shouldAssign(undefined, "{not json", route)).toBe(true);
+  });
+});
+
+describe("attributes that share a name with a field of the element", () => {
+  // Vue も、要素が同じ名前の口を持つと（<mmj-track> の speed・<mmj-map> の accent）属性ではなく口へ入れる。
+  // 部品は属性を読むので、:speed="50" が効かず自動の速さになった（vue.html で確かめて見つけた）
+  it("forces every attribute to be written as an attribute with Vue's ^ prefix", () => {
+    expect(splitAttrs({ speed: 50, accent: "#f36", fit: true }, []).attributes).toEqual({
+      "^speed": "50",
+      "^accent": "#f36",
+      "^fit": true,
+    });
   });
 });

@@ -55,7 +55,7 @@ export function ShopMap({ shops, route, onRoute }) {
 - **Ref**: `ref` gives you the element. `ref.current.map` is the MapLibre map once `onMmjReady` has fired
 - **SSR**: the elements are registered on the client only (they extend `HTMLElement`)
 
-Components: `MmjMap` `MmjMarker` `MmjCircle` `MmjCluster` `MmjFill` `MmjPoi` `MmjRaster` `MmjTyphoon` `MmjRoute` `MmjRouteEditor`.
+Components: `MmjMap` `MmjMarker` `MmjCircle` `MmjCluster` `MmjFill` `MmjPoi` `MmjRaster` `MmjTyphoon` `MmjRoute` `MmjRouteEditor` `MmjNearby` `MmjJourney` `MmjLines` `MmjTrack`.
 Every attribute and event is documented in the [elements reference](https://github.com/meta-taro/mmj-map/blob/develop/docs/elements/README.md).
 
 ## License
