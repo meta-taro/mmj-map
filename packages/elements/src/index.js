@@ -9,6 +9,7 @@
  *
  * **二重登録で落とさない。**同じページで 2 回読まれても、後勝ちにせず黙って通す。
  */
+import { MmjChart } from "./mmj-chart.js";
 import { MmjCircle } from "./mmj-circle.js";
 import { MmjCluster } from "./mmj-cluster.js";
 import { MmjFill } from "./mmj-fill.js";
@@ -46,5 +47,6 @@ define("mmj-raster", MmjRaster);
 define("mmj-route", MmjRoute);
 define("mmj-route-editor", MmjRouteEditor);
 define("mmj-track", MmjTrack);
+define("mmj-chart", MmjChart);
 
-export { MmjCircle, MmjCluster, MmjFill, MmjJourney, MmjLines, MmjMap, MmjMarker, MmjNearby, MmjPoi, MmjRaster, MmjRoute, MmjRouteEditor, MmjTrack };
+export { MmjChart, MmjCircle, MmjCluster, MmjFill, MmjJourney, MmjLines, MmjMap, MmjMarker, MmjNearby, MmjPoi, MmjRaster, MmjRoute, MmjRouteEditor, MmjTrack };
