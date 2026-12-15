@@ -28,7 +28,8 @@
 
 ### 部品とは別に出すもの
 
-- `@mmj-map/react` と `@mmj-map/vue` を npm に出した（2026-12-14・どちらも 0.1.0）。次の版からはタグ（`react-v*`・`vue-v*`）で出します
+- `@mmj-map/react` と `@mmj-map/vue` を npm に出した（2026-12-14・どちらも 0.1.0）
+- 0.2.0 をタグ（`react-v*`・`vue-v*`）で出した（2026-12-15）。0.17.0 からの 4 部品（`MmjNearby`・`MmjJourney`・`MmjLines`・`MmjTrack`）を足し、React 19 と Vue で部品の口と同じ名前の属性（`speed`・`accent` など）が効かなかったのを直した
 
 ## 1.0 の条件
 
