@@ -1,6 +1,6 @@
 {
   "name": "@mmj-map/vue",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Vue 3 components for @mmj-map/elements: a self-hosted web map with no API key, no per-view billing and no tile server. A thin wrapper; the map itself stays a Web Component.",
   "license": "MIT",
   "type": "module",
