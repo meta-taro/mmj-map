@@ -18,7 +18,7 @@
  *
  * 組み立ての判断は `fill.js` にあります。ここは地図に付けて、凡例を出すだけ。
  */
-import { buildFillSpec, legendItems, parseSteps } from "./fill.js";
+import { buildFillSpec, fillColor, legendItems, parseSteps } from "./fill.js";
 import { firstSymbolLayerId } from "./raster.js";
 import { popupColorsFrom } from "./popup-dom.js";
 import { whenStyleReady } from "./style-ready.js";
@@ -85,6 +85,46 @@ export class MmjFill extends HTMLElement {
   /** @type {HTMLElement | null} */
   legend = null;
 
+  /** 外す・組み直すたびに進める番号。古い読み込みを捨てるのに使う */
+  generation = 0;
+
+  /** **列を変えたら塗り直す。**年で動かす（`<mmj-timeline>`）ときは `value-key` が年ごとに変わる */
+  static get observedAttributes() {
+    return ["value-key"];
+  }
+
+  attributeChangedCallback() {
+    const map = this.attachedMap;
+    if (map === null || this.sourceId === null) return; // まだ付けていない。付けるときに今の値を読む
+    // **名札は組み直す。**名札の点には、付けたときの列の値が写してあり、色を替えるだけでは古い年の数が残る
+    if (this.hasAttribute("label-key") || this.hasAttribute("blur")) {
+      this.stopWaiting?.();
+      this.#remove(map);
+      this.stopWaiting = whenStyleReady(map, () => this.#add(map));
+      return;
+    }
+    let color;
+    try {
+      color = fillColor({
+        color: this.getAttribute("color") ?? undefined,
+        valueKey: this.getAttribute("value-key") ?? "",
+        steps: parseSteps(this.getAttribute("steps")),
+        exact: this.hasAttribute("exact"),
+      });
+    } catch (error) {
+      // 握り潰さない。地図は殺さず、前の塗りのまま理由を残す
+      return void console.error("[mmj-fill]", /** @type {Error} */ (error).message);
+    }
+    // **形は取り直さない。**同じ面の、読む列だけを替える（年ごとに形を取り直さない）
+    // 縁の線は、色を渡されていなければ塗りと同じ色（同じ列を読む）なので、一緒に替える
+    const sameOutline = (this.getAttribute("outline") ?? "x").trim() === "";
+    for (const id of this.layerIds) {
+      const type = map.getLayer(id)?.type;
+      if (type === "fill") map.setPaintProperty(id, "fill-color", color);
+      if (type === "line" && sameOutline) map.setPaintProperty(id, "line-color", color);
+    }
+  }
+
   connectedCallback() {
     const parent = this.closest("mmj-map");
     if (!parent) return void console.error("[mmj-fill] <mmj-map> の中に置いてください");
@@ -104,6 +144,15 @@ export class MmjFill extends HTMLElement {
     // **付けた地図から外す。**親の地図は、外されると先に手を離す（`mmj-map.js` の disconnectedCallback）
     const map = this.attachedMap ?? /** @type {any} */ (this.owner)?.map;
     this.attachedMap = null;
+    this.#remove(map);
+  }
+
+  /**
+   * 付けた層と凡例を外す（外されたとき・組み直すとき）。
+   * @param {any} map
+   */
+  #remove(map) {
+    this.generation += 1; // 取っている途中の #add は、戻ってきても付けない
     this.legend?.remove();
     this.legend = null;
     if (map === undefined || map === null || this.sourceId === null) return;
@@ -137,6 +186,7 @@ export class MmjFill extends HTMLElement {
    * @param {any} map
    */
   async #add(map) {
+    const generation = this.generation;
     const src = this.getAttribute("src") ?? "";
     const needsShapes = this.hasAttribute("blur") || this.hasAttribute("label-key");
     let data = /** @type {string | object} */ (src);
@@ -149,8 +199,8 @@ export class MmjFill extends HTMLElement {
         // **推測した場所を描かない。**取れなければ何も描かず、理由を残す
         return void console.error(`[mmj-fill] 形を取れませんでした: ${src}`, error);
       }
-      // 取っている間に置き手が外したなら付けない
-      if (!this.isConnected) return;
+      // 取っている間に置き手が外した・年を送って組み直しが始まったなら付けない（2 重に付く）
+      if (!this.isConnected || generation !== this.generation) return;
     }
 
     const steps = parseSteps(this.getAttribute("steps"));

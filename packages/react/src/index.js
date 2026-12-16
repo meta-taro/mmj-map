@@ -29,6 +29,7 @@ export const MmjJourney = createComponent("mmj-journey");
 export const MmjLines = createComponent("mmj-lines");
 export const MmjTrack = createComponent("mmj-track");
 export const MmjChart = createComponent("mmj-chart");
+export const MmjTimeline = createComponent("mmj-timeline");
 export const MmjRouteEditor = createComponent("mmj-route-editor", ["value"]);
 
 export { createComponent };

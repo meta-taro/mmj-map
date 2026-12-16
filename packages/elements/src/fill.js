@@ -282,7 +282,7 @@ function outlineLayer(id, outline, paintColor) {
  * @param {{ color?: string, valueKey?: string, steps?: readonly { at: number, color: string }[], exact?: boolean }} input
  * @returns {unknown}
  */
-function fillColor(input) {
+export function fillColor(input) {
   if (typeof input.color === "string" && input.color.trim() !== "") {
     const color = input.color.trim();
     // **スタイルへそのまま渡る値**なので、色に見えないものは通さない

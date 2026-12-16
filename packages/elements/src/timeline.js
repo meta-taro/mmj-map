@@ -65,3 +65,30 @@ export function stepFrame(frames, current, direction, loop) {
 export function fillTemplate(template, time) {
   return template.replaceAll("{time}", time);
 }
+
+/**
+ * 属性のうち `{time}` を含むもの（名前 → 書かれた型）。
+ * **置き手が「年で変わる」と書いた所だけを動かす。**ほかの属性には触らない。
+ *
+ * @param {Iterable<{ name: string, value: string }>} attributes
+ * @returns {Map<string, string>}
+ */
+export function pickTemplates(attributes) {
+  /** @type {Map<string, string>} */
+  const picked = new Map();
+  for (const { name, value } of attributes) if (value.includes("{time}")) picked.set(name, value);
+  return picked;
+}
+
+/**
+ * 操作盤を、右下の帰属表示の上へどれだけ上げるか（px）。
+ * **横に重なるときだけ上げる。**狭い画面では出典が折れて左端まで届き、操作盤の釦を隠す。
+ *
+ * @param {{ left: number, right: number }} panel
+ * @param {{ left: number, right: number, height: number }} corner
+ * @param {number} gap
+ */
+export function liftAbove(panel, corner, gap) {
+  const overlaps = corner.left < panel.right && panel.left < corner.right;
+  return overlaps ? corner.height + gap : 0;
+}

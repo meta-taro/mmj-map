@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fillTemplate, parseFrames, stepFrame } from "../src/timeline.js";
+import { fillTemplate, liftAbove, parseFrames, pickTemplates, stepFrame } from "../src/timeline.js";
 
 /**
  * **年ごとの数を、時間で動かして見せる**（`<mmj-timeline>`・#21）の判断。
@@ -68,5 +68,34 @@ describe("fillTemplate", () => {
 
   it("{time} が無ければそのまま", () => {
     expect(fillTemplate("co2_2023", "1990")).toBe("co2_2023");
+  });
+});
+
+describe("pickTemplates", () => {
+  it("{time} を含む属性だけを拾う（置き手が「年で変わる」と書いた所だけ動かす）", () => {
+    const picked = pickTemplates([
+      { name: "value-key", value: "co2_{time}" },
+      { name: "steps", value: "0:#fff,10:#f00" },
+      { name: "keys", value: "female_{time},male_{time}" },
+    ]);
+    expect(Object.fromEntries(picked)).toEqual({ "value-key": "co2_{time}", keys: "female_{time},male_{time}" });
+  });
+
+  it("無ければ空", () => {
+    expect(pickTemplates([{ name: "src", value: "a.geojson" }]).size).toBe(0);
+  });
+});
+
+describe("liftAbove", () => {
+  it("右下の帰属表示が横に重なるなら、その高さぶん上げる（狭い画面で出典が折れて左端まで届く）", () => {
+    expect(liftAbove({ left: 10, right: 368 }, { left: 0, right: 390, height: 82 }, 4)).toBe(86);
+  });
+
+  it("横に重ならなければ上げない（広い画面）", () => {
+    expect(liftAbove({ left: 10, right: 370 }, { left: 560, right: 1300, height: 20 }, 4)).toBe(0);
+  });
+
+  it("縁が触れるだけなら重なりではない", () => {
+    expect(liftAbove({ left: 10, right: 370 }, { left: 370, right: 900, height: 20 }, 4)).toBe(0);
   });
 });

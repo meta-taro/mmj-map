@@ -294,14 +294,18 @@ export class MmjChart extends HTMLElement {
 
     // **帰属表示の上に載せる。**狭い画面では出典が 3〜4 行に折れて左端まで届き、
     // 下に固定した凡例が出典を隠した（390px で手元で実際に隠れた）。出典の高さに合わせて浮かせる
-    const corner = map.getContainer().querySelector(".maplibregl-ctrl-bottom-right");
+    // **左下の操作盤（縮尺・`<mmj-timeline>`）の上にも載せる。**同じ左下に重なると、操作盤が押せない
+    const container = map.getContainer();
+    const corners = /** @type {HTMLElement[]} */ (
+      [".maplibregl-ctrl-bottom-right", ".maplibregl-ctrl-bottom-left"].map((selector) => container.querySelector(selector)).filter(Boolean)
+    );
     const lift = () => {
-      box.style.bottom = `${(/** @type {HTMLElement | null} */ (corner)?.offsetHeight ?? 0) + 10}px`;
+      box.style.bottom = `${Math.max(0, ...corners.map((corner) => corner.offsetHeight)) + 10}px`;
     };
     lift();
-    if (corner && typeof ResizeObserver === "function") {
+    if (corners.length > 0 && typeof ResizeObserver === "function") {
       const observer = new ResizeObserver(lift);
-      observer.observe(corner);
+      for (const corner of corners) observer.observe(corner);
       this.stopLifting = () => observer.disconnect();
     }
   }

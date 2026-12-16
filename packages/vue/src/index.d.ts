@@ -175,6 +175,7 @@ export declare const MmjJourney: Component<MmjJourneyProps>;
 export declare const MmjLines: Component<MmjLinesProps>;
 export declare const MmjTrack: Component<MmjTrackProps>;
 export declare const MmjChart: Component<Common>;
+export declare const MmjTimeline: Component<Common>;
 export declare const MmjRouteEditor: Component<MmjRouteEditorProps>;
 
 export interface Model {
