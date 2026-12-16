@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cameraFor, keyAction, readSlide, slideParagraphs, slidesCorner, stepSlide, swipeDirection } from "../src/slides.js";
+import { cameraFor, cardWidth, keyAction, legendStartsOpen, readSlide, slideParagraphs, slidesCorner, stepSlide, swipeDirection } from "../src/slides.js";
 
 /**
  * **地図を使ったスライド**（`<mmj-slides>`・#22）の判断。
@@ -109,5 +109,25 @@ describe("slideParagraphs", () => {
 
   it("英語の行の折り返しは空白 1 つにする（語がくっつかない）", () => {
     expect(slideParagraphs("World Bank\n   indicators")).toEqual(["World Bank indicators"]);
+  });
+});
+
+describe("legendStartsOpen", () => {
+  it("地図が高ければ、凡例を開いて始める", () => {
+    expect(legendStartsOpen(700)).toBe(true);
+  });
+
+  it("地図が低ければ、見出しだけに畳んで始める（凡例と操作盤と札が重なって読めなくなる）", () => {
+    expect(legendStartsOpen(480)).toBe(false);
+  });
+});
+
+describe("cardWidth", () => {
+  it("広い地図では 340px", () => {
+    expect(cardWidth(1300)).toBe(340);
+  });
+
+  it("狭い地図では、右の操作の列（拡大・全画面の釦）にかからない幅にする", () => {
+    expect(cardWidth(390)).toBe(320);
   });
 });

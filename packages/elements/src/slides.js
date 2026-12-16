@@ -126,3 +126,29 @@ export function slideParagraphs(text) {
     .map((part) => part.trim().replace(CJK_BEFORE_BREAK, "$1").replace(/\s+/g, " "))
     .filter((part) => part !== "");
 }
+
+/** これより低い地図では、凡例を見出しだけに畳んで始める（px） */
+const SHORT_MAP = 560;
+
+/**
+ * 凡例を開いて始めるか。**低い地図では畳む**——凡例・時間の操作盤・札を全部広げると、
+ * 携帯（地図の高さ 480px）で互いに重なり、凡例の最後の行が読めなかった。見出しを押せば開く。
+ * @param {number} mapHeight 地図の入れ物の高さ
+ */
+export function legendStartsOpen(mapHeight) {
+  return mapHeight >= SHORT_MAP;
+}
+
+/** 札の幅の上限（px） */
+const CARD_MAX = 340;
+
+/** 右の操作の列（拡大・縮小・全画面の釦）と、その余白のぶん（px） */
+const RIGHT_COLUMN = 70;
+
+/**
+ * 札の幅。**右の操作の列にかからない幅**にする（狭い地図で、全画面の釦に札がかかった）。
+ * @param {number} mapWidth 地図の入れ物の幅
+ */
+export function cardWidth(mapWidth) {
+  return Math.max(0, Math.min(CARD_MAX, mapWidth - RIGHT_COLUMN));
+}

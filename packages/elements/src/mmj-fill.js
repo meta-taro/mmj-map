@@ -20,7 +20,9 @@
  */
 import { buildFillSpec, fillColor, legendItems, parseSteps } from "./fill.js";
 import { firstSymbolLayerId } from "./raster.js";
+import { legendShell } from "./legend-dom.js";
 import { popupColorsFrom } from "./popup-dom.js";
+import { legendStartsOpen } from "./slides.js";
 import { whenStyleReady } from "./style-ready.js";
 
 let serial = 0;
@@ -280,24 +282,12 @@ export class MmjFill extends HTMLElement {
     if (items.length === 0) return;
 
     const colors = popupColorsFrom(this.owner);
-    const box = document.createElement("div");
-    box.setAttribute("role", "group");
-    box.setAttribute("aria-label", `凡例 ${title}`);
-    // **色は読み込んだスタイルから借りる**（baseline §11・ここで色を作らない）。
+    // **色は読み込んだスタイルから借りる**（ここで色を作らない）。**低い地図では畳んで始める**
+    const { box, body } = legendShell(title, colors, legendStartsOpen(map.getContainer().clientHeight));
     // 左上に置く——MapLibre は右上に操作系、右下に帰属表示を置くので**空いているのは左上**。
     // **MapLibre の操作盤として載せる。**地図の上に絶対位置で置くと、同じ角のほかの操作盤
     // （経路の編集・スライドの札）と重なる。操作盤なら角の中で縦に積まれる
     box.className = "maplibregl-ctrl mmj-fill-legend";
-    box.style.cssText =
-      `background:${colors.background};color:${colors.text};` +
-      `border:1px solid ${colors.border};border-radius:6px;` +
-      "padding:6px 8px;font:12px/1.5 system-ui,-apple-system,'Segoe UI'," +
-      "'Hiragino Sans','Noto Sans JP',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);";
-
-    const heading = document.createElement("div");
-    heading.textContent = title;
-    heading.style.cssText = "font-weight:600;margin-bottom:4px;";
-    box.append(heading);
 
     for (const item of items) {
       const row = document.createElement("div");
@@ -310,7 +300,7 @@ export class MmjFill extends HTMLElement {
       const label = document.createElement("span");
       label.textContent = item.label;
       row.append(chip, label);
-      box.append(row);
+      body.append(row);
     }
 
     this.legendControl = { onAdd: () => box, onRemove: () => box.remove() };

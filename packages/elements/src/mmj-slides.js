@@ -24,7 +24,7 @@
  * 札にいなくても矢印・PageUp/PageDown（発表用のリモコン）で送れる。
  */
 import { liftBottomLeft } from "./corner-lift.js";
-import { cameraFor, keyAction, readSlide, slidesCorner, stepSlide } from "./slides.js";
+import { cameraFor, cardWidth, keyAction, readSlide, slidesCorner, stepSlide } from "./slides.js";
 import { createSlidesPanel } from "./slides-dom.js";
 import { fillTemplate } from "./timeline.js";
 
@@ -130,6 +130,8 @@ export class MmjSlides extends HTMLElement {
       timeline.setPanelHidden?.(true);
       this.stopTakingOver = () => timeline.setPanelHidden?.(false);
     }
+    // 右の操作の列（拡大・全画面の釦）にかからない幅にする
+    this.panel.setWidth(cardWidth(map.getContainer().clientWidth));
     map.addControl(this.panel.control, corner);
     if (corner === "bottom-left") this.stopLifting = liftBottomLeft(map);
     // 時間の操作盤を直接動かされても、札の年を合わせる

@@ -2,6 +2,7 @@
  * `<mmj-chart>` の 1 つ分のグラフを SVG で描く。判断は `chart.js` にある。
  */
 import { barHeights, describeItem, pieSlices } from "./chart.js";
+import { legendShell } from "./legend-dom.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 /** 棒 1 本の幅と、棒のあいだ（px） */
@@ -153,20 +154,9 @@ export function updateChart(box, item, options) {
  * @param {{ background: string, text: string, border: string }} colors
  * @param {string} [note] 物差しの説明（「棒の高さは全部の国で同じ物差し」など）
  */
-export function renderChartLegend(title, entries, colors, note) {
-  const box = document.createElement("div");
+export function renderChartLegend(title, entries, colors, note, open = true) {
+  const { box, body } = legendShell(title, colors, open);
   box.className = "mmj-chart-legend";
-  box.setAttribute("role", "group");
-  box.setAttribute("aria-label", `凡例 ${title}`);
-  box.style.cssText =
-    `background:${colors.background};color:${colors.text};` +
-    `border:1px solid ${colors.border};border-radius:6px;` +
-    "padding:6px 8px;font:12px/1.5 system-ui,-apple-system,'Segoe UI'," +
-    "'Hiragino Sans','Noto Sans JP',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);";
-  const heading = document.createElement("div");
-  heading.textContent = title;
-  heading.style.cssText = "font-weight:600;margin-bottom:4px;";
-  box.append(heading);
   for (const entry of entries) {
     const row = document.createElement("div");
     row.style.cssText = "display:flex;align-items:center;gap:6px;";
@@ -177,13 +167,13 @@ export function renderChartLegend(title, entries, colors, note) {
     const text = document.createElement("span");
     text.textContent = entry.label;
     row.append(chip, text);
-    box.append(row);
+    body.append(row);
   }
   if (note) {
     const small = document.createElement("div");
     small.textContent = note;
     small.style.cssText = "margin-top:4px;opacity:.8;font-size:11px;";
-    box.append(small);
+    body.append(small);
   }
   return box;
 }

@@ -126,6 +126,11 @@ export function createSlidesPanel({ count, onStep, onJump }) {
   return {
     control: { onAdd: () => box, onRemove: () => box.remove() },
 
+    /** 札の幅（px）。地図の幅に合わせて `mmj-slides.js` が決める @param {number} width */
+    setWidth(width) {
+      box.style.width = `${width}px`;
+    },
+
     /**
      * 何枚目の横の年だけを替える（`<mmj-timeline>` を直接動かされたとき）。
      * **読み上げる所には触らない**——再生中に毎年、説明文を読み直させない

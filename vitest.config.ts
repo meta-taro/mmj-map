@@ -71,6 +71,7 @@ export default defineConfig({
         "packages/elements/src/timeline-dom.js",
         "packages/elements/src/slides-dom.js",
         "packages/elements/src/corner-lift.js",
+        "packages/elements/src/legend-dom.js",
         // 拡張の窓と見本の頁の組み立て。**chrome.* と画面に触るだけ**で、
         // 判断は view.js / snippet.js に出してテストしてある。読み込んだ拡張で撮って確かめる
         "apps/extension/src/popup.js",

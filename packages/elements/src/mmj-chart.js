@@ -26,6 +26,7 @@ import { buildChartItems, parseList, placeWithoutOverlap } from "./chart.js";
 import { renderChart, renderChartLegend, updateChart } from "./chart-dom.js";
 import { popupColorsFrom } from "./popup-dom.js";
 import { whenStyleReady } from "./style-ready.js";
+import { legendStartsOpen } from "./slides.js";
 
 let serial = 0;
 /** グラフどうしのあいだ（px）。詰めすぎると、どの国のグラフか読めない */
@@ -285,7 +286,8 @@ export class MmjChart extends HTMLElement {
     const title = this.getAttribute("legend");
     if (title === null || title.trim() === "" || values.length === 0) return;
     const note = kind === "bar" ? "棒の高さは、全部の場所で同じ物差しです" : "円は、その場所の中での割合です";
-    const box = renderChartLegend(title, values, colors, note);
+    // **低い地図では畳んで始める**（凡例と時間の操作盤が重なって、最後の行が読めなかった）
+    const box = renderChartLegend(title, values, colors, note, legendStartsOpen(map.getContainer().clientHeight));
     // **MapLibre の操作盤として、左上に積む。**地図の上に絶対位置で置くと、短い地図
     // （PC で地図の高さ 450px ほど）で `<mmj-fill>` の凡例の下の端に重なった（手元で実際に）。
     // 操作盤なら、同じ角の中で縦に並び、帰属表示とも左下の操作盤とも当たらない
