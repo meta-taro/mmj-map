@@ -179,8 +179,8 @@ export class MmjChart extends HTMLElement {
   }
 
   #clearLegend() {
-    this.stopLifting?.();
-    this.stopLifting = null;
+    if (this.legendControl) this.legendControl.map.removeControl(this.legendControl.control);
+    this.legendControl = null;
     this.legend?.remove();
     this.legend = null;
   }
@@ -274,7 +274,7 @@ export class MmjChart extends HTMLElement {
    * 凡例を出す。**`legend` を渡さなければ出さない**（見出しも単位も知らないまま色を並べると、
    * 読んだ人が意味を作ってしまう）。
    *
-   * 左下に置く。左上は `<mmj-fill>` の凡例、右は MapLibre の操作と帰属表示が使う。
+   * 左上に置く（`<mmj-fill>` の凡例があれば、その下に積む）。右は MapLibre の操作と帰属表示、左下は時間の操作盤が使う。
    *
    * @param {any} map
    * @param {import("./chart.js").ChartValue[]} values
@@ -286,30 +286,16 @@ export class MmjChart extends HTMLElement {
     if (title === null || title.trim() === "" || values.length === 0) return;
     const note = kind === "bar" ? "棒の高さは、全部の場所で同じ物差しです" : "円は、その場所の中での割合です";
     const box = renderChartLegend(title, values, colors, note);
-    box.style.position = "absolute";
-    box.style.left = "10px";
-    box.style.zIndex = "2";
-    map.getContainer().append(box);
+    // **MapLibre の操作盤として、左上に積む。**地図の上に絶対位置で置くと、短い地図
+    // （PC で地図の高さ 450px ほど）で `<mmj-fill>` の凡例の下の端に重なった（手元で実際に）。
+    // 操作盤なら、同じ角の中で縦に並び、帰属表示とも左下の操作盤とも当たらない
+    box.classList.add("maplibregl-ctrl");
+    const control = { onAdd: () => box, onRemove: () => box.remove() };
+    map.addControl(control, "top-left");
+    this.legendControl = { control, map };
     this.legend = box;
-
-    // **帰属表示の上に載せる。**狭い画面では出典が 3〜4 行に折れて左端まで届き、
-    // 下に固定した凡例が出典を隠した（390px で手元で実際に隠れた）。出典の高さに合わせて浮かせる
-    // **左下の操作盤（縮尺・`<mmj-timeline>`）の上にも載せる。**同じ左下に重なると、操作盤が押せない
-    const container = map.getContainer();
-    const corners = /** @type {HTMLElement[]} */ (
-      [".maplibregl-ctrl-bottom-right", ".maplibregl-ctrl-bottom-left"].map((selector) => container.querySelector(selector)).filter(Boolean)
-    );
-    const lift = () => {
-      box.style.bottom = `${Math.max(0, ...corners.map((corner) => corner.offsetHeight)) + 10}px`;
-    };
-    lift();
-    if (corners.length > 0 && typeof ResizeObserver === "function") {
-      const observer = new ResizeObserver(lift);
-      for (const corner of corners) observer.observe(corner);
-      this.stopLifting = () => observer.disconnect();
-    }
   }
 
-  /** 凡例を帰属表示の上へ浮かせ続けるのをやめる口 @type {(() => void) | null} */
-  stopLifting = null;
+  /** 凡例を載せた操作盤と、載せた地図（外すときに使う） @type {{ control: { onAdd: () => HTMLElement, onRemove: () => void }, map: any } | null} */
+  legendControl = null;
 }

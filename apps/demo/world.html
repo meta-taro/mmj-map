@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>世界の国の統計を地図で見せる — MMJ</title>
+<meta name="description" content="国ごとの人口の男女比を国の上の円グラフで、CO2 排出量を国の塗り分けで、1990〜2023 年を時間で動かして見せます。数は世界銀行の公開統計をそのまま使い、出典を地図の中に出します。">
+<link rel="canonical" href="https://meta-taro.github.io/mmj-map/world.html">
+<link rel="icon" href="./favicon.svg">
+<link rel="stylesheet" href="./vendor/maplibre-gl/maplibre-gl.css">
+<link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main">地図へ飛ぶ</a>
+
+<header class="site-header">
+  <h1>世界の国の統計</h1>
+  <details class="site-note">
+    <summary>この頁でできること</summary>
+    <p>
+    <code>&lt;mmj-chart&gt;</code> で<strong>国ごとの人口の男女比</strong>を国の上の円グラフに、
+    <code>&lt;mmj-fill&gt;</code> で<strong>国ごとの CO2 排出量</strong>を塗り分けにしています。
+    円グラフには Tab で届き、値を読み上げます（マウスを載せても出ます）。
+    左下の <code>&lt;mmj-timeline&gt;</code> で、CO2 の年を 1990〜2023 年で送れます（▶ で再生、‹ › で 1 年ずつ、つまみは矢印キーでも動きます）。
+    </p>
+    <p>
+    <strong>数は公開されている統計を、そのまま使っています。</strong>
+    人口は世界銀行 World Development Indicators の <code>SP.POP.TOTL.FE.IN</code>・<code>SP.POP.TOTL.MA.IN</code>（2023 年）、
+    CO2 は同じく <code>EN.GHG.CO2.MT.CE.AR5</code>（LULUCF を除く総排出量・Mt CO2e、1990〜2023 年。元のデータは EDGAR）。
+    いずれも CC BY 4.0 です。国の形は Natural Earth（1:110m・パブリックドメイン）。
+    作り方は <code>data/world/build.mjs</code> にあり、2026-12-15 に取得しました。
+    </p>
+  </details>
+  <nav class="site-nav" aria-label="デモの一覧">
+    <a href="./index.html">はじめに</a>
+    <a href="./plain.html">素の地図</a>
+    <a href="./elements.html">HTML だけで置く</a>
+    <a href="./3d.html">建物を立てる</a>
+    <a href="./cluster.html">点をまとめる</a>
+    <a href="./poi.html">自前の POI</a>
+    <a href="./shops.html">お店を見て回る</a>
+    <a href="./route.html">経路と案内</a>
+    <a href="./walk.html">線だけで道案内</a>
+    <a href="./3d-route.html">3D で道案内</a>
+    <a href="./themes.html">配色を見くらべる</a>
+    <a href="./brand.html">サイトの色を当てる</a>
+    <a href="./regions.html">地域を切り替える</a>
+    <a href="./venue.html">会場の地図</a>
+    <a href="./circle.html">半径で囲む</a>
+    <a href="./nearby.html">周りの店</a>
+    <a href="./journey.html">乗換案内</a>
+    <a href="./bus.html">バスと時刻表</a>
+    <a href="./track.html">GPS ログを再生</a>
+    <a href="./world.html" aria-current="page">世界の国の統計</a>
+    <a href="./world-slides.html">CO2 をスライドで</a>
+    <a href="./raster.html">重ねる</a>
+    <a href="./rain.html">雨雲を動かす</a>
+    <a href="./flood.html">面で塗り分ける</a>
+    <a href="./delivery.html">配達区域</a>
+    <a href="https://github.com/meta-taro/mmj-map">リポジトリ</a>
+  </nav>
+</header>
+
+<main id="main" class="map-area">
+  <mmj-map id="map" center="20,25" zoom="1.4" fullscreen>
+    <!-- 色は ColorBrewer の YlOrRd（6 段）。数の大小を 1 色の濃さで読む、統計地図で広く使われる配色 -->
+    <mmj-fill src="./data/world/countries.geojson" value-key="co2_{time}"
+              steps="0:#ffffb2,10:#fed976,50:#feb24c,200:#fd8d3c,500:#f03b20,2000:#bd0026"
+              legend="CO2 排出量" unit="Mt"
+              attribution="CO2：世界銀行 WDI EN.GHG.CO2.MT.CE.AR5（元は EDGAR・CC BY 4.0）"></mmj-fill>
+    <!-- 色は Okabe-Ito（色の見分けにくい人にも区別できる組）の朱と青 -->
+    <mmj-chart src="./data/world/countries.geojson" kind="pie" size="26"
+               keys="female,male" labels="女性,男性" colors="#D55E00,#0072B2"
+               name-key="name" at-keys="LABEL_X,LABEL_Y" unit="人"
+               legend="人口の男女比（2023 年）"
+               attribution="人口：世界銀行 WDI SP.POP.TOTL.FE.IN / MA.IN（CC BY 4.0）・国の形：Natural Earth"></mmj-chart>
+    <!-- CO2 の年を 1990〜2023 で送る。人口の円グラフは 2023 年だけ（年の列を持たないので動かない） -->
+    <mmj-timeline from="1990" to="2023" format="CO2：{time} 年" interval="700"></mmj-timeline>
+  </mmj-map>
+
+  <div id="notice" class="notice" hidden>
+    <div class="box">
+      <p>まだタイルの配信元がありません。<code>apps/demo/config.js</code> に設定します。</p>
+    </div>
+  </div>
+</main>
+
+<script type="module" src="./maplibre.js"></script>
+<script src="./vendor/pmtiles/pmtiles.js"></script>
+<script src="./config.js"></script>
+<script type="module">
+  // **属性を入れてから部品を読み込む。**逆にすると connectedCallback が先に走る。
+  const cfg = window.MMJ_CONFIG ?? {};
+  const map = document.getElementById('map');
+
+  if (!cfg.tilesUrl || !cfg.styleUrl) {
+    map.remove();
+    document.getElementById('notice').hidden = false;
+  } else {
+    // **世界を引きで見る地図だけを使う。**ズーム 0〜5 だけを切り出した 15 MB の地図
+    map.setAttribute('tiles', new URL('tiles/world.pmtiles', document.baseURI).href);
+    map.setAttribute('style-url', cfg.styleUrl);
+    await import('./elements/index.js');
+  }
+</script>
+</body>
+</html>

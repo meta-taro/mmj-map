@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CO2 の 30 年をスライドで見せる — MMJ</title>
+<meta name="description" content="国ごとの CO2 排出量を 1990〜2023 年で、地図のスライドにしました。送ると地図が動き、年が替わります。数は世界銀行の公開統計をそのまま使っています。">
+<link rel="canonical" href="https://meta-taro.github.io/mmj-map/world-slides.html">
+<link rel="icon" href="./favicon.svg">
+<link rel="stylesheet" href="./vendor/maplibre-gl/maplibre-gl.css">
+<link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main">地図へ飛ぶ</a>
+
+<header class="site-header">
+  <h1>CO2 の 30 年をスライドで</h1>
+  <details class="site-note">
+    <summary>この頁でできること</summary>
+    <p>
+    <code>&lt;mmj-slides&gt;</code> で、地図をそのままスライドにしています。
+    送ると地図が動き、<code>&lt;mmj-timeline&gt;</code> の年が替わり、<code>&lt;mmj-fill&gt;</code> の塗り分けがその年の数になります。
+    左下の札の「次 ›」、札に Tab で届いてから矢印キー、携帯なら札を横に払って送れます。
+    右上の全画面にすると、札にいなくても矢印キーと PageUp/PageDown（発表用のリモコン）で送れます。
+    </p>
+    <p>
+    <strong>数は公開されている統計を、そのまま使っています。</strong>
+    世界銀行 World Development Indicators の <code>EN.GHG.CO2.MT.CE.AR5</code>（LULUCF を除く総排出量・Mt CO2e、1990〜2023 年。元のデータは EDGAR・CC BY 4.0）。
+    国の形は Natural Earth（1:110m・パブリックドメイン）。作り方は <code>data/world/build.mjs</code> にあり、2026-12-15 に取得しました。
+    スライドの文に書いた数も、同じデータから読んだものです。
+    </p>
+  </details>
+  <nav class="site-nav" aria-label="デモの一覧">
+    <a href="./index.html">はじめに</a>
+    <a href="./plain.html">素の地図</a>
+    <a href="./elements.html">HTML だけで置く</a>
+    <a href="./3d.html">建物を立てる</a>
+    <a href="./cluster.html">点をまとめる</a>
+    <a href="./poi.html">自前の POI</a>
+    <a href="./shops.html">お店を見て回る</a>
+    <a href="./route.html">経路と案内</a>
+    <a href="./walk.html">線だけで道案内</a>
+    <a href="./3d-route.html">3D で道案内</a>
+    <a href="./themes.html">配色を見くらべる</a>
+    <a href="./brand.html">サイトの色を当てる</a>
+    <a href="./regions.html">地域を切り替える</a>
+    <a href="./venue.html">会場の地図</a>
+    <a href="./circle.html">半径で囲む</a>
+    <a href="./nearby.html">周りの店</a>
+    <a href="./journey.html">乗換案内</a>
+    <a href="./bus.html">バスと時刻表</a>
+    <a href="./track.html">GPS ログを再生</a>
+    <a href="./world.html">世界の国の統計</a>
+    <a href="./world-slides.html" aria-current="page">CO2 をスライドで</a>
+    <a href="./raster.html">重ねる</a>
+    <a href="./rain.html">雨雲を動かす</a>
+    <a href="./flood.html">面で塗り分ける</a>
+    <a href="./delivery.html">配達区域</a>
+    <a href="https://github.com/meta-taro/mmj-map">リポジトリ</a>
+  </nav>
+</header>
+
+<main id="main" class="map-area">
+  <mmj-map id="map" center="20,25" zoom="1.2" fullscreen>
+    <!-- 色は ColorBrewer の YlOrRd（6 段）。年を送っても区切りは変えない（変えると、濃くなったのか区切りが変わったのかが読めない） -->
+    <mmj-fill src="./data/world/countries.geojson" value-key="co2_{time}"
+              steps="0:#ffffb2,10:#fed976,50:#feb24c,200:#fd8d3c,500:#f03b20,2000:#bd0026"
+              legend="CO2 排出量" unit="Mt"
+              attribution="CO2：世界銀行 WDI EN.GHG.CO2.MT.CE.AR5（元は EDGAR・CC BY 4.0）・国の形：Natural Earth"></mmj-fill>
+    <mmj-timeline from="1990" to="2023" format="{time} 年" interval="700"></mmj-timeline>
+    <mmj-slides>
+      <mmj-slide center="20,25" zoom="1.2" time="1990" heading="1990 年：アメリカがいちばん多い">
+        1990 年にいちばん多く出していたのはアメリカ（4,984 Mt）でした。
+        次がロシア（2,436 Mt）と中国（2,414 Mt）、その次が日本（1,162 Mt）とドイツ（1,013 Mt）です。
+
+        色が濃いほど多く、2,000 Mt 以上は濃い赤です。
+      </mmj-slide>
+      <mmj-slide center="110,32" zoom="2.4" time="2005" heading="2005 年：中国がアメリカを上回る">
+        中国は 2005 年に 6,236 Mt となり、アメリカ（5,888 Mt）を初めて上回りました。
+        1990 年から 15 年で、およそ 2.6 倍です。
+      </mmj-slide>
+      <mmj-slide center="110,32" zoom="2.4" time="2023" heading="2023 年：中国はアメリカの約 2.8 倍">
+        2023 年の中国は 13,021 Mt で、アメリカ（4,618 Mt）の約 2.8 倍です。
+        アメリカは 1990 年より少し減っています。
+      </mmj-slide>
+      <mmj-slide center="95,15" zoom="2.8" time="2023" heading="インドと東南アジアが伸びる">
+        インドは 601 Mt（1990 年）から 3,015 Mt（2023 年）へ、約 5 倍になりました。
+        インドネシアは 162 Mt から 773 Mt へ、ベトナムは 21 Mt から 391 Mt へ増えています。
+      </mmj-slide>
+      <mmj-slide center="8,50" zoom="3.2" time="2023" heading="ヨーロッパは減っている">
+        ドイツは 1,013 Mt（1990 年）から 590 Mt（2023 年）へ、約 42% 減りました。
+        イギリスは 583 Mt から 305 Mt へ、約 48% 減っています。
+      </mmj-slide>
+      <mmj-slide center="138,37" zoom="3.8" time="2023" heading="日本は 1990 年より 14% 少ない">
+        日本は 1,162 Mt（1990 年）から 1,002 Mt（2023 年）へ、約 14% 減りました。
+        2005 年は 1,279 Mt で、1990 年より多い年もありました。
+      </mmj-slide>
+      <mmj-slide center="20,25" zoom="1.2" time="2023" heading="数の出どころ">
+        世界銀行 World Development Indicators の EN.GHG.CO2.MT.CE.AR5（LULUCF を除く総排出量・Mt CO2e）。元のデータは EU の EDGAR で、CC BY 4.0 で公開されています。
+        国の形は Natural Earth（1:110m）。2026-12-15 に取得しました。
+      </mmj-slide>
+    </mmj-slides>
+  </mmj-map>
+
+  <div id="notice" class="notice" hidden>
+    <div class="box">
+      <p>まだタイルの配信元がありません。<code>apps/demo/config.js</code> に設定します。</p>
+    </div>
+  </div>
+</main>
+
+<script type="module" src="./maplibre.js"></script>
+<script src="./vendor/pmtiles/pmtiles.js"></script>
+<script src="./config.js"></script>
+<script type="module">
+  // **属性を入れてから部品を読み込む。**逆にすると connectedCallback が先に走る。
+  const cfg = window.MMJ_CONFIG ?? {};
+  const map = document.getElementById('map');
+
+  if (!cfg.tilesUrl || !cfg.styleUrl) {
+    map.remove();
+    document.getElementById('notice').hidden = false;
+  } else {
+    // **世界を引きで見る地図だけを使う。**ズーム 0〜5 だけを切り出した 15 MB の地図
+    map.setAttribute('tiles', new URL('tiles/world.pmtiles', document.baseURI).href);
+    map.setAttribute('style-url', cfg.styleUrl);
+    await import('./elements/index.js');
+  }
+</script>
+</body>
+</html>

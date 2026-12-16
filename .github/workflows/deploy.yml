@@ -248,6 +248,29 @@ jobs:
           # サイト全体の上限は 1 GB。タイルだけで 800 MB を越えたら設計を見直す
           test "$total" -lt 838860800
 
+      # 世界全体のタイル（`world.html`・`world-slides.html` が使うもの）。
+      #
+      # 上流 20261214 から、世界全体のズーム 0〜5 だけを切り出したもの（約 15 MB）。
+      # 国の塗り分けやグラフを引きで見るための地図で、寄った細かさは要らない。
+      # **取れなければ deploy を落とす。**世界の見本が 404 を引く状態で出さない。
+      - name: Bundle the world tiles from the release
+        env:
+          WORLD_TAG: world-tiles-20261214
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$WORLD_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern 'world.pmtiles' \
+            --output apps/demo/tiles/world.pmtiles
+          size=$(stat -c%s apps/demo/tiles/world.pmtiles)
+          echo "world.pmtiles: $size バイト"
+          test "$size" -lt 104857600
+          test "$size" -gt 1000000
+          total=$(du -cb apps/demo/tiles/*.pmtiles | tail -1 | cut -f1)
+          echo "タイル合計: $total バイト"
+          # サイト全体の上限は 1 GB。タイルだけで 800 MB を越えたら設計を見直す
+          test "$total" -lt 838860800
+
       # 成果物の中の config.js だけを、同梱したタイルへ向ける。
       # **リポジトリの apps/demo/config.js は null のまま。**手元に配信が無いのは事実なので、
       # そこを書き換えると「動くはずなのに動かない」という誤解を生む
