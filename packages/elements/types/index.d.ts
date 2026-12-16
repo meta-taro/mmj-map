@@ -1,0 +1,30 @@
+/**
+ * 部品をまとめて登録する。
+ *
+ * ```html
+ * <script src="/vendor/maplibre-gl/maplibre-gl.js"></script>
+ * <script src="/vendor/pmtiles/pmtiles.js"></script>
+ * <script type="module" src="/elements/index.js"></script>
+ * ```
+ *
+ * **二重登録で落とさない。**同じページで 2 回読まれても、後勝ちにせず黙って通す。
+ */
+import { MmjChart } from "./mmj-chart.js";
+import { MmjSlides } from "./mmj-slides.js";
+import { MmjTimeline } from "./mmj-timeline.js";
+import { MmjCircle } from "./mmj-circle.js";
+import { MmjCluster } from "./mmj-cluster.js";
+import { MmjFill } from "./mmj-fill.js";
+import { MmjMap } from "./mmj-map.js";
+import { MmjMarker } from "./mmj-marker.js";
+import { MmjJourney } from "./mmj-journey.js";
+import { MmjLines } from "./mmj-lines.js";
+import { MmjNearby } from "./mmj-nearby.js";
+import { MmjPoi } from "./mmj-poi.js";
+import { MmjRaster } from "./mmj-raster.js";
+import { MmjTrack } from "./mmj-track.js";
+import { MmjTyphoon } from "./mmj-typhoon.js";
+import { MmjRoute } from "./mmj-route.js";
+import { MmjRouteEditor } from "./mmj-route-editor.js";
+export { MmjChart, MmjCircle, MmjCluster, MmjFill, MmjJourney, MmjLines, MmjMap, MmjMarker, MmjNearby, MmjPoi, MmjRaster, MmjRoute, MmjRouteEditor, MmjSlides, MmjTimeline, MmjTrack, MmjTyphoon };
+export type { MmjEvent, MmjEventDetail } from "./events.js";

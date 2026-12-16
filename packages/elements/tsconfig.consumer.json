@@ -1,0 +1,10 @@
+{
+  // 使う人の側から型を引く検査（test-types/）。**ソースではなく、配る types/ を通す**
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom"],
+    "types": [],
+    "skipLibCheck": false
+  },
+  "include": ["test-types/**/*.ts"]
+}

@@ -6,7 +6,10 @@
 import type { CSSProperties, ForwardRefExoticComponent, ReactNode, RefAttributes } from "react";
 
 type Attr = string | number | boolean | readonly (string | number)[] | null | undefined;
-type Handler<D = unknown> = (event: CustomEvent<D>) => void;
+import type { MmjEventDetail } from "@mmj-map/elements";
+
+/** 部品の出来事を受ける関数。`detail` の型は `@mmj-map/elements` の一覧（`api.json`）から引く */
+type Handler<Name extends keyof MmjEventDetail> = (event: CustomEvent<MmjEventDetail[Name]>) => void;
 
 interface Common {
   id?: string;
@@ -33,8 +36,8 @@ export interface MmjMapProps extends Common {
   locate?: boolean;
   fullscreen?: boolean;
   /** 地図ができた。`event.detail.map` は MapLibre の地図 */
-  onMmjReady?: Handler<{ map: any }>;
-  onMmjError?: Handler<{ message: string }>;
+  onMmjReady?: Handler<"mmj-ready">;
+  onMmjError?: Handler<"mmj-error">;
 }
 
 export interface MmjMarkerProps extends Common {
@@ -46,7 +49,7 @@ export interface MmjMarkerProps extends Common {
   color?: string;
   image?: string;
   draggable?: boolean;
-  onMmjMarkerMove?: Handler<{ lng: number; lat: number }>;
+  onMmjMarkerMove?: Handler<"mmj-marker-move">;
 }
 
 export interface MmjRouteProps extends Common {
@@ -60,30 +63,15 @@ export interface MmjRouteProps extends Common {
   stepKey?: string;
   /** 「現在地で案内」の釦。文字なら置く隅（既定 bottom-left）。位置はどこにも送らない */
   locate?: boolean | "top-left" | "top-right" | "bottom-left" | "bottom-right";
-  onMmjRouteReady?: Handler;
-  onMmjRouteLocate?: Handler<RouteLocate>;
+  onMmjRouteReady?: Handler<"mmj-route-ready">;
+  onMmjRouteLocate?: Handler<"mmj-route-locate">;
 }
 
-export interface RouteLocate {
-  onRoute: boolean;
-  arrived: boolean;
-  offset: number;
-  remaining: number;
-  next: { meters: number; text: string; image: string | null; kind: "start" | "corner" | "end" } | null;
-  shown: [number, number];
-  accuracy: number;
-}
+/** `mmj-route-locate` の `detail`（`@mmj-map/elements` の型をそのまま使う） */
+export type RouteLocate = MmjEventDetail["mmj-route-locate"];
 
-export interface RouteChange {
-  geojson: unknown;
-  text: string;
-  meters: number;
-  minutes: number;
-  points: number;
-  steps: number;
-  issues: { kind: "line" | "words" | "image" | "bearing" | "width"; message: string; count?: number }[];
-  reason: string;
-}
+/** `mmj-route-change` の `detail`（`@mmj-map/elements` の型をそのまま使う） */
+export type RouteChange = MmjEventDetail["mmj-route-change"];
 
 export interface MmjRouteEditorProps extends Common {
   from?: string;
@@ -97,19 +85,19 @@ export interface MmjRouteEditorProps extends Common {
    * 受け取った `geojson` をそのまま戻しても、「1 つ戻す」の履歴は消えない
    */
   value?: unknown;
-  onMmjRouteChange?: Handler<RouteChange>;
+  onMmjRouteChange?: Handler<"mmj-route-change">;
 }
 
 export interface MmjClusterProps extends Common {
   src?: string;
-  onMmjClusterPoint?: Handler;
+  onMmjClusterPoint?: Handler<"mmj-cluster-point">;
 }
 
 export interface MmjPoiProps extends Common {
   src?: string;
   /** 住所から位置を引く関数など（属性ではなく値で渡す） */
   geocode?: unknown;
-  onMmjPoiClick?: Handler;
+  onMmjPoiClick?: Handler<"mmj-poi-click">;
 }
 
 export interface MmjNearbyProps extends Common {
@@ -117,28 +105,23 @@ export interface MmjNearbyProps extends Common {
   radius?: Attr;
   kinds?: Attr;
   limit?: Attr;
-  onMmjNearby?: Handler;
+  onMmjNearby?: Handler<"mmj-nearby">;
 }
 
 export interface MmjJourneyProps extends Common {
   src?: string;
   /** 行程の表を出す場所（CSS セレクタ） */
   panel?: string;
-  onMmjJourney?: Handler;
+  onMmjJourney?: Handler<"mmj-journey">;
 }
 
 export interface MmjLinesProps extends Common {
   src?: string;
-  onMmjLinesClick?: Handler<{ properties: Record<string, unknown> }>;
+  onMmjLinesClick?: Handler<"mmj-lines-click">;
 }
 
-export interface TrackTime {
-  time: number;
-  elapsed: number;
-  lngLat: [number, number];
-  kmh: number;
-  playing: boolean;
-}
+/** `mmj-track-time` の `detail`（`@mmj-map/elements` の型をそのまま使う） */
+export type TrackTime = MmjEventDetail["mmj-track-time"];
 
 export interface MmjTrackProps extends Common {
   /** GPX か、時刻つきの GeoJSON の URL */
@@ -148,8 +131,8 @@ export interface MmjTrackProps extends Common {
   follow?: boolean;
   autoplay?: boolean;
   loop?: boolean;
-  onMmjTrackReady?: Handler;
-  onMmjTrackTime?: Handler<TrackTime>;
+  onMmjTrackReady?: Handler<"mmj-track-ready">;
+  onMmjTrackTime?: Handler<"mmj-track-time">;
 }
 
 type Component<P> = ForwardRefExoticComponent<P & RefAttributes<HTMLElement & { [member: string]: any }>>;

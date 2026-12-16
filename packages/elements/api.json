@@ -182,9 +182,9 @@
   },
   "events": {
     "mmj-ready": {
-      "description": "地図が使えるようになった（地図の外へは上がらない。地図で受ける）",
+      "description": "地図が使えるようになった。detail.map は MapLibre の Map（地図の外へは上がらない。地図で受ける）",
       "detail": {
-        "map": "import(\"maplibre-gl\").Map"
+        "map": "any"
       }
     },
     "mmj-error": {
@@ -269,6 +269,7 @@
       "detail": {
         "onRoute": "boolean",
         "arrived": "boolean",
+        "offset": "number",
         "remaining": "number",
         "next": "{ meters: number, text: string, image: string | null, kind: \"start\" | \"corner\" | \"end\" } | null",
         "shown": "[number, number]",
@@ -278,13 +279,13 @@
     "mmj-route-change": {
       "description": "引いている経路が変わった（読み終えたときも 1 回）",
       "detail": {
-        "geojson": "GeoJSON.FeatureCollection",
+        "geojson": "{ type: \"FeatureCollection\", features: unknown[] }",
         "text": "string",
         "meters": "number",
         "minutes": "number",
         "points": "number",
         "steps": "number",
-        "issues": "string[]",
+        "issues": "{ kind: \"line\" | \"words\" | \"image\" | \"bearing\" | \"width\", message: string, count?: number }[]",
         "reason": "\"load\" | \"line\" | \"step\" | \"move\" | \"words\" | \"remove\" | \"undo\" | \"clear\" | \"set\" | \"names\""
       }
     },
@@ -354,7 +355,7 @@
         "time": "number",
         "elapsed": "number",
         "lngLat": "[number, number]",
-        "kmh": "number | null",
+        "kmh": "number",
         "playing": "boolean"
       }
     },

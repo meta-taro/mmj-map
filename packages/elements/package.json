@@ -5,24 +5,65 @@
   "license": "MIT",
   "type": "module",
   "main": "src/index.js",
+  "types": "./types/index.d.ts",
   "exports": {
-    ".": "./src/index.js",
-    "./area": "./src/area.js",
-    "./attrs": "./src/attrs.js",
-    "./journey": "./src/journey.js",
-    "./timetable": "./src/timetable.js",
-    "./track": "./src/track.js",
-    "./machibari": "./src/machibari-image.js",
-    "./nearby": "./src/nearby.js",
-    "./outline": "./src/outline.js",
-    "./palette": "./src/palette.js",
-    "./provenance": "./src/provenance.js",
-    "./rail-legend": "./src/rail-legend.js",
-    "./walk": "./src/walk.js"
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./area": {
+      "types": "./types/area.d.ts",
+      "default": "./src/area.js"
+    },
+    "./attrs": {
+      "types": "./types/attrs.d.ts",
+      "default": "./src/attrs.js"
+    },
+    "./journey": {
+      "types": "./types/journey.d.ts",
+      "default": "./src/journey.js"
+    },
+    "./timetable": {
+      "types": "./types/timetable.d.ts",
+      "default": "./src/timetable.js"
+    },
+    "./track": {
+      "types": "./types/track.d.ts",
+      "default": "./src/track.js"
+    },
+    "./machibari": {
+      "types": "./types/machibari-image.d.ts",
+      "default": "./src/machibari-image.js"
+    },
+    "./nearby": {
+      "types": "./types/nearby.d.ts",
+      "default": "./src/nearby.js"
+    },
+    "./outline": {
+      "types": "./types/outline.d.ts",
+      "default": "./src/outline.js"
+    },
+    "./palette": {
+      "types": "./types/palette.d.ts",
+      "default": "./src/palette.js"
+    },
+    "./provenance": {
+      "types": "./types/provenance.d.ts",
+      "default": "./src/provenance.js"
+    },
+    "./rail-legend": {
+      "types": "./types/rail-legend.d.ts",
+      "default": "./src/rail-legend.js"
+    },
+    "./walk": {
+      "types": "./types/walk.d.ts",
+      "default": "./src/walk.js"
+    }
   },
   "files": [
     "src/",
     "api.json",
+    "types/",
     "LICENSE",
     "README.md",
     "README.ja.md",
@@ -72,7 +113,7 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.consumer.json"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

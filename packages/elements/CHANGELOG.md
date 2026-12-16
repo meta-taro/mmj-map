@@ -7,7 +7,7 @@
 
 ## 0.19.0（未定）
 
-**主題: 数を地図で見せる** — 国や地域の上の小さなグラフ、年ごとの数を時間で動かす、地図を使ったスライド
+**主題: 数を地図で見せる** — 国や地域の上の小さなグラフ、年ごとの数を時間で動かす、地図を使ったスライド。あわせて、公開の口の一覧と TypeScript の型
 
 地図を資料（報告書・発表・授業）に使えるようにする版です。数は導入する側が渡し、MMJ は描き方だけを持ちます。
 
@@ -58,9 +58,16 @@
 - `<mmj-fill>` と `<mmj-chart>` の凡例は、左上に縦に積みます。**地図の高さが 560px より低いときは、見出しだけに畳んで始まります**（押すと開きます）
 - 左下に操作盤があるとき、帰属表示と重ならないように左下の角ごと持ち上げます
 
-### 公開の口の一覧
+### TypeScript の型が入りました
 
-- 出来事・部品の関数・入口ごとの名前を [`api.json`](https://github.com/meta-taro/mmj-map/blob/develop/packages/elements/api.json) に並べました（パッケージにも入っています）
+```ts
+document.addEventListener("mmj-time", (event) => console.log(event.detail.time));
+document.querySelector("mmj-slides")?.go(2);
+```
+
+- `@mmj-map/elements` と、`@mmj-map/elements/track` などの入口ごとに型を引けます。入れるものはありません
+- 部品の関数・取り出し口と、出来事の `detail`（`MmjEventDetail`）に型が付きます。部品の中の値は型に出しません
+- 出来事・部品の関数・入口ごとの名前を [`api.json`](https://github.com/meta-taro/mmj-map/blob/develop/packages/elements/api.json) に並べました（パッケージにも入っています）。型はここと、ソースの JSDoc から作っています
 - `MmjTyphoon` を `@mmj-map/elements` から書き出していなかったのを直しました
 
 ## 0.18.0（2026-12-14）

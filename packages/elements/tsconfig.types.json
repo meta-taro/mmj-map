@@ -1,0 +1,15 @@
+{
+  // 配る型（types/）を書き出すための設定。**書き出すのは pnpm agent-doc:build**（tsc を直に叩かない）。
+  // 型の元はソースの JSDoc。test は入れない（node の型に寄りかかっているため）。
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "types": [],
+    // 手元（Windows）と CI（Linux）で同じ文字にする。既定は機械の改行になり、検査が CI だけで落ちる
+    "newLine": "lf"
+  },
+  "include": ["src/**/*.js"]
+}

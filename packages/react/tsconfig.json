@@ -4,7 +4,10 @@
     // `@mmj-map/elements` と同じく、配るのは素の JS。型は JSDoc と index.d.ts で書き、ここで検査する
     "allowJs": true,
     "checkJs": true,
-    "lib": ["es2023", "dom"]
+    "lib": ["es2023", "dom"],
+    // **配る index.d.ts を検査から外さない。**既定（skipLibCheck）のままだと .d.ts は読み飛ばされ、
+    // 出来事の名前を間違えても通ってしまう（手元で実際に通った）
+    "skipLibCheck": false
   },
   "include": ["src/**/*.js", "src/**/*.d.ts", "test/**/*.js"]
 }

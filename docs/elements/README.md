@@ -2253,13 +2253,33 @@ svg.innerHTML = `
 - `detail` の鍵の末尾の `?` は、出す部品によっては入らないものです（`mmj-visible` の `drawn` は `<mmj-poi>` だけ）
 - 書いてある関数のほかに、部品の中の値（`map` を除く）を外から触らないでください。予告なく変わります
 
+### TypeScript の型
+
+パッケージに型が入っています（`package.json` の `types` と、入口ごとの `exports`）。入れるものはありません。
+
+```ts
+import { MmjTimeline, type MmjEvent } from "@mmj-map/elements";
+import { readTrack } from "@mmj-map/elements/track";
+
+document.addEventListener("mmj-time", (event) => {
+  console.log(event.detail.time, event.detail.playing); // detail の型が引ける
+});
+const slides = document.querySelector("mmj-slides"); // MmjSlides として引ける
+slides?.go(2);
+```
+
+- 部品の型に出るのは、下の表の取り出し口と関数だけです（部品の中の値は出しません）
+- 出来事の `detail` の型は `MmjEventDetail` に並んでいます（`MmjEventDetail["mmj-slide"]` のように引けます）
+- 型は MapLibre と node の型に寄りかかっていません（`mmj-ready` の `detail.map` だけは `any` です）
+- 出来事と `querySelector("mmj-…")` の型は、`@mmj-map/elements`（入口の根）を読んだときに効きます。`@mmj-map/elements/track` だけを読む頁では効きません
+
 <!-- api:start -->
 
 ### 出来事
 
 | 出来事 | 出す部品 | いつ | `detail` |
 |---|---|---|---|
-| `mmj-ready` | `mmj-map` | 地図が使えるようになった（地図の外へは上がらない。地図で受ける） | `map: import("maplibre-gl").Map` |
+| `mmj-ready` | `mmj-map` | 地図が使えるようになった。detail.map は MapLibre の Map（地図の外へは上がらない。地図で受ける） | `map: any` |
 | `mmj-error` | `mmj-map` | 地図を作れなかった | `message: string` |
 | `mmj-marker-move` | `mmj-marker` | ピンを動かし終えた・元へ戻した | `lng: number`<br>`lat: number`<br>`lngLat: [number, number]`<br>`moved: number`<br>`origin: [number, number]`<br>`reset: boolean`<br>`id: string \| null` |
 | `mmj-poi-search` | `mmj-poi` | 検索窓で Enter を押した | `query: string`<br>`via: "name" \| "geocode" \| "none"`<br>`id?: string`<br>`lngLat?: [number, number]` |
@@ -2269,8 +2289,8 @@ svg.innerHTML = `
 | `mmj-card-step` | `mmj-poi` | カードを ‹ › で送った | `delta: 1 \| -1`<br>`index: number`<br>`total: number` |
 | `mmj-cluster-point` | `mmj-cluster` | まとまっていない点が押された | `properties: Record<string, unknown>`<br>`lngLat: [number, number]` |
 | `mmj-route-ready` | `mmj-route` | 経路と案内を置き終えた | `steps: number`<br>`landmarks: number`<br>`meters: number`<br>`minutes: number` |
-| `mmj-route-locate` | `mmj-route` | 現在地を測った | `onRoute: boolean`<br>`arrived: boolean`<br>`remaining: number`<br>`next: { meters: number, text: string, image: string \| null, kind: "start" \| "corner" \| "end" } \| null`<br>`shown: [number, number]`<br>`accuracy: number` |
-| `mmj-route-change` | `mmj-route-editor` | 引いている経路が変わった（読み終えたときも 1 回） | `geojson: GeoJSON.FeatureCollection`<br>`text: string`<br>`meters: number`<br>`minutes: number`<br>`points: number`<br>`steps: number`<br>`issues: string[]`<br>`reason: "load" \| "line" \| "step" \| "move" \| "words" \| "remove" \| "undo" \| "clear" \| "set" \| "names"` |
+| `mmj-route-locate` | `mmj-route` | 現在地を測った | `onRoute: boolean`<br>`arrived: boolean`<br>`offset: number`<br>`remaining: number`<br>`next: { meters: number, text: string, image: string \| null, kind: "start" \| "corner" \| "end" } \| null`<br>`shown: [number, number]`<br>`accuracy: number` |
+| `mmj-route-change` | `mmj-route-editor` | 引いている経路が変わった（読み終えたときも 1 回） | `geojson: { type: "FeatureCollection", features: unknown[] }`<br>`text: string`<br>`meters: number`<br>`minutes: number`<br>`points: number`<br>`steps: number`<br>`issues: { kind: "line" \| "words" \| "image" \| "bearing" \| "width", message: string, count?: number }[]`<br>`reason: "load" \| "line" \| "step" \| "move" \| "words" \| "remove" \| "undo" \| "clear" \| "set" \| "names"` |
 | `mmj-nearby` | `mmj-nearby` | 周りの店を拾い終えた | `places: { name: string, kind: string, lngLat: [number, number], distance: number }[]`<br>`total: number`<br>`attribution: string`<br>`tiles: number`<br>`missing: number` |
 | `mmj-journey` | `mmj-journey` | 行程を読み終えた | `journey: { title: string, legs: unknown[] }`<br>`issues: string[]` |
 | `mmj-lines-click` | `mmj-lines` | 路線の線が押された | `properties: Record<string, unknown>` |
@@ -2279,7 +2299,7 @@ svg.innerHTML = `
 | `mmj-typhoon-ready` | `mmj-typhoon` | 台風の進路を読み終えた | `frames: number` |
 | `mmj-typhoon-frame` | `mmj-typhoon` | 台風の時点を送った | `index: number`<br>`label: string`<br>`pressure: number \| null` |
 | `mmj-track-ready` | `mmj-track` | GPS ログを読み終えた | `start: number`<br>`end: number`<br>`duration: number`<br>`meters: number`<br>`points: number` |
-| `mmj-track-time` | `mmj-track` | 再生の時刻が進んだ・飛んだ | `time: number`<br>`elapsed: number`<br>`lngLat: [number, number]`<br>`kmh: number \| null`<br>`playing: boolean` |
+| `mmj-track-time` | `mmj-track` | 再生の時刻が進んだ・飛んだ | `time: number`<br>`elapsed: number`<br>`lngLat: [number, number]`<br>`kmh: number`<br>`playing: boolean` |
 | `mmj-time` | `mmj-timeline` | 時点が変わった | `time: string`<br>`playing: boolean` |
 | `mmj-slide` | `mmj-slides` | スライドを送った | `index: number`<br>`heading: string` |
 

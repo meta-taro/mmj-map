@@ -18,10 +18,13 @@
  *    **「AI に見つかるか」は見ていない**——理由は `materials.ts` の頭に書いた
  * 6. **公開の口の一覧（`packages/elements/api.json`）がソースと合っているか**
  *    （出来事と `detail` の鍵・部品の関数・入口が書き出す名前。`api.ts`）
+ * 7. **配る型（`packages/elements/types/`）が最新か**。ソースの JSDoc と一覧から作る（`types.ts`）
  *
  * **落ちない検査は検査ではない。**どれも 1 度わざと壊して、赤くなることを見ている。
  */
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,6 +37,7 @@ import {
   unknownInText,
 } from "./attrs.js";
 import { compareApi, eventsInSource, exportsInSource, membersInSource, renderApi, type ApiManifest, type ApiSource } from "./api.js";
+import { pruneClass, renderEventTypes, withEventTypes } from "./types.js";
 import { SNIPPET, buildIndex, buildSitemap, type IndexLink } from "./content.js";
 import { checkPackageMaterials, checkUseCaseFirst } from "./materials.js";
 
@@ -62,6 +66,9 @@ const PACKAGE_NAME = "@mmj-map/elements";
 /** 文書の中で、一覧から作った表を差し込む所。**印の間は手で書かない**（build で上書きされる） */
 const API_START = "<!-- api:start -->";
 const API_END = "<!-- api:end -->";
+
+/** 配る型の置き場 */
+const TYPES_DIR = "packages/elements/types";
 
 /** HTML の素の属性。**MMJ のものではない**ので、見本の中にあっても咎めない */
 const PLAIN_HTML_ATTRS = new Set(["rel", "href", "src", "type"]);
@@ -102,14 +109,48 @@ function sourceApi(): ApiSource {
       return [tag, { events: eventsInSource(text), members: membersInSource(text) }];
     }),
   );
-  const pkg = JSON.parse(readFileSync(path.join(repoRoot, packageJson), "utf8")) as { exports: Record<string, string> };
+  const pkg = JSON.parse(readFileSync(path.join(repoRoot, packageJson), "utf8")) as { exports: Record<string, string | { default: string }> };
   const modules = Object.fromEntries(
-    Object.entries(pkg.exports).map(([entry, file]) => [
+    Object.entries(pkg.exports).map(([entry, target]) => [
       entry === "." ? PACKAGE_NAME : `${PACKAGE_NAME}/${entry.replace(/^\.\//, "")}`,
-      exportsInSource(readFileSync(path.join(repoRoot, "packages/elements", file), "utf8")),
+      exportsInSource(readFileSync(path.join(repoRoot, "packages/elements", typeof target === "string" ? target : target.default), "utf8")),
     ]),
   );
   return { elements, modules, defined, indexExports: exportsInSource(index) };
+}
+
+/**
+ * 配る型。`tsc` がソースの JSDoc から書き出したものを、一覧に合わせて整える。
+ *
+ * **書き出し先は一時の場所。**check でも同じものを作って比べるので、
+ * 手元の `types/` を書き換えずに済む。
+ */
+function typeFiles(): { file: string; text: string }[] {
+  const out = mkdtempSync(path.join(tmpdir(), "mmj-types-"));
+  try {
+    const args = ["--filter", "@mmj-map/elements", "exec", "tsc", "-p", "tsconfig.types.json", "--outDir", out];
+    // Windows では pnpm が pnpm.cmd なので、殻を通さないと見つからない。
+    // 殻へは引数を並べて渡さず、1 本の文字にする（並べると Node が警告を出す）。中身はこちらで決めた固定の語と一時の場所だけ
+    const result =
+      process.platform === "win32"
+        ? spawnSync(`pnpm ${args.map((arg) => `"${arg}"`).join(" ")}`, { cwd: repoRoot, encoding: "utf8", shell: true })
+        : spawnSync("pnpm", args, { cwd: repoRoot, encoding: "utf8" });
+    if (result.status !== 0) throw new Error(`型を書き出せませんでした:\n${result.stdout}${result.stderr}`);
+    const manifest = readManifest();
+    const keep = new Map(Object.entries(manifest.elements).map(([tag, entry]) => [`${tag}.d.ts`, new Set([...entry.properties, ...entry.methods])]));
+    const files = readdirSync(out)
+      .filter((name) => name.endsWith(".d.ts"))
+      .sort()
+      .map((name) => {
+        const text = readFileSync(path.join(out, name), "utf8");
+        const kept = keep.get(name);
+        const shaped = name === "index.d.ts" ? withEventTypes(text) : kept ? pruneClass(text, kept) : text;
+        return { file: `${TYPES_DIR}/${name}`, text: shaped };
+      });
+    return [...files, { file: `${TYPES_DIR}/events.d.ts`, text: renderEventTypes(manifest) }];
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
 }
 
 /** 文書の印の間を、一覧から作った表で置き換えたもの */
@@ -133,6 +174,7 @@ function generated(): { file: string; text: string }[] {
     { file: "docs/elements/README.md", text: full },
     ...FULL_OUT.map((file) => ({ file, text: full })),
     { file: "apps/demo/sitemap.xml", text: buildSitemap(SITE, pages) },
+    ...typeFiles(),
   ];
 }
 
@@ -145,7 +187,12 @@ function readOrNull(file: string): string | null {
 }
 
 function commandBuild(): number {
-  for (const { file, text } of generated()) {
+  // **先に全部作ってから消す。**tsc が落ちたときに types/ を空にして終わらないため
+  const files = generated();
+  // **作らなくなった型を残さない。**消したソースの型が残ると、無い関数が型で引けてしまう
+  rmSync(path.join(repoRoot, TYPES_DIR), { recursive: true, force: true });
+  mkdirSync(path.join(repoRoot, TYPES_DIR), { recursive: true });
+  for (const { file, text } of files) {
     writeFileSync(path.join(repoRoot, file), text, "utf8");
     console.log(`書きました: ${file}`);
   }
@@ -198,10 +245,17 @@ function commandCheck(): number {
   }
 
   // 4. 生成物が最新か（**build を忘れて commit したら落ちる**）
-  for (const { file, text } of generated()) {
+  const expected = generated();
+  for (const { file, text } of expected) {
     const current = readOrNull(file);
     if (current === null) problems.push(`${file} がありません。pnpm agent-doc:build を走らせてください`);
     else if (current !== text) problems.push(`${file} が古いままです。pnpm agent-doc:build を走らせてください`);
+  }
+  // 4b. 作らなくなった型が残っていないか
+  const made = new Set(expected.map(({ file }) => file));
+  const present = readOrNull(`${TYPES_DIR}/index.d.ts`) === null ? [] : readdirSync(path.join(repoRoot, TYPES_DIR));
+  for (const name of present.filter((entry) => entry.endsWith(".d.ts"))) {
+    if (!made.has(`${TYPES_DIR}/${name}`)) problems.push(`${TYPES_DIR}/${name} は、もう作らない型です。pnpm agent-doc:build を走らせてください`);
   }
 
   // 5. AI が読む素材が揃っているか。
