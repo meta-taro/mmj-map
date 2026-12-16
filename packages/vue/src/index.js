@@ -34,6 +34,9 @@ export const MmjLines = createComponent("mmj-lines");
 export const MmjTrack = createComponent("mmj-track");
 export const MmjChart = createComponent("mmj-chart");
 export const MmjTimeline = createComponent("mmj-timeline");
+export const MmjSlides = createComponent("mmj-slides");
+/** 1 枚のスライド（`<mmj-slides>` の中に置く書き方の入れ物） */
+export const MmjSlide = createComponent("mmj-slide");
 /** `v-model` で、引いた線（GeoJSON）を受け取り、戻せる */
 export const MmjRouteEditor = createComponent("mmj-route-editor", {
   properties: ["value"],

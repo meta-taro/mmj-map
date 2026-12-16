@@ -28,7 +28,8 @@
  *
  * **数は MMJ が持たない。**どの列を読むかを替えるだけで、数そのものは置き手の GeoJSON にある。
  */
-import { fillTemplate, liftAbove, parseFrames, pickTemplates, stepFrame } from "./timeline.js";
+import { liftBottomLeft } from "./corner-lift.js";
+import { fillTemplate, parseFrames, pickTemplates, stepFrame } from "./timeline.js";
 import { createTimelinePanel } from "./timeline-dom.js";
 
 /** 再生で 1 つ進む間（ms）の既定 */
@@ -36,9 +37,6 @@ const DEFAULT_INTERVAL = 1000;
 
 /** これより短い間では回さない（数が読めないまま流れていく） */
 const MIN_INTERVAL = 200;
-
-/** 帰属表示との間（px） */
-const ATTRIBUTION_GAP = 4;
 
 const CORNERS = new Set(["top-left", "top-right", "bottom-left", "bottom-right"]);
 
@@ -112,9 +110,9 @@ export class MmjTimeline extends HTMLElement {
     this.stopWatching?.();
     this.stopWatching = null;
     this.pause();
+    if (this.panel && this.map) this.map.removeControl(this.panel.control);
     this.stopLifting?.();
     this.stopLifting = null;
-    if (this.panel && this.map) this.map.removeControl(this.panel.control);
     this.panel = null;
     this.map = null;
   }
@@ -140,35 +138,11 @@ export class MmjTimeline extends HTMLElement {
     map.addControl(this.panel.control, corner);
     this.panel.setTime(this.time);
     this.panel.setPlaying(this.playing); // 地図より先に play() を呼ばれていても、盤の釦を合わせる
-    if (corner === "bottom-left") this.#keepClearOfAttribution(map);
+    if (this.panelHidden) this.panel.element.style.display = "none";
+    // 狭い画面で帰属表示が操作盤の釦を隠さないように、左下の角ごと浮かせる
+    if (corner === "bottom-left") this.stopLifting = liftBottomLeft(map);
     const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (this.hasAttribute("autoplay") && !reduce) this.play();
-  }
-
-  /**
-   * **帰属表示の上へ浮かせる。**狭い画面では出典が折れて左端まで届き、
-   * 操作盤の釦を隠した（390px で手元で実際に隠れた）。出典が横に重なるときだけ、その高さぶん上げる。
-   * @param {any} map
-   */
-  #keepClearOfAttribution(map) {
-    const container = map.getContainer();
-    const attribution = /** @type {HTMLElement | null} */ (container.querySelector(".maplibregl-ctrl-bottom-right"));
-    const box = this.panel?.element;
-    if (!attribution || !box) return;
-    const lift = () => {
-      // 測る前に戻す（上げたまま測ると、上げたぶんが積み重なる）
-      box.style.marginBottom = "";
-      const panel = box.getBoundingClientRect();
-      const corner = attribution.getBoundingClientRect();
-      const height = liftAbove(panel, { left: corner.left, right: corner.right, height: corner.height }, ATTRIBUTION_GAP);
-      if (height > 0) box.style.marginBottom = `${height}px`;
-    };
-    lift();
-    if (typeof ResizeObserver !== "function") return;
-    const observer = new ResizeObserver(lift);
-    observer.observe(attribution);
-    observer.observe(container);
-    this.stopLifting = () => observer.disconnect();
   }
 
   /** 帰属表示の上へ浮かせ続けるのをやめる口 @type {(() => void) | null} */
@@ -211,6 +185,21 @@ export class MmjTimeline extends HTMLElement {
     this.panel?.setPlaying(true);
     this.#schedule();
   }
+
+  /**
+   * 操作盤を隠す・戻す。**狭い地図で `<mmj-slides>` が年の表示を引き受ける**ときに使う
+   * （札と操作盤と凡例で、携帯の地図がほとんど覆われた）。年を置き換える働きは止めない。
+   * @param {boolean} hidden
+   */
+  setPanelHidden(hidden) {
+    this.panelHidden = hidden;
+    // 止める釦が見えないまま流し続けない
+    if (hidden) this.pause();
+    if (this.panel) this.panel.element.style.display = hidden ? "none" : "";
+  }
+
+  /** 操作盤を隠しているか（地図より先に頼まれたときも覚えておく） */
+  panelHidden = false;
 
   /** 止める */
   pause() {

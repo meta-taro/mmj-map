@@ -101,7 +101,7 @@ export function createTimelinePanel({ frames, format, onToggle, onStep, onSeek }
   return {
     control: { onAdd: () => box, onRemove: () => box.remove() },
 
-    /** 操作盤そのもの（帰属表示の上へ浮かせるとき位置を測る） */
+    /** 操作盤そのもの（`<mmj-slides>` が狭い地図で年の表示を引き受けるとき、隠す） */
     element: box,
 
     /** @param {boolean} playing */

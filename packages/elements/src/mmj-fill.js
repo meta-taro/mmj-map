@@ -85,6 +85,9 @@ export class MmjFill extends HTMLElement {
   /** @type {HTMLElement | null} */
   legend = null;
 
+  /** 凡例を載せた MapLibre の操作盤（外すときに使う） @type {{ onAdd: () => HTMLElement, onRemove: () => void } | null} */
+  legendControl = null;
+
   /** 外す・組み直すたびに進める番号。古い読み込みを捨てるのに使う */
   generation = 0;
 
@@ -153,6 +156,8 @@ export class MmjFill extends HTMLElement {
    */
   #remove(map) {
     this.generation += 1; // 取っている途中の #add は、戻ってきても付けない
+    if (this.legendControl !== null && map) map.removeControl(this.legendControl);
+    this.legendControl = null;
     this.legend?.remove();
     this.legend = null;
     if (map === undefined || map === null || this.sourceId === null) return;
@@ -276,13 +281,14 @@ export class MmjFill extends HTMLElement {
 
     const colors = popupColorsFrom(this.owner);
     const box = document.createElement("div");
-    box.className = "mmj-fill-legend";
     box.setAttribute("role", "group");
     box.setAttribute("aria-label", `凡例 ${title}`);
     // **色は読み込んだスタイルから借りる**（baseline §11・ここで色を作らない）。
-    // 左上に置く——MapLibre は右上に操作系、右下に帰属表示を置くので**空いているのは左上**
+    // 左上に置く——MapLibre は右上に操作系、右下に帰属表示を置くので**空いているのは左上**。
+    // **MapLibre の操作盤として載せる。**地図の上に絶対位置で置くと、同じ角のほかの操作盤
+    // （経路の編集・スライドの札）と重なる。操作盤なら角の中で縦に積まれる
+    box.className = "maplibregl-ctrl mmj-fill-legend";
     box.style.cssText =
-      "position:absolute;left:10px;top:10px;z-index:2;" +
       `background:${colors.background};color:${colors.text};` +
       `border:1px solid ${colors.border};border-radius:6px;` +
       "padding:6px 8px;font:12px/1.5 system-ui,-apple-system,'Segoe UI'," +
@@ -307,7 +313,8 @@ export class MmjFill extends HTMLElement {
       box.append(row);
     }
 
-    map.getContainer().append(box);
+    this.legendControl = { onAdd: () => box, onRemove: () => box.remove() };
+    map.addControl(this.legendControl, "top-left");
     this.legend = box;
   }
 }
