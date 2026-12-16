@@ -5,6 +5,64 @@
 
 ---
 
+## 0.19.0（未定）
+
+**主題: 数を地図で見せる** — 国や地域の上の小さなグラフ、年ごとの数を時間で動かす、地図を使ったスライド
+
+地図を資料（報告書・発表・授業）に使えるようにする版です。数は導入する側が渡し、MMJ は描き方だけを持ちます。
+
+### 国や地域の上に、小さなグラフを置けます（`<mmj-chart>`）
+
+```html
+<mmj-chart src="./data/countries.geojson" kind="pie" keys="female,male" colors="#d55e00,#0072b2" legend="人口の男女比"></mmj-chart>
+```
+
+- 棒（`kind="bar"`・既定）と円（`kind="pie"`）。点に置くか、面を渡せばその中に置きます
+- **色は導入する側が渡します**（MMJ は色を作りません）
+- グラフに `Tab` で届き、値を読み上げます。地図を引いて重なるときは間引きます
+- `legend` を渡したときだけ凡例を出します。`attribution` は地図の出典に並べます
+
+### 年ごとの数を、時間で動かせます（`<mmj-timeline>`）
+
+```html
+<mmj-fill src="./data/countries.geojson" value-key="co2_{time}" legend="CO2 排出量" unit="Mt"></mmj-fill>
+<mmj-timeline from="1990" to="2023" format="{time} 年"></mmj-timeline>
+```
+
+- 同じ地図の部品の属性に書いた `{time}` を、時点ごとに書き換えます
+- 再生・一時停止・前後へ送る・つまみで飛ぶ。キーボードでも操作できます
+- 動きを減らす設定（`prefers-reduced-motion`）の人には、自動で再生しません
+- 頁からは `play()`・`pause()`・`seek("2000")`。時点が変わるたびに `mmj-time` が出ます
+
+### 地図を、そのままスライドにできます（`<mmj-slides>`）
+
+```html
+<mmj-slides>
+  <mmj-slide center="105,35" zoom="3" time="2005" heading="2005 年：中国がアメリカを越える">中国 6,236 Mt、アメリカ 5,888 Mt。</mmj-slide>
+</mmj-slides>
+```
+
+- 1 枚ごとに場所・縮尺・年と説明文を書くと、送るたびに地図が飛んで年が替わります
+- 釦・矢印キー・指で払う・全画面のときのリモコン（PageDown など）で送れます
+- 狭い地図では、札が時間の操作盤の代わりに年を出します
+- 頁からは `next()`・`previous()`・`go(2)`。送るたびに `mmj-slide` が出ます
+
+### 見本：世界の国の統計
+
+- [国の統計](https://meta-taro.github.io/mmj-map/world.html)（男女比の円グラフと CO2 の塗り分け）と、[CO2 の 30 年をスライドで](https://meta-taro.github.io/mmj-map/world-slides.html)
+- 数は世界銀行 WDI の公開統計そのまま（CC BY 4.0）。出典を地図に出しています
+
+### 変わったこと
+
+- `<mmj-fill>` の `value-key` を、あとから書き換えられるようになりました（塗り直します）
+- `<mmj-fill>` と `<mmj-chart>` の凡例は、左上に縦に積みます。**地図の高さが 560px より低いときは、見出しだけに畳んで始まります**（押すと開きます）
+- 左下に操作盤があるとき、帰属表示と重ならないように左下の角ごと持ち上げます
+
+### 公開の口の一覧
+
+- 出来事・部品の関数・入口ごとの名前を [`api.json`](https://github.com/meta-taro/mmj-map/blob/develop/packages/elements/api.json) に並べました（パッケージにも入っています）
+- `MmjTyphoon` を `@mmj-map/elements` から書き出していなかったのを直しました
+
 ## 0.18.0（2026-12-14）
 
 **主題: 記録を再生する** — GPS ログを地図の上で再生する
