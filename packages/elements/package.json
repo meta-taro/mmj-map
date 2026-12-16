@@ -22,6 +22,7 @@
   },
   "files": [
     "src/",
+    "api.json",
     "LICENSE",
     "README.md",
     "README.ja.md",

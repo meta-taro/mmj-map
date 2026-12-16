@@ -53,4 +53,4 @@ define("mmj-chart", MmjChart);
 define("mmj-timeline", MmjTimeline);
 define("mmj-slides", MmjSlides);
 
-export { MmjChart, MmjCircle, MmjCluster, MmjFill, MmjJourney, MmjLines, MmjMap, MmjMarker, MmjNearby, MmjPoi, MmjRaster, MmjRoute, MmjRouteEditor, MmjSlides, MmjTimeline, MmjTrack };
+export { MmjChart, MmjCircle, MmjCluster, MmjFill, MmjJourney, MmjLines, MmjMap, MmjMarker, MmjNearby, MmjPoi, MmjRaster, MmjRoute, MmjRouteEditor, MmjSlides, MmjTimeline, MmjTrack, MmjTyphoon };

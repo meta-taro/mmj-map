@@ -2241,3 +2241,79 @@ svg.innerHTML = `
 - 書庫に無いタイルは `missing` に数えて返します。黙って欠けた形を返しません
 - 投影は `projection: "mercator"`（既定）か `"equirectangular"`（正距円筒）
 - **`outline.attribution`（`© OpenStreetMap contributors`）を図のどこかに出してください**。元のデータは ODbL です
+
+## 公開の口の一覧（出来事・関数・入口）
+
+属性のほかに、頁の JavaScript から触れるものの一覧です。**1.0 からは、ここにあるものを断りなく変えません。**
+
+正本は [`packages/elements/api.json`](https://github.com/meta-taro/mmj-map/blob/develop/packages/elements/api.json) で、npm のパッケージにも入っています。
+下の表はそこから作っています（手で書いていません）。一覧とソースが食い違うと検査が落ちます。
+
+- 出来事は、どれも**部品の要素から出て、地図と `document` まで上がります**（`mmj-ready` だけは地図から出て上がりません）
+- `detail` の鍵の末尾の `?` は、出す部品によっては入らないものです（`mmj-visible` の `drawn` は `<mmj-poi>` だけ）
+- 書いてある関数のほかに、部品の中の値（`map` を除く）を外から触らないでください。予告なく変わります
+
+<!-- api:start -->
+
+### 出来事
+
+| 出来事 | 出す部品 | いつ | `detail` |
+|---|---|---|---|
+| `mmj-ready` | `mmj-map` | 地図が使えるようになった（地図の外へは上がらない。地図で受ける） | `map: import("maplibre-gl").Map` |
+| `mmj-error` | `mmj-map` | 地図を作れなかった | `message: string` |
+| `mmj-marker-move` | `mmj-marker` | ピンを動かし終えた・元へ戻した | `lng: number`<br>`lat: number`<br>`lngLat: [number, number]`<br>`moved: number`<br>`origin: [number, number]`<br>`reset: boolean`<br>`id: string \| null` |
+| `mmj-poi-search` | `mmj-poi` | 検索窓で Enter を押した | `query: string`<br>`via: "name" \| "geocode" \| "none"`<br>`id?: string`<br>`lngLat?: [number, number]` |
+| `mmj-visible` | `mmj-poi` `mmj-cluster` | 地図の範囲に入っている点が変わった | `ids: string[]`<br>`total: number`<br>`source: string \| null`<br>`drawn?: boolean` |
+| `mmj-poi-click` | `mmj-poi` | 点が押された | `properties: Record<string, unknown>`<br>`lngLat: [number, number]` |
+| `mmj-card-open` | `mmj-poi` | カードが開いた（押した・送った・URL から戻した、すべて） | `properties: Record<string, unknown>`<br>`lngLat: [number, number]`<br>`index: number`<br>`total: number`<br>`id: string \| null` |
+| `mmj-card-step` | `mmj-poi` | カードを ‹ › で送った | `delta: 1 \| -1`<br>`index: number`<br>`total: number` |
+| `mmj-cluster-point` | `mmj-cluster` | まとまっていない点が押された | `properties: Record<string, unknown>`<br>`lngLat: [number, number]` |
+| `mmj-route-ready` | `mmj-route` | 経路と案内を置き終えた | `steps: number`<br>`landmarks: number`<br>`meters: number`<br>`minutes: number` |
+| `mmj-route-locate` | `mmj-route` | 現在地を測った | `onRoute: boolean`<br>`arrived: boolean`<br>`remaining: number`<br>`next: { meters: number, text: string, image: string \| null, kind: "start" \| "corner" \| "end" } \| null`<br>`shown: [number, number]`<br>`accuracy: number` |
+| `mmj-route-change` | `mmj-route-editor` | 引いている経路が変わった（読み終えたときも 1 回） | `geojson: GeoJSON.FeatureCollection`<br>`text: string`<br>`meters: number`<br>`minutes: number`<br>`points: number`<br>`steps: number`<br>`issues: string[]`<br>`reason: "load" \| "line" \| "step" \| "move" \| "words" \| "remove" \| "undo" \| "clear" \| "set" \| "names"` |
+| `mmj-nearby` | `mmj-nearby` | 周りの店を拾い終えた | `places: { name: string, kind: string, lngLat: [number, number], distance: number }[]`<br>`total: number`<br>`attribution: string`<br>`tiles: number`<br>`missing: number` |
+| `mmj-journey` | `mmj-journey` | 行程を読み終えた | `journey: { title: string, legs: unknown[] }`<br>`issues: string[]` |
+| `mmj-lines-click` | `mmj-lines` | 路線の線が押された | `properties: Record<string, unknown>` |
+| `mmj-raster-frame` | `mmj-raster` | 重ねた絵を送った | `index: number`<br>`label: string` |
+| `mmj-raster-ready` | `mmj-raster` | 重ねる絵を読み終えた | `frames: number` |
+| `mmj-typhoon-ready` | `mmj-typhoon` | 台風の進路を読み終えた | `frames: number` |
+| `mmj-typhoon-frame` | `mmj-typhoon` | 台風の時点を送った | `index: number`<br>`label: string`<br>`pressure: number \| null` |
+| `mmj-track-ready` | `mmj-track` | GPS ログを読み終えた | `start: number`<br>`end: number`<br>`duration: number`<br>`meters: number`<br>`points: number` |
+| `mmj-track-time` | `mmj-track` | 再生の時刻が進んだ・飛んだ | `time: number`<br>`elapsed: number`<br>`lngLat: [number, number]`<br>`kmh: number \| null`<br>`playing: boolean` |
+| `mmj-time` | `mmj-timeline` | 時点が変わった | `time: string`<br>`playing: boolean` |
+| `mmj-slide` | `mmj-slides` | スライドを送った | `index: number`<br>`heading: string` |
+
+### 部品の取り出し口と関数
+
+| 部品 | 取り出し口 | 関数 |
+|---|---|---|
+| `mmj-map` | `map` `adopted` | `getPart()` `select()` |
+| `mmj-marker` |  | `reset()` |
+| `mmj-poi` | `geocode` | `select()` |
+| `mmj-cluster` |  | `select()` |
+| `mmj-route-editor` | `value` | `clear()` `undo()` |
+| `mmj-raster` |  | `pause()` `play()` `showFrame()` |
+| `mmj-typhoon` |  | `showFrame()` |
+| `mmj-track` |  | `pause()` `play()` `seek()` |
+| `mmj-timeline` |  | `pause()` `play()` `seek()` `setPanelHidden()` |
+| `mmj-slides` |  | `go()` `next()` `previous()` |
+
+### 入口ごとに書き出している名前
+
+| 入口 | 名前 |
+|---|---|
+| `@mmj-map/elements` | `MmjChart` `MmjCircle` `MmjCluster` `MmjFill` `MmjJourney` `MmjLines` `MmjMap` `MmjMarker` `MmjNearby` `MmjPoi` `MmjRaster` `MmjRoute` `MmjRouteEditor` `MmjSlides` `MmjTimeline` `MmjTrack` `MmjTyphoon` |
+| `@mmj-map/elements/area` | `distanceToArea` |
+| `@mmj-map/elements/attrs` | `POPUP_COLORS` `applyTilesUrl` `buildControlStyle` `buildLocateOptions` `buildMapOptions` `buildMarkerPopupOptions` `buildPopupOptions` `buildPopupStyle` `hashOverridesPitch` `parseLngLat` `parsePitch` `parseZoom` `resolveStyleUrls` `wantsFullscreen` |
+| `@mmj-map/elements/journey` | `JOURNEY_MODES` `describeLeg` `describeTotals` `journeyBounds` `journeyRows` `journeyStops` `journeyTotals` `legMinutes` `legPath` `parseJourney` |
+| `@mmj-map/elements/timetable` | `buildTimetable` `nextDepartures` |
+| `@mmj-map/elements/track` | `TRACK_SPEEDS` `autoSpeed` `formatClock` `nextSpeed` `positionAt` `readTrack` `speedAt` `trackFromGeoJson` `trackFromGpx` `trackSpan` `trailTo` |
+| `@mmj-map/elements/machibari` | `MACHIBARI` `drawNeedle` `needleGeometry` `needleImage` `needleLayout` `needleOffset` `paintImage` |
+| `@mmj-map/elements/nearby` | `NEARBY_ATTRIBUTION` `NEARBY_KINDS` `NEARBY_LIMITS` `boundsAround` `findNearby` `pickName` `placesFromTile` `readKinds` |
+| `@mmj-map/elements/outline` | `OUTLINE_ATTRIBUTION` `OUTLINE_LIMITS` `clipToTile` `extractOutline` `outlineFromTile` `svgHeight` `tilesFor` `toLngLat` `toSvgPath` |
+| `@mmj-map/elements/palette` | `ACCENT_ROLES` `ROLE_LAYERS` `accentPalette` `applyPalette` `isDarkColor` `readDeclaredAccent` `readTheme` `surfaceFor` `themeClassName` |
+| `@mmj-map/elements/provenance` | `asOfLabel` `asOfTime` `isStale` `withAsOf` |
+| `@mmj-map/elements/rail-legend` | `focusLayer` `legendFrom` `stationsAlong` |
+| `@mmj-map/elements/walk` | `WALK_DEFAULTS` `distance` `formatWalk` `pickLandmark` `routeEnds` `routeLength` `routeLines` `turnSteps` `walkSummary` |
+
+<!-- api:end -->

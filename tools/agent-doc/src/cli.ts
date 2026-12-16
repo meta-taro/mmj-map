@@ -16,6 +16,8 @@
  * 4. **生成物が最新か**（`build` を忘れて commit したら落ちる）
  * 5. **AI が読む素材が揃っているか**（`description` / `keywords` / 使いどころが最初の節か）。
  *    **「AI に見つかるか」は見ていない**——理由は `materials.ts` の頭に書いた
+ * 6. **公開の口の一覧（`packages/elements/api.json`）がソースと合っているか**
+ *    （出来事と `detail` の鍵・部品の関数・入口が書き出す名前。`api.ts`）
  *
  * **落ちない検査は検査ではない。**どれも 1 度わざと壊して、赤くなることを見ている。
  */
@@ -31,6 +33,7 @@ import {
   undocumented,
   unknownInText,
 } from "./attrs.js";
+import { compareApi, eventsInSource, exportsInSource, membersInSource, renderApi, type ApiManifest, type ApiSource } from "./api.js";
 import { SNIPPET, buildIndex, buildSitemap, type IndexLink } from "./content.js";
 import { checkPackageMaterials, checkUseCaseFirst } from "./materials.js";
 
@@ -51,6 +54,14 @@ const SITE = "https://meta-taro.github.io/mmj-map/";
 /** 生成物の置き場。**公開サイトと npm パッケージの両方へ同じものを置く** */
 const INDEX_OUT = ["apps/demo/llms.txt", "packages/elements/llms.txt"];
 const FULL_OUT = ["apps/demo/llms-full.txt"];
+
+/** 公開の口の一覧。**属性のほかに外から触れるもの**（出来事・関数・入口の名前） */
+const apiManifest = path.join(repoRoot, "packages/elements/api.json");
+const PACKAGE_NAME = "@mmj-map/elements";
+
+/** 文書の中で、一覧から作った表を差し込む所。**印の間は手で書かない**（build で上書きされる） */
+const API_START = "<!-- api:start -->";
+const API_END = "<!-- api:end -->";
 
 /** HTML の素の属性。**MMJ のものではない**ので、見本の中にあっても咎めない */
 const PLAIN_HTML_ATTRS = new Set(["rel", "href", "src", "type"]);
@@ -76,14 +87,50 @@ function sourceAttributes(): string[] {
   return [...new Set(found)].sort();
 }
 
+function readManifest(): ApiManifest {
+  return JSON.parse(readFileSync(apiManifest, "utf8")) as ApiManifest;
+}
+
+/** ソースから、公開の口を読む。`define("mmj-x", MmjX)` を部品の一覧の正本にする */
+function sourceApi(): ApiSource {
+  const read = (file: string): string => readFileSync(path.join(elementsDir, file), "utf8");
+  const index = read("index.js");
+  const defined = Object.fromEntries([...index.matchAll(/define\("(mmj-[a-z-]+)", (\w+)\)/g)].map((match) => [match[1]!, match[2]!]));
+  const elements = Object.fromEntries(
+    Object.keys(defined).map((tag) => {
+      const text = read(`${tag}.js`);
+      return [tag, { events: eventsInSource(text), members: membersInSource(text) }];
+    }),
+  );
+  const pkg = JSON.parse(readFileSync(path.join(repoRoot, packageJson), "utf8")) as { exports: Record<string, string> };
+  const modules = Object.fromEntries(
+    Object.entries(pkg.exports).map(([entry, file]) => [
+      entry === "." ? PACKAGE_NAME : `${PACKAGE_NAME}/${entry.replace(/^\.\//, "")}`,
+      exportsInSource(readFileSync(path.join(repoRoot, "packages/elements", file), "utf8")),
+    ]),
+  );
+  return { elements, modules, defined, indexExports: exportsInSource(index) };
+}
+
+/** 文書の印の間を、一覧から作った表で置き換えたもの */
+function referenceWithApi(): string {
+  const text = readFileSync(reference, "utf8");
+  const start = text.indexOf(API_START);
+  const end = text.indexOf(API_END);
+  if (start === -1 || end < start) return text;
+  return `${text.slice(0, start + API_START.length)}\n\n${renderApi(readManifest())}\n${text.slice(end)}`;
+}
+
 function generated(): { file: string; text: string }[] {
   const attributes = sourceAttributes();
   const index = buildIndex({ site: SITE, links: LINKS, attributes });
-  const full = readFileSync(reference, "utf8");
+  // **文書の表も生成物。**一覧を変えて build を忘れたら、下の 4 で落ちる
+  const full = referenceWithApi();
   // **索引も生成物。**手で書くと、頁を足したときに古いまま残る
   const pages = readdirSync(path.join(repoRoot, "apps/demo")).filter((name) => name.endsWith(".html"));
   return [
     ...INDEX_OUT.map((file) => ({ file, text: index })),
+    { file: "docs/elements/README.md", text: full },
     ...FULL_OUT.map((file) => ({ file, text: full })),
     { file: "apps/demo/sitemap.xml", text: buildSitemap(SITE, pages) },
   ];
@@ -179,6 +226,16 @@ function commandCheck(): number {
     for (const line of checkUseCaseFirst(text)) problems.push(`${file}: ${line}`);
   }
 
+  // 6. 公開の口の一覧が、ソースと合っているか。
+  //
+  // 出来事の名前を 1 字変えても、受けている頁は**黙って何も受け取らなくなる**だけで、
+  // テストも lint も通る。属性と同じく、機械に数えさせる。
+  // **detail の鍵は、ソースで見えるものだけを照らす**（よそから受け取って渡すものと、
+  // `...x` で広げたものの中身は、ここからは見えない）。
+  const api = sourceApi();
+  if (!readFileSync(reference, "utf8").includes(API_START)) problems.push(`docs/elements/README.md に ${API_START} の印がありません`);
+  for (const line of compareApi(readManifest(), api)) problems.push(`packages/elements/api.json: ${line}`);
+
   if (problems.length > 0) {
     console.error("エージェント向けの文書が古びています:");
     for (const line of problems) console.error(`  - ${line}`);
@@ -186,7 +243,7 @@ function commandCheck(): number {
   }
 
   console.log(
-    `検査: 属性 ${attributes.length} 件・生成物 ${INDEX_OUT.length + FULL_OUT.length} 本・素材 ${aeoReadmes.length + 1} 本`,
+    `検査: 属性 ${attributes.length} 件・部品 ${Object.keys(api.defined).length} 個・出来事 ${Object.keys(readManifest().events).length} 件・生成物 ${INDEX_OUT.length + FULL_OUT.length} 本・素材 ${aeoReadmes.length + 1} 本`,
   );
   console.log("OK 文書とソースは一致しています");
   return 0;
