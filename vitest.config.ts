@@ -64,6 +64,13 @@ export default defineConfig({
         // Vue も同じ。判断は props.js に出してテストしてあり、受け渡しは vue.html で触って確かめる
         "packages/vue/src/create.js",
         "packages/elements/src/popup-dom.js",
+        // 地図の上の札・グラフ・操作盤の組み立てと、角を浮かせる測り。**DOM を並べて測るだけ**で、
+        // 判断（何枚目・どのキー・払った向き・どれだけ浮かせるか・棒の高さ）は
+        // slides.js / timeline.js / chart.js に出してテストしてある。携帯幅と PC 幅で撮って確かめる
+        "packages/elements/src/chart-dom.js",
+        "packages/elements/src/timeline-dom.js",
+        "packages/elements/src/slides-dom.js",
+        "packages/elements/src/corner-lift.js",
         // 拡張の窓と見本の頁の組み立て。**chrome.* と画面に触るだけ**で、
         // 判断は view.js / snippet.js に出してテストしてある。読み込んだ拡張で撮って確かめる
         "apps/extension/src/popup.js",
