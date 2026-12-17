@@ -28,9 +28,18 @@ export interface Probe {
  */
 export const PROBE = `(() => {
   const box = (el) => el.getBoundingClientRect();
+  // **Tab で届いたときだけ開く箱（clip-path: inset(50%) で 1px に畳んだもの）の中は、
+  // 指やマウスの的ではない。**畳んだ大きさで測ると「1x36」と出て、必ず落ちる。
+  // 開いたときの大きさは、部品の側で 36px 以上にしてある（地図の上の点や線の一覧）
+  const folded = (el) => {
+    for (let at = el; at !== null; at = at.parentElement) {
+      if (getComputedStyle(at).clipPath === 'inset(50%)') return true;
+    }
+    return false;
+  };
   const shown = (el) => {
     const r = box(el);
-    return r.width > 0 && r.height > 0;
+    return r.width > 0 && r.height > 0 && !folded(el);
   };
 
   const area = document.querySelector('.map-area');
