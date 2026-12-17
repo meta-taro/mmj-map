@@ -973,8 +973,9 @@ mmj-map,
   font-variant-numeric: tabular-nums;
 }
 
+/* 駅名は短い（「京都」で 28px）。**文字の幅だけだと押す的が 36px に届かない**ので、列いっぱいに広げる */
 .mmj-journey-stop button {
-  justify-self: start;
+  justify-self: stretch;
   min-height: 36px;
   padding: 0;
   border: 0;
