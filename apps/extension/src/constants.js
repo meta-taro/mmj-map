@@ -4,7 +4,7 @@
  */
 
 /** 貼るものが頁の隣へ置いてもらう版。ルートの `package.json` の devDependencies と同じにする */
-export const MAPLIBRE_VERSION = "6.14.0";
+export const MAPLIBRE_VERSION = "6.22.0";
 export const PMTILES_VERSION = "4.5.0";
 
 /**
