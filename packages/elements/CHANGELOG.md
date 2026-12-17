@@ -5,7 +5,7 @@
 
 ---
 
-## 0.20.0（未定）
+## 0.20.0（2026-12-17）
 
 **主題: 1.0 に向けて口を固める**
 
@@ -17,6 +17,11 @@
 
 - `<mmj-poi>` に `list` を付けた頁には出しません（そちらの一覧がもう Tab で届くため）
 - `<mmj-nearby>` と `<mmj-lines>` の吹き出しは、Esc で閉じるようになりました（マウスで開いたときも）
+
+### React と Vue の部品（`@mmj-map/react` / `@mmj-map/vue` 0.3.0）
+
+- 0.19.0 で増えた `<mmj-chart>`・`<mmj-timeline>`・`<mmj-slides>`・`<mmj-slide>` を、React（`MmjChart` など）と Vue から使えるようになりました
+- 出来事の `detail` の型を部品の側（`@mmj-map/elements` の型）から引くようになり、部品と食い違わなくなりました
 
 ---
 
