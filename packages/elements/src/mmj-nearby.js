@@ -19,6 +19,8 @@
  */
 import { buildPopupOptions, parseLngLat } from "./attrs.js";
 import { ensurePopupContrast, popupColorsFrom } from "./popup-dom.js";
+import { pickEntries } from "./pick.js";
+import { PICK_CORNER, closeOnEscape, mountPicker } from "./pick-dom.js";
 import { readLanguage } from "./lang.js";
 import { findNearby, readKinds } from "./nearby.js";
 import { whenStyleReady } from "./style-ready.js";
@@ -62,6 +64,9 @@ export class MmjNearby extends HTMLElement {
   /** @type {((event: any) => void) | null} */
   onClick = null;
 
+  /** キーボードで店を選ぶ一覧（地図の操作盤） @type {any} */
+  picker = null;
+
   connectedCallback() {
     const parent = this.closest("mmj-map");
     if (!parent) return void console.error("[mmj-nearby] <mmj-map> の中に置いてください");
@@ -81,6 +86,8 @@ export class MmjNearby extends HTMLElement {
     this.attachedMap = null;
     this.popup?.remove();
     this.popup = null;
+    if (map && this.picker) map.removeControl(this.picker);
+    this.picker = null;
     if (!map || this.sourceId === null) return;
     // **付けた順の逆で外す。**layer を残したまま source を消すと地図が落ちる
     try {
@@ -171,6 +178,7 @@ export class MmjNearby extends HTMLElement {
 
   /**
    * ピンを押したら名前を出す。**名前は文字として入れる**（タイルの中身を HTML として読まない）。
+   * キーボードでは、地図の左下の一覧（Tab で届いたときだけ見える）から同じものを開く。
    * @param {any} map @param {string} id
    */
   #listen(map, id) {
@@ -178,18 +186,40 @@ export class MmjNearby extends HTMLElement {
     if (!maplibregl?.Popup) return;
     this.onClick = (/** @type {any} */ event) => {
       const feature = event.features?.[0];
-      if (!feature) return;
-      const name = String(feature.properties?.name ?? "");
-      if (name === "") return; // 名前の無い店は、押しても何も出さない（空の吹き出しを出さない）
-      const body = document.createElement("div");
-      body.textContent = name;
-      this.popup?.remove();
-      // **配色は地図から借りる。**借りないと、暗い地図の文字色（#d8dce1）が白い箱に乗って読めなかった（実測・2026-12-13）
-      const className = ensurePopupContrast(popupColorsFrom(this.owner));
-      this.popup = new maplibregl.Popup({ ...buildPopupOptions(className), offset: PIN_OFFSET }).setLngLat(feature.geometry.coordinates).setDOMContent(body).addTo(map);
+      if (feature) this.#open(map, feature, feature.geometry.coordinates);
     };
     map.on("click", id, this.onClick);
     map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
     map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
+    this.picker = mountPicker({
+      noun: "店",
+      colors: popupColorsFrom(this.owner),
+      read: () =>
+        pickEntries(map.queryRenderedFeatures({ layers: [id] }), {
+          labelOf: (feature) => feature.properties?.name,
+          center: map.getCenter().toArray(),
+        }),
+      onPick: (entry) => this.#open(map, entry.feature, entry.lngLat),
+    });
+    map.addControl(this.picker, PICK_CORNER);
+  }
+
+  /**
+   * 店の名前を吹き出しで出す。押したときも、一覧から選んだときもここを通る。
+   * @param {any} map @param {any} feature @param {[number, number]} lngLat
+   * @returns {any} 開いた吹き出し。名前が無ければ null
+   */
+  #open(map, feature, lngLat) {
+    const name = String(feature.properties?.name ?? "");
+    if (name === "") return null; // 名前の無い店は、押しても何も出さない（空の吹き出しを出さない）
+    const maplibregl = /** @type {any} */ (window).maplibregl;
+    const body = document.createElement("div");
+    body.textContent = name;
+    this.popup?.remove();
+    // **配色は地図から借りる。**借りないと、暗い地図の文字色（#d8dce1）が白い箱に乗って読めなかった（実測・2026-12-13）
+    const className = ensurePopupContrast(popupColorsFrom(this.owner));
+    this.popup = new maplibregl.Popup({ ...buildPopupOptions(className), offset: PIN_OFFSET }).setLngLat(lngLat).setDOMContent(body).addTo(map);
+    closeOnEscape(this.popup);
+    return this.popup;
   }
 }

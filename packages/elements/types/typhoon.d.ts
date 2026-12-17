@@ -160,12 +160,12 @@ export declare function buildTyphoonSpec(input: {
         source: string;
         filter: (string | string[])[];
         paint: {
-            "line-opacity"?: undefined;
             "fill-color": string;
             "fill-opacity": number;
             "line-dasharray"?: undefined;
             "line-color"?: undefined;
             "line-width"?: undefined;
+            "line-opacity"?: undefined;
             "circle-radius"?: undefined;
             "circle-color"?: undefined;
             "circle-stroke-color"?: undefined;
@@ -211,12 +211,12 @@ export declare function buildTyphoonSpec(input: {
         type: string;
         source: string;
         paint: {
-            "line-opacity"?: undefined;
             "fill-color"?: undefined;
             "fill-opacity"?: undefined;
             "line-dasharray"?: undefined;
             "line-color"?: undefined;
             "line-width"?: undefined;
+            "line-opacity"?: undefined;
             "circle-radius": number;
             "circle-color": string;
             "circle-stroke-color": string;

@@ -16,6 +16,8 @@
 import { buildPopupOptions } from "./attrs.js";
 import { buildLinesLayers, isCoveredByOther } from "./lines.js";
 import { ensurePopupContrast, popupColorsFrom } from "./popup-dom.js";
+import { pickEntries } from "./pick.js";
+import { PICK_CORNER, closeOnEscape, mountPicker } from "./pick-dom.js";
 import { whenStyleReady } from "./style-ready.js";
 
 /** 既定の線の太さ（px） */
@@ -48,6 +50,9 @@ export class MmjLines extends HTMLElement {
   /** @type {((event: any) => void) | null} */
   onClick = null;
 
+  /** キーボードで線を選ぶ一覧（地図の操作盤） @type {any} */
+  picker = null;
+
   connectedCallback() {
     const parent = this.closest("mmj-map");
     if (!parent) return void console.error("[mmj-lines] <mmj-map> の中に置いてください");
@@ -67,6 +72,8 @@ export class MmjLines extends HTMLElement {
     this.attachedMap = null;
     this.popup?.remove();
     this.popup = null;
+    if (map && this.picker) map.removeControl(this.picker);
+    this.picker = null;
     if (!map || this.sourceId === null) return;
     // **付けた順の逆で外す。**layer を残したまま source を消すと地図が落ちる
     try {
@@ -113,6 +120,7 @@ export class MmjLines extends HTMLElement {
 
   /**
    * 押した線を太くし、名前を出す。**名前は文字として入れる**（HTML として読まない）。
+   * キーボードでは、地図の左下の一覧（Tab で届いたときだけ見える）から同じものを開く。
    * @param {any} map @param {string} id
    */
   #listen(map, id) {
@@ -123,22 +131,45 @@ export class MmjLines extends HTMLElement {
       // **停留所を押したときは、停留所に譲る**（線の吹き出しを重ねない）
       const hits = map.queryRenderedFeatures(event.point).map((/** @type {any} */ hit) => hit.layer.id);
       if (isCoveredByOther(hits, id)) return;
-      map.setFilter(`${id}-focus`, ["==", ["id"], feature.id ?? -1]);
-      this.dispatchEvent(new CustomEvent("mmj-lines-click", { detail: { properties: feature.properties }, bubbles: true }));
-      const name = String(feature.properties?.[labelKey] ?? "");
-      const maplibregl = /** @type {any} */ (window).maplibregl;
-      if (name === "" || !maplibregl?.Popup) return;
-      const body = document.createElement("div");
-      body.textContent = name;
-      const className = ensurePopupContrast(popupColorsFrom(this.owner));
-      this.popup?.remove();
-      this.popup = new maplibregl.Popup({ ...buildPopupOptions(className), offset: 8 })
-        .setLngLat(event.lngLat)
-        .setDOMContent(body)
-        .addTo(map);
+      this.#open(map, id, feature, event.lngLat);
     };
     map.on("click", id, this.onClick);
     map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
     map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
+    this.picker = mountPicker({
+      noun: "線",
+      colors: popupColorsFrom(this.owner),
+      read: () =>
+        pickEntries(map.queryRenderedFeatures({ layers: [id] }), {
+          labelOf: (feature) => feature.properties?.[labelKey],
+          center: map.getCenter().toArray(),
+        }),
+      onPick: (entry) => this.#open(map, id, entry.feature, entry.lngLat),
+    });
+    map.addControl(this.picker, PICK_CORNER);
+  }
+
+  /**
+   * 線を太くし、名前を吹き出しで出す。押したときも、一覧から選んだときもここを通る。
+   * @param {any} map @param {string} id @param {any} feature @param {any} lngLat
+   * @returns {any} 開いた吹き出し。名前が無ければ null
+   */
+  #open(map, id, feature, lngLat) {
+    const labelKey = this.getAttribute("label-key") || "name";
+    map.setFilter(`${id}-focus`, ["==", ["id"], feature.id ?? -1]);
+    this.dispatchEvent(new CustomEvent("mmj-lines-click", { detail: { properties: feature.properties }, bubbles: true }));
+    const name = String(feature.properties?.[labelKey] ?? "");
+    const maplibregl = /** @type {any} */ (window).maplibregl;
+    if (name === "" || !maplibregl?.Popup) return null;
+    const body = document.createElement("div");
+    body.textContent = name;
+    const className = ensurePopupContrast(popupColorsFrom(this.owner));
+    this.popup?.remove();
+    this.popup = new maplibregl.Popup({ ...buildPopupOptions(className), offset: 8 })
+      .setLngLat(lngLat)
+      .setDOMContent(body)
+      .addTo(map);
+    closeOnEscape(this.popup);
+    return this.popup;
   }
 }

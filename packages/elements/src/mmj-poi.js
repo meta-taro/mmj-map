@@ -43,6 +43,8 @@ import { mountCard } from "./card-dom.js";
 import { parseIcons } from "./icons.js";
 import { listEntries, parseRankOrder, sortByRank } from "./list.js";
 import { ensureListContrast, mountList } from "./list-dom.js";
+import { pickEntries } from "./pick.js";
+import { PICK_CORNER, mountPicker } from "./pick-dom.js";
 import { PIN_PHOTO, firstImageUrl, parsePinColors, pinImageParts, pinPath } from "./pin.js";
 import { POI_DEFAULTS, buildPoiSpec } from "./poi.js";
 import { buildCardContent, isSafeLink } from "./popup.js";
@@ -153,6 +155,9 @@ export class MmjPoi extends HTMLElement {
   /** 繋いだ一覧。`list` 属性が無ければ null @type {any} */
   list = null;
 
+  /** キーボードで点を選ぶ一覧（地図の操作盤）。`list` があれば作らない @type {any} */
+  picker = null;
+
   /** 繋いだ検索窓。`search` 属性が無ければ null @type {ReturnType<typeof mountSearch> | null} */
   searchBox = null;
 
@@ -224,6 +229,8 @@ export class MmjPoi extends HTMLElement {
     this.lastVisible = null;
     this.list?.destroy();
     this.list = null;
+    if (this.map && this.picker) this.map.removeControl(this.picker);
+    this.picker = null;
     this.searchBox?.destroy();
     this.searchBox = null;
     if (this.map && this.pinCleanup) {
@@ -314,6 +321,7 @@ export class MmjPoi extends HTMLElement {
     }
 
     this.style.display = "none"; // 点は地図の上に出る。要素そのものは場所を取らない
+    this.#mountPicker(map);
 
     // **`card-id` があるときだけ一覧を読む。**無ければ送りも復元も出ないので、
     // 取りに行く理由が無い（**使わないものを取りに行かない**）
@@ -586,8 +594,50 @@ export class MmjPoi extends HTMLElement {
     const feature = nearestByPoint(event.features ?? [], event.point, (coordinates) =>
       this.map.project(coordinates),
     );
-    if (!feature) return;
+    if (feature) this.#pick(feature);
+  }
 
+  /**
+   * 点は canvas の上の絵なので、Tab では届かない。**見えている点を名前の一覧にし、
+   * Enter で押したときと同じものを開く**（左下・Tab で届いたときだけ見える）。
+   *
+   * **`list` で一覧を繋いだ頁には出さない。**そちらが本物のリンクで、もうキーボードで届く。
+   * 同じ店の一覧が 2 つあると、どちらを使えばよいか迷わせる。
+   *
+   * @param {any} map
+   */
+  #mountPicker(map) {
+    if (this.getAttribute("list") || !this.spec) return;
+    const layers = [this.spec.hitId, this.spec.pinHitId].filter((id) => id !== null);
+    const labelKey = this.getAttribute("label-key") ?? POI_DEFAULTS.labelKey;
+    this.picker = mountPicker({
+      noun: "点",
+      colors: popupColorsFrom(this.owner),
+      read: () =>
+        pickEntries(map.queryRenderedFeatures({ layers: layers.filter((id) => map.getLayer(id)) }), {
+          labelOf: (feature) => feature.properties?.[labelKey],
+          center: map.getCenter().toArray(),
+        }),
+      onPick: (entry) => {
+        const before = this.opened;
+        this.#pick(entry.feature);
+        // **開かなかったら null。**前のカードが残っていても、それを今開いたものとして返さない
+        if (this.opened === before) return null;
+        // **焦点をカードへ移す。**PC 幅ではカードが左の面になって一覧の上に重なり、
+        // 焦点が隠れた行に残った（手元で実際に・2026-12-17）。閉じたら一覧の行へ戻る（`pick-dom.js`）
+        const where = this.card?.pane?.() ?? this.card?.content;
+        /** @type {HTMLElement | null | undefined} */ (where?.querySelector("button, a[href]"))?.focus();
+        return this.popup;
+      },
+    });
+    map.addControl(this.picker, PICK_CORNER);
+  }
+
+  /**
+   * 点を 1 つ開く。押したときも、キーボードの一覧から選んだときもここを通る。
+   * @param {any} feature
+   */
+  #pick(feature) {
     // **出来事は出すだけで、どこへも送らない。**送り先を決めるのは媒体
     // （「利用者がどこを見たかが第三者に渡らない」が MMJ の主張なので、
     // 部品が勝手に送り始めたら、その主張が嘘になる）

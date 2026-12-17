@@ -72,6 +72,9 @@ export default defineConfig({
         "packages/elements/src/slides-dom.js",
         "packages/elements/src/corner-lift.js",
         "packages/elements/src/legend-dom.js",
+        // 地図の上の点や線をキーボードで選ぶ一覧。**ボタンを並べて焦点を戻すだけ**で、
+        // 何を・どの順に並べるかは pick.js に出してテストしてある。携帯幅と PC 幅でキーボードで触って確かめる
+        "packages/elements/src/pick-dom.js",
         // 拡張の窓と見本の頁の組み立て。**chrome.* と画面に触るだけ**で、
         // 判断は view.js / snippet.js に出してテストしてある。読み込んだ拡張で撮って確かめる
         "apps/extension/src/popup.js",
