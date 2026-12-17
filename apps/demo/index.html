@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MMJ — ここの地図を、手元に</title>
-<meta name="description" content="地球ぜんぶは要りません。舞浜一帯なら 1.9 MB——写真 1 枚より小さい。手元にあるので、つながらなくても出ます。API キーも従量課金も地図サーバーもなし。HTML に置くだけの Web Components です。">
+<meta name="description" content="地球ぜんぶは要りません。舞浜一帯なら 2.0 MB——写真 1 枚より小さい。手元にあるので、つながらなくても出ます。API キーも従量課金も地図サーバーもなし。HTML に置くだけの Web Components です。">
 <!-- **SNS に貼られたときに出る面。**URL は絶対で書く（相対だと貼り先で解けない）。
      絵は `og.html` を `pnpm shot -- --size=1200x630` で撮ったもので、
      **本物の地図が写っている**。撮り直しは版下を直して撮るだけ。 -->
@@ -13,7 +13,7 @@
 <meta property="og:locale" content="ja_JP">
 <meta property="og:url" content="https://meta-taro.github.io/mmj-map/">
 <meta property="og:title" content="MMJ — ここの地図を、手元に">
-<meta property="og:description" content="地球ぜんぶは要りません。舞浜一帯なら 1.9 MB——写真 1 枚より小さい。手元にあるので、つながらなくても出ます。API キーも従量課金も地図サーバーもなし。HTML に置くだけの Web Components です。">
+<meta property="og:description" content="地球ぜんぶは要りません。舞浜一帯なら 2.0 MB——写真 1 枚より小さい。手元にあるので、つながらなくても出ます。API キーも従量課金も地図サーバーもなし。HTML に置くだけの Web Components です。">
 <meta property="og:image" content="https://meta-taro.github.io/mmj-map/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -113,7 +113,7 @@
     <h1 class="lp-title">ここの地図を、<br>手元に。</h1>
     <p class="lp-lead">
       <strong>地球ぜんぶは要りません。</strong>必要な範囲だけ切り出せば、
-      <strong>写真 1 枚より小さくなります</strong>——舞浜一帯で 1.9 MB。
+      <strong>写真 1 枚より小さくなります</strong>——舞浜一帯で 2.0 MB。
       手元にあるので、<a href="./venue.html">つながらなくても出ます</a>。
       API キーも、従量課金も、地図サーバーもありません。
     </p>
@@ -149,7 +149,7 @@
   <dl class="lp-stats">
     <div><dt>API キー</dt><dd><b>0</b></dd></div>
     <div><dt>地図サーバー</dt><dd><b>0</b> 台</dd></div>
-    <div><dt>舞浜一帯の地図</dt><dd><b>1.9</b> MB</dd></div>
+    <div><dt>舞浜一帯の地図</dt><dd><b>2.0</b> MB</dd></div>
     <div><dt>会場ひとそろい</dt><dd><b>3.6</b> MB</dd></div>
     <div><dt>手書きスタイル</dt><dd><b>6</b> 枚</dd></div>
   </dl>
@@ -179,7 +179,7 @@
       <a class="lp-card" href="./themes.html"><img class="lp-card-shot" src="./shots/themes.jpg" width="960" height="600" loading="lazy" decoding="async" alt="同じ地図を 6 つの配色で並べた画面"><b>配色を見くらべる</b><span>同じタイル・同じ構成で、色だけ違う 6 枚</span></a>
       <a class="lp-card" href="./brand.html"><img class="lp-card-shot" src="./shots/brand.jpg" width="960" height="600" loading="lazy" decoding="async" alt="テーマカラーが高速道路と駅に当たっている地図の画面"><b>サイトの色を当てる</b><span>テーマカラーを 1 色渡すだけ</span></a>
       <a class="lp-card" href="./regions.html"><img class="lp-card-shot" src="./shots/regions.jpg" width="960" height="600" loading="lazy" decoding="async" alt="ニューヨークの地図で、地下鉄の線が青・赤・オレンジ・黄・緑・紫の路線色で描かれている画面"><b>地域を切り替える</b><span>大阪・ハノイ・ニューヨーク・ソウルほか 8 地域。<strong>コードは変わりません</strong>。地下鉄は駅の案内板と同じ路線色で描け、どの色がどの線かも一覧で出せます</span></a>
-      <a class="lp-card" href="./venue.html"><img class="lp-card-shot" src="./shots/venue.jpg" width="960" height="600" loading="lazy" decoding="async" alt="会場まわりの地図に現在地のボタンが出ている画面"><b>会場の地図</b><span>舞浜一帯で <strong>1.9 MB</strong>。写真 1 枚より小さい。現在地も出ます</span></a>
+      <a class="lp-card" href="./venue.html"><img class="lp-card-shot" src="./shots/venue.jpg" width="960" height="600" loading="lazy" decoding="async" alt="会場まわりの地図に現在地のボタンが出ている画面"><b>会場の地図</b><span>舞浜一帯で <strong>2.0 MB</strong>。写真 1 枚より小さい。現在地も出ます</span></a>
       <a class="lp-card" href="./raster.html"><img class="lp-card-shot" src="./shots/raster.jpg" width="960" height="600" loading="lazy" decoding="async" alt="地図の上に雨雲のような面が重なっている画面"><b>地図に重ねる</b><span>雨雲・ハザード・地盤・空中写真。<strong>どれもラスタタイル</strong>なので 1 つで乗ります</span></a>
       <a class="lp-card" href="./rain.html"><img class="lp-card-shot" src="./shots/rain.jpg" width="960" height="600" loading="lazy" decoding="async" alt="台風の雨雲が地図の上を動いている画面"><b>雨雲を動かす</b><span>時刻ごとのタイルを並べて再生。<strong>静的配信だけで動きます</strong></span></a>
       <a class="lp-card" href="./flood.html"><img class="lp-card-shot" src="./shots/flood.jpg" width="960" height="600" loading="lazy" decoding="async" alt="浸水の深さが色の濃淡で塗り分けられた地図の画面"><b>面で塗り分ける</b><span>浸水深・地盤・震度。<strong>色は置く側が渡します</strong>（MMJ は判断しません）</span></a>
@@ -224,9 +224,9 @@
     <table class="lp-table">
       <thead><tr><th scope="col">範囲</th><th scope="col">大きさ</th><th scope="col">切り出し</th></tr></thead>
       <tbody>
-        <tr><td>舞浜一帯（会場ひとつ）</td><td><b>1.9 MB</b></td><td>31 リクエスト・9.5 秒</td></tr>
-        <tr><td>ハノイ中心部</td><td>10.9 MB</td><td>45 リクエスト・12.5 秒</td></tr>
-        <tr><td>大阪（広域 ＋ 市街）</td><td>62.8 MB</td><td>—</td></tr>
+        <tr><td>舞浜一帯（会場ひとつ）</td><td><b>2.0 MB</b></td><td>31 リクエスト・7.7 秒</td></tr>
+        <tr><td>ハノイ中心部</td><td>11.5 MB</td><td>45 リクエスト・8.0 秒</td></tr>
+        <tr><td>大阪（広域 ＋ 市街）</td><td>63.2 MB</td><td>—</td></tr>
         <tr><td>日本全土</td><td>2.6 GB</td><td>—</td></tr>
       </tbody>
     </table>
@@ -381,10 +381,10 @@
     <a href="./docs/index.html">文書</a>
   </p>
   <p class="lp-note">
-    <strong>この頁の地図は大阪です</strong>（62.8 MB の切り出し 1 つ）。
+    <strong>この頁の地図は大阪です</strong>（63.2 MB の切り出し 1 つ）。
     ほかに 7 地域——ハノイ・ホーチミン・ニューヨーク・シンガポール・上海・台北・ソウル——を
     <a href="./regions.html">地域を切り替える</a>で出しています（合計 168 MB）。
-    <a href="./venue.html">会場の地図</a>は舞浜で、これだけは <strong>1.9 MB</strong> です。
+    <a href="./venue.html">会場の地図</a>は舞浜で、これだけは <strong>2.0 MB</strong> です。
     <strong>日本全土（2.6 GB）は配っていません。</strong>1 ファイル 100 MB / サイト 1 GB の
     上限に収まらないためで、<strong>自分で切り出せば出せます</strong>。
   </p>

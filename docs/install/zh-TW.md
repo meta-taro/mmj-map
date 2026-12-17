@@ -44,12 +44,12 @@ HTTP 範圍請求（和影片快轉所用的機制相同）**取出其中需要�
 ### A. 下載示範圖磚（最快）
 
 ```bash
-gh release download demo-tiles-20260915 \
+gh release download demo-tiles-20261216 \
   --repo meta-taro/mmj-map \
   --pattern demo.pmtiles --output tiles/demo.pmtiles
 ```
 
-**62.8 MB，只涵蓋大阪，zoom 0–15**。用來判斷你喜不喜歡這張地圖已經足夠，
+**63.2 MB，只涵蓋大阪，zoom 0–15**。用來判斷你喜不喜歡這張地圖已經足夠，
 **但不足以上線一個涵蓋其他地區的網站。**
 
 ### B. 自己切出來
@@ -68,9 +68,9 @@ pnpm tiles:extract -- hanoi       # tools/tiles/manifest.json 裡的任一區域
 
 | 區域 | 指令 | 大小 | Range 次數 | 標籤 |
 | --- | --- | --- | --- | --- |
-| **大阪** | `pnpm tiles:extract -- demo` | 62.8 MB | — | 預設（日文） |
-| **河內** | `pnpm tiles:extract -- hanoi` | **10.9 MB** | 45 | `lang="vi"` |
-| **紐約** | `pnpm tiles:extract -- newyork` | **21.2 MB** | 41 | `lang="en"` |
+| **大阪** | `pnpm tiles:extract -- demo` | 63.2 MB | — | 預設（日文） |
+| **河內** | `pnpm tiles:extract -- hanoi` | **11.5 MB** | 45 | `lang="vi"` |
+| **紐約** | `pnpm tiles:extract -- newyork` | **21.3 MB** | 41 | `lang="en"` |
 
 大阪是示範用的檔案，**以多邊形而非方框切出**（低縮放層級涵蓋全日本，街道細節只在市中心），
 為的是不超過 GitHub Pages 的單檔上限。河內與紐約是單純的方框，**你通常會寫的是這種**。

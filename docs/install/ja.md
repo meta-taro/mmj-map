@@ -40,12 +40,12 @@
 ### A. デモ用タイルを落とす（最短）
 
 ```bash
-gh release download demo-tiles-20260915 \
+gh release download demo-tiles-20261216 \
   --repo meta-taro/mmj-map \
   --pattern demo.pmtiles --output tiles/demo.pmtiles
 ```
 
-**62.8 MB・大阪のみ・z0〜15**。地図が気に入るかを見るには足ります。
+**63.2 MB・大阪のみ・z0〜15**。地図が気に入るかを見るには足ります。
 **他の土地のサイトを出すには足りません。**
 
 ### B. 自分で切り出す
@@ -64,9 +64,9 @@ pnpm tiles:extract -- hanoi       # tools/tiles/manifest.json にある region �
 
 | 地域 | コマンド | 大きさ | Range 往復 | ラベル |
 | --- | --- | --- | --- | --- |
-| **大阪** | `pnpm tiles:extract -- demo` | 62.8 MB | — | 既定（日本語） |
-| **ハノイ** | `pnpm tiles:extract -- hanoi` | **10.9 MB** | 45 | `lang="vi"` |
-| **ニューヨーク** | `pnpm tiles:extract -- newyork` | **21.2 MB** | 41 | `lang="en"` |
+| **大阪** | `pnpm tiles:extract -- demo` | 63.2 MB | — | 既定（日本語） |
+| **ハノイ** | `pnpm tiles:extract -- hanoi` | **11.5 MB** | 45 | `lang="vi"` |
+| **ニューヨーク** | `pnpm tiles:extract -- newyork` | **21.3 MB** | 41 | `lang="en"` |
 
 大阪はデモ用のファイルで、**四角ではなく多角形**で切ってあります
 （低い倍率は全国の俯瞰、街路まで持つのは大阪中心部だけ）。GitHub Pages の

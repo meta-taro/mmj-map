@@ -41,12 +41,12 @@ serve range requests already.
 ### Option A — take the demo tiles (fastest)
 
 ```bash
-gh release download demo-tiles-20260915 \
+gh release download demo-tiles-20261216 \
   --repo meta-taro/mmj-map \
   --pattern demo.pmtiles --output tiles/demo.pmtiles
 ```
 
-**62.8 MB, Osaka only, zoom 0–15.** Good enough to see whether you like the map.
+**63.2 MB, Osaka only, zoom 0–15.** Good enough to see whether you like the map.
 Not good enough to ship a site about anywhere else.
 
 ### Option B — build your own
@@ -65,9 +65,9 @@ on a laptop, in well under a minute each. The numbers are measured, not estimate
 
 | Region | Command | Size | Range requests | Labels |
 | --- | --- | --- | --- | --- |
-| **Osaka** | `pnpm tiles:extract -- demo` | 62.8 MB | — | default (Japanese) |
-| **Hanoi** | `pnpm tiles:extract -- hanoi` | **10.9 MB** | 45 | `lang="vi"` |
-| **New York** | `pnpm tiles:extract -- newyork` | **21.2 MB** | 41 | `lang="en"` |
+| **Osaka** | `pnpm tiles:extract -- demo` | 63.2 MB | — | default (Japanese) |
+| **Hanoi** | `pnpm tiles:extract -- hanoi` | **11.5 MB** | 45 | `lang="vi"` |
+| **New York** | `pnpm tiles:extract -- newyork` | **21.3 MB** | 41 | `lang="en"` |
 
 Osaka is the demo file, and its region is a polygon rather than a box — nationwide
 overview at low zoom plus street detail only around the city, so it stays under the

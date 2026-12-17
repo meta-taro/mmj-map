@@ -70,8 +70,8 @@ Hosts that answer `206`: GitHub Pages, Cloudflare R2, Amazon S3, Netlify.
 | Area | Size |
 | --- | --- |
 | Nagoya (city, z15) | 9.8 MB |
-| Hanoi | 10.9 MB |
-| Osaka (demo: wide z9 plus city z15) | 62.8 MB |
+| Hanoi | 11.5 MB |
+| Osaka (demo: wide z9 plus city z15) | 63.2 MB |
 | All of Japan (z15) | 2.6 GB |
 
 **Most uses do not need the whole world.** Your own city is usually the whole job.

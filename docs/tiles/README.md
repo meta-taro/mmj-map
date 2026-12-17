@@ -115,7 +115,7 @@ pnpm --filter @mmj-map/style-check run snapshot -- dist/tiles/<新しく切っ�
 pnpm style:check     # vectorLayers に差が無ければ、スタイルは無傷
 ```
 
-2026-09-24 に `20260915` → `20260923` へ上げたときは、**`basemap` が 4.15.2 のまま同じ**で、
+2026-09-24 に `20260915` → `20260923` へ上げたときも、2026-12-17 に `20261216` へ上げたときも、**`basemap` が 4.15.2 のまま同じ**で、
 スナップショットの差分は**出どころの 3 行だけ**、`vectorLayers` は 1 バイトも変わりませんでした。
 
 ## 3. 切り出す
@@ -178,8 +178,8 @@ GET http://localhost:8787/tiles/kansai.pmtiles  Range: bytes=0-15
 - **グリフ（日本語）。** Protomaps が配っているフォントは Latin のみで、
   CJK のフォントスタックがありません。**1 範囲でも 404 になると地図全体が真っ白になります。**
 - **全国ぶんの配信先。** R2 + Worker のコードは出来ていますが、**まだデプロイしていません**。
-  **デモを出すだけなら要りません** — 大阪の 62.8 MB は GitHub Pages に直接載っていて、
-  Release `demo-tiles-20260915` からも落とせます。R2 が要るのは、
+  **デモを出すだけなら要りません** — 大阪の 63.2 MB は GitHub Pages に直接載っていて、
+  Release `demo-tiles-20261216` からも落とせます。R2 が要るのは、
   Pages の上限（1 ファイル 100 MB / サイト 1 GB）を越える範囲を配るときです。
 
 スタイル JSON は `styles/modern-dark.json` にあります。検査は `docs/styles/README.md`。

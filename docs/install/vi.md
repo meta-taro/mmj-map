@@ -46,7 +46,7 @@ trỏ tới hai tệp ở trên, và bản đồ hiện ra. Không cần bước
 ### A. Tải tiles demo (nhanh nhất)
 
 ```bash
-gh release download demo-tiles-20260915 \
+gh release download demo-tiles-20261216 \
   --repo meta-taro/mmj-map \
   --pattern demo.pmtiles --output tiles/demo.pmtiles
 ```
@@ -72,9 +72,9 @@ không phải ước lượng.
 
 | Vùng | Lệnh | Dung lượng | Số lần Range | Nhãn |
 | --- | --- | --- | --- | --- |
-| **Osaka** | `pnpm tiles:extract -- demo` | 62.8 MB | — | mặc định (tiếng Nhật) |
-| **Hà Nội** | `pnpm tiles:extract -- hanoi` | **10.9 MB** | 45 | `lang="vi"` |
-| **New York** | `pnpm tiles:extract -- newyork` | **21.2 MB** | 41 | `lang="en"` |
+| **Osaka** | `pnpm tiles:extract -- demo` | 63.2 MB | — | mặc định (tiếng Nhật) |
+| **Hà Nội** | `pnpm tiles:extract -- hanoi` | **11.5 MB** | 45 | `lang="vi"` |
+| **New York** | `pnpm tiles:extract -- newyork` | **21.3 MB** | 41 | `lang="en"` |
 
 Osaka là tệp dùng cho bản demo và được cắt theo **đa giác chứ không phải hình chữ nhật**
 (toàn Nhật Bản ở mức thu nhỏ, chi tiết đường phố chỉ quanh trung tâm), để không vượt giới
