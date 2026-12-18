@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { LP_MAP_RATIO, MAP_TOP_RATIO, TAP_MIN, type PageReport, report, runChecks } from "../src/checks.js";
+import { LP_MAP_RATIO, MAP_TOP_RATIO, TAP_MIN, contrastRatio, type PageReport, report, runChecks } from "../src/checks.js";
 
 /** 揃っている吹き出し（直したあとの実測: 横 0px・隙間 3.5px） */
 const alignedPin = { label: "大阪城", anchor: "bottom", offsetX: 0, gap: 3.5, overflow: 0 };
@@ -20,9 +20,37 @@ const ok: PageReport = {
   consoleErrors: [],
   pins: [alignedPin],
   focusInPopup: false,
+  texts: [{ label: "はじめに", fg: [255, 255, 255, 1], bg: [24, 26, 31], size: 13, bold: false }],
 };
 
 const rules = (page: PageReport) => runChecks(page).map((finding) => finding.rule);
+
+describe("文字の濃さ（WCAG AA）", () => {
+  it("白地に黒は 21:1、同じ色どうしは 1:1", () => {
+    expect(contrastRatio([0, 0, 0, 1], [255, 255, 255])).toBeCloseTo(21, 5);
+    expect(contrastRatio([90, 90, 90, 1], [90, 90, 90])).toBeCloseTo(1, 5);
+  });
+
+  it("#767676 は白地でちょうど 4.5:1 を超える（AA の境目としてよく使われる色）", () => {
+    expect(contrastRatio([118, 118, 118, 1], [255, 255, 255])).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio([119, 119, 119, 1], [255, 255, 255])).toBeLessThan(4.5);
+  });
+
+  it("透けた文字は、後ろに重ねてから比べる（白地に半透明の黒は薄くなる）", () => {
+    expect(contrastRatio([0, 0, 0, 0.5], [255, 255, 255])).toBeLessThan(4.5);
+  });
+
+  it("小さい文字は 4.5:1 を割ったら止める", () => {
+    expect(rules({ ...ok, texts: [{ label: "注", fg: [136, 136, 136, 1], bg: [255, 255, 255], size: 13, bold: false }] })).toContain("contrast");
+  });
+
+  it("大きい文字（24px 以上・太字 18.66px 以上）は 3:1 まで許す", () => {
+    const grey = { label: "題", fg: [136, 136, 136, 1] as const, bg: [255, 255, 255] as const, bold: false };
+    expect(rules({ ...ok, texts: [{ ...grey, size: 24 }] })).not.toContain("contrast");
+    expect(rules({ ...ok, texts: [{ ...grey, size: 19, bold: true }] })).not.toContain("contrast");
+    expect(rules({ ...ok, texts: [{ ...grey, size: 19 }] })).toContain("contrast");
+  });
+});
 
 describe("吹き出しとピン", () => {
   /** **実際に起きたものを、そのまま試験にしている**（2026-11-04、拡張の見本で人が見つけた） */

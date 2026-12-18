@@ -193,6 +193,7 @@ const found: Finding[] = [];
 let seen = 0;
 /** 測れた吹き出しの数。**0 なら見ていない**（地図が出ていない）ことを報告に出す */
 let pinsMeasured = 0;
+let textsMeasured = 0;
 
 for (const size of widths) {
   const phone = size.width < 500;
@@ -246,6 +247,7 @@ for (const size of widths) {
       consoleErrors: errors,
     };
     pinsMeasured += probe.pins.length;
+    textsMeasured += probe.texts.length;
     const exempt = EXEMPT.get(name);
     found.push(...runChecks(page).filter((finding) => !exempt?.has(finding.rule)));
   }
@@ -253,6 +255,7 @@ for (const size of widths) {
 
 console.log(report(seen, found));
 console.log(`吹き出しを測った数: ${pinsMeasured}（0 なら地図が出ておらず、ピンのずれは見ていません）`);
+console.log(`文字の濃さを測った数: ${textsMeasured}（色と大きさの組ごと。後ろが絵や地図の文字は測っていません）`);
 
 ws.close();
 chrome.kill();

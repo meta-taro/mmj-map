@@ -17,6 +17,7 @@
  * | ピンが吹き出しの先から 5px 左にずれ、先がピンの頭に 10px めり込んでいた（2026-11-04） | 止まる（`pin`） |
  * | 名前と住所を 1 行に詰めた吹き出しが、携帯で地図の外へ伸びていた（2026-11-04） | 止まる（`pin`） |
  * | 開いた吹き出しがリンクへ焦点を奪い、入力欄の字が吸われた（2026-11-04） | 止まる（`focus`） |
+ * | 文字と後ろの色が近く、読めない（WCAG AA・2026-12-18 から測る） | 止まる（`contrast`） |
  *
  * **絵の良し悪しは見ない。**「人が見なくても分かること」だけを機械にやらせる。
  * 配色や余白の可否は人の領域（`DESIGN.md`）。
@@ -77,6 +78,8 @@ export interface PageReport {
   readonly focusInPopup: boolean;
   /** 開いている吹き出し。**地図が出なかった頁では空**（タイルの無い CI など） */
   readonly pins: readonly PinReport[];
+  /** 見えている文字と後ろの色。**同じ組み合わせは 1 つにまとめてある** */
+  readonly texts: readonly TextSample[];
 }
 
 /**
@@ -102,6 +105,62 @@ export interface PinReport {
 
 /** ピンと吹き出しの中心のずれとして許す量（px）。**小数の丸めのぶんだけ** */
 export const PIN_TOLERANCE = 1;
+
+/**
+ * 見えている文字 1 つと、その後ろの色。
+ *
+ * **後ろが絵や地図のものは来ない**（色の組で判定できないので、頁の中で外す）。
+ */
+export interface TextSample {
+  readonly label: string;
+  /** 文字の色（0〜255 の 3 つと、透け具合 0〜1） */
+  readonly fg: readonly [number, number, number, number];
+  /** 後ろの色（透けた層を重ねたあと） */
+  readonly bg: readonly [number, number, number];
+  /** 文字の大きさ（px） */
+  readonly size: number;
+  readonly bold: boolean;
+}
+
+/** WCAG AA の下限。**大きい文字**（24px 以上、太字なら 18.66px 以上）は 3、それ以外は 4.5 */
+export const CONTRAST_MIN = 4.5;
+export const CONTRAST_MIN_LARGE = 3;
+
+/** 色の 1 成分（0〜255）を、光の量へ戻す（sRGB のガンマを外す） */
+function channel(value: number): number {
+  const c = value / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+/** 色 1 つの明るさ（WCAG 2.x の相対輝度） */
+function luminance([r, g, b]: readonly number[]): number {
+  return 0.2126 * channel(r!) + 0.7152 * channel(g!) + 0.0722 * channel(b!);
+}
+
+/** 文字と後ろの色の比（1〜21）。**透けた文字は、後ろに重ねてから比べる** */
+export function contrastRatio(fg: readonly [number, number, number, number], bg: readonly [number, number, number]): number {
+  const alpha = fg[3];
+  const seen = [0, 1, 2].map((i) => fg[i]! * alpha + bg[i]! * (1 - alpha));
+  const [light, dark] = [luminance(seen), luminance(bg)].sort((a, b) => b - a) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** 文字が読める濃さか。**足りないものだけ返す** */
+export function checkContrast(texts: readonly TextSample[], at: string): Finding[] {
+  const found: Finding[] = [];
+  for (const text of texts) {
+    const large = text.size >= 24 || (text.bold && text.size >= 18.66);
+    const min = large ? CONTRAST_MIN_LARGE : CONTRAST_MIN;
+    const ratio = contrastRatio(text.fg, text.bg);
+    if (ratio < min) {
+      found.push({
+        rule: "contrast",
+        detail: `${at}: 「${text.label}」の文字が ${ratio.toFixed(2)}:1（${min}:1 未満・${Math.round(text.size)}px・rgb(${text.fg.slice(0, 3).map(Math.round).join(",")}) on rgb(${text.bg.map(Math.round).join(",")})）`,
+      });
+    }
+  }
+  return found;
+}
 
 export interface Finding {
   readonly rule: string;
@@ -147,6 +206,7 @@ export function runChecks(page: PageReport): Finding[] {
 
   found.push(...checkHeadings(page.headings, at));
   found.push(...checkPins(page.pins, at));
+  found.push(...checkContrast(page.texts, at));
   if (page.focusInPopup) {
     found.push({ rule: "focus", detail: `${at}: 頁を開いただけで、焦点が地図の吹き出しへ移っている` });
   }

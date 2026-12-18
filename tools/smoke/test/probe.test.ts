@@ -12,6 +12,7 @@ const measured = {
   headings: [1, 2],
   pins: [{ label: "大阪城", anchor: "bottom", offsetX: 0, gap: 3.5, overflow: 0 }],
   focusInPopup: false,
+  texts: [{ label: "はじめに", fg: [255, 255, 255, 1], bg: [24, 26, 31], size: 13, bold: false }],
 };
 
 describe("readProbe", () => {
@@ -67,6 +68,10 @@ describe("readProbe", () => {
     expect(got?.pins).toEqual(measured.pins);
   });
 
+  it("色が揃っていない文字は数えない（合格にもしない）", () => {
+    const broken = [{ label: "a", fg: [1, 2, 3], bg: [0, 0, 0], size: 13 }, { label: "b", fg: [0, 0, 0, 1], bg: "white", size: 13 }];
+    expect(readProbe(JSON.stringify({ ...measured, texts: broken }))?.texts).toEqual([]);
+  });
   it("見出しは数字だけ拾う", () => {
     expect(readProbe(JSON.stringify({ ...measured, headings: [1, "2", 3] }))?.headings).toEqual([1, 3]);
   });
@@ -75,7 +80,7 @@ describe("readProbe", () => {
 describe("PROBE", () => {
   /** **頁の中で動く式は型で守れない。**せめて、測る対象が全部入っているかは見る */
   it("測る対象が全部入っている", () => {
-    for (const key of ["scrollWidth", "clientWidth", "stage", "taps", "skipLink", "skipTarget", "headings", "pins", "focusInPopup"]) {
+    for (const key of ["scrollWidth", "clientWidth", "stage", "taps", "skipLink", "skipTarget", "headings", "pins", "focusInPopup", "texts"]) {
       expect(PROBE).toContain(key);
     }
   });

@@ -5,7 +5,7 @@
  * ここだけは頁の中で動く JavaScript をそのまま持つ。
  * **その代わり、返ってきたものは必ずこちらで検算する**（`readProbe`）。
  */
-import type { PinReport, Stage, TapTarget } from "./checks.js";
+import type { PinReport, Stage, TapTarget, TextSample } from "./checks.js";
 
 export interface Probe {
   readonly scrollWidth: number;
@@ -17,6 +17,7 @@ export interface Probe {
   readonly headings: readonly number[];
   readonly pins: readonly PinReport[];
   readonly focusInPopup: boolean;
+  readonly texts: readonly TextSample[];
 }
 
 /**
@@ -110,9 +111,79 @@ export const PROBE = `(() => {
     }];
   });
 
+  // **文字と、その後ろの色。**後ろは親をたどって、透けていない色に当たるまで重ねる。
+  // 絵（background-image）や地図（.maplibregl-map）に当たったら、後ろの色は分からないので測らない
+  // （地図の上の文字は縁取りで読ませている。色の組で判定できない）
+  const rgba = (text) => {
+    const m = text.match(/rgba?\\(([^)]+)\\)/);
+    if (!m) return null;
+    const p = m[1].split(/[ ,\\/]+/).filter(Boolean).map(Number);
+    return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+  };
+  const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3]));
+  // **地図の上の半透明の板（凡例・操作盤）は、下の地図の色で見え方が変わる。**
+  // 地図の色は場所で違うので、白い地図と黒い地図の両方に重ねて測る（どちらでも読めること）。
+  // 板が無く地図に直に乗った文字は、色の組で判定できないので測らない
+  const behind = (el) => {
+    const layers = [];
+    let bases = [[255, 255, 255]];
+    for (let at = el; at !== null; at = at.parentElement) {
+      const style = getComputedStyle(at);
+      if (style.backgroundImage !== 'none') return [];
+      if (at.classList.contains('maplibregl-map')) {
+        if (layers.length === 0) return [];
+        bases = [[255, 255, 255], [0, 0, 0]];
+        break;
+      }
+      const color = rgba(style.backgroundColor);
+      if (color !== null && color[3] > 0) {
+        layers.push(color);
+        if (color[3] >= 1) {
+          bases = [[255, 255, 255]];
+          break;
+        }
+      }
+    }
+    return bases.map((base) => {
+      let seen = base;
+      for (const layer of [...layers].reverse()) seen = over(layer, seen);
+      return seen;
+    });
+  };
+  const seen = new Set();
+  const texts = [...document.querySelectorAll('body *')].flatMap((el) => {
+    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join('').trim();
+    if (own === '' || !shown(el)) return [];
+    const style = getComputedStyle(el);
+    if (style.visibility === 'hidden') return [];
+    // **押せない釦の文字は対象外**（WCAG 1.4.3 が「使えない部品」を外している。薄くして見せるのが普通）
+    if (el.closest(':disabled, [aria-disabled="true"]') !== null) return [];
+    // 親ごと薄くした文字は、その分だけ透けて見える
+    let fade = 1;
+    for (let at = el; at !== null; at = at.parentElement) fade *= Number(getComputedStyle(at).opacity);
+    if (fade === 0) return [];
+    const color = rgba(style.color);
+    const fg = color === null ? null : [color[0], color[1], color[2], color[3] * fade];
+    if (fg === null) return [];
+    return behind(el).flatMap((bg) => {
+      const sample = {
+        label: own.slice(0, 24),
+        fg,
+        bg,
+        size: parseFloat(style.fontSize),
+        bold: Number(style.fontWeight) >= 700,
+      };
+      const key = JSON.stringify([sample.fg, sample.bg, sample.size, sample.bold]);
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [sample];
+    });
+  });
+
   const focused = document.activeElement;
 
   return JSON.stringify({
+    texts,
     pins,
     focusInPopup: focused !== null && focused.closest('.maplibregl-popup') !== null,
     scrollWidth: document.documentElement.scrollWidth,
@@ -160,7 +231,36 @@ export function readProbe(raw: unknown): Probe | null {
       : [],
     pins: readPins(value["pins"]),
     focusInPopup: value["focusInPopup"] === true,
+    texts: readTexts(value["texts"]),
   };
+}
+
+/** 色が 3 つ（後ろ）か 4 つ（文字・透け具合つき）の数で揃っているか */
+function colorOf(value: unknown, length: 3 | 4): number[] | null {
+  if (!Array.isArray(value) || value.length !== length) return null;
+  return value.every((part) => typeof part === "number" && Number.isFinite(part)) ? (value as number[]) : null;
+}
+
+/** **色が読めない文字は数えない**（合格にもしない） */
+function readTexts(value: unknown): TextSample[] {
+  if (!Array.isArray(value)) return [];
+  const texts: TextSample[] = [];
+  for (const item of value) {
+    if (typeof item !== "object" || item === null) continue;
+    const text = item as Record<string, unknown>;
+    const fg = colorOf(text["fg"], 4);
+    const bg = colorOf(text["bg"], 3);
+    const size = numberOf(text["size"]);
+    if (fg === null || bg === null || size === null) continue;
+    texts.push({
+      label: typeof text["label"] === "string" ? text["label"] : "(名前なし)",
+      fg: fg as [number, number, number, number],
+      bg: bg as [number, number, number],
+      size,
+      bold: text["bold"] === true,
+    });
+  }
+  return texts;
 }
 
 /** **数字でない吹き出しは数えない**（合格にもしない。数えた数は cli.ts が出す） */

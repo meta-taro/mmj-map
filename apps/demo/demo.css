@@ -1046,3 +1046,16 @@ mmj-map,
   color: var(--muted);
   font-size: 0.8rem;
 }
+
+/* **MapLibre をそのまま使う頁（plain.html）の帰属表示。**
+   既定の箱は半透明の白で、文字は頁の明るい色を受け継ぐ。暗い地図の上では
+   灰色の箱に明るい文字になり、2.9:1 しかなかった（WCAG AA は 4.5:1・2026-12-18 に smoke で測った）。
+   帰属表示は外せない文字なので、頁の地色に頁の文字色で読ませる。
+   <mmj-map> の頁は部品が自分の色で塗るので、raw-map の付いた入れ物だけに効かせる */
+.raw-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: var(--bg);
+  color: var(--text);
+}
+.raw-map .maplibregl-ctrl.maplibregl-ctrl-attrib a {
+  color: var(--text);
+}
