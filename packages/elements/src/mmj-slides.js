@@ -27,6 +27,7 @@ import { liftBottomLeft } from "./corner-lift.js";
 import { cameraFor, cardWidth, keyAction, readSlide, slidesCorner, stepSlide } from "./slides.js";
 import { createSlidesPanel } from "./slides-dom.js";
 import { fillTemplate } from "./timeline.js";
+import { reducesMotion } from "./motion.js";
 
 const CORNERS = new Set(["top-left", "top-right", "bottom-left", "bottom-right"]);
 
@@ -210,8 +211,7 @@ export class MmjSlides extends HTMLElement {
     if (!slide || !this.map) return;
     this.index = index;
 
-    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const camera = cameraFor(slide, reduce || instant);
+    const camera = cameraFor(slide, reducesMotion() || instant);
     if (camera !== null) {
       const { duration, ...view } = camera;
       if (duration === 0) this.map.jumpTo(view);

@@ -31,6 +31,7 @@
 import { liftBottomLeft } from "./corner-lift.js";
 import { fillTemplate, parseFrames, pickTemplates, stepFrame } from "./timeline.js";
 import { createTimelinePanel } from "./timeline-dom.js";
+import { autoplays } from "./motion.js";
 
 /** 再生で 1 つ進む間（ms）の既定 */
 const DEFAULT_INTERVAL = 1000;
@@ -141,8 +142,7 @@ export class MmjTimeline extends HTMLElement {
     if (this.panelHidden) this.panel.element.style.display = "none";
     // 狭い画面で帰属表示が操作盤の釦を隠さないように、左下の角ごと浮かせる
     if (corner === "bottom-left") this.stopLifting = liftBottomLeft(map);
-    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (this.hasAttribute("autoplay") && !reduce) this.play();
+    if (autoplays(this)) this.play();
   }
 
   /** 帰属表示の上へ浮かせ続けるのをやめる口 @type {(() => void) | null} */

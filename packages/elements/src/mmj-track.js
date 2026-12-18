@@ -24,6 +24,7 @@
 import { whenStyleReady } from "./style-ready.js";
 import { autoSpeed, nextSpeed, positionAt, readTrack, speedAt, trackSpan, trailTo } from "./track.js";
 import { createPlayer } from "./track-player-dom.js";
+import { autoplays } from "./motion.js";
 
 let serial = 0;
 
@@ -211,7 +212,7 @@ export class MmjTrack extends HTMLElement {
     if (this.pendingSeek !== null) this.elapsed = Math.min(this.pendingSeek, duration);
     this.pendingSeek = null;
     this.#show();
-    if (this.hasAttribute("autoplay")) this.play();
+    if (autoplays(this)) this.play();
   }
 
   #duration() {

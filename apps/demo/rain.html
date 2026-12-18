@@ -199,9 +199,12 @@
       typhoon?.showFrame(event.detail.index);
     });
 
-    const setPlaying = (playing) => {
+    const showPlaying = (playing) => {
       toggle.textContent = playing ? '⏸' : '▶';
       toggle.setAttribute('aria-label', playing ? '止める' : '動かす');
+    };
+    const setPlaying = (playing) => {
+      showPlaying(playing);
       if (playing) rain.play();
       else rain.pause();
     };
@@ -212,11 +215,17 @@
     rain.addEventListener('mmj-raster-ready', (event) => {
       const count = event.detail.frames;
       if (count > 0) seek.max = String(count - 1);
+      // **釦を、実際に動いているかに合わせる。**動きを減らす設定の人には autoplay が効かないので、
+      // 「止める」のまま出すと、止まっているのに止める釦が出る
+      showPlaying(rain.timer !== null);
 
       // `?t=3` で時刻を指せる。**「この時刻を見て」と渡せる形**にするため
       // （`shops.html` の `?shop=` と同じ考え方。`#` は地図が持ち主なので使わない）。
       // 指したときは止めて出す——動いていると、渡された人が見る前に先へ進む。
-      const asked = Number(new URLSearchParams(location.search).get('t'));
+      // **`t` が無いときは何もしない。**`Number(null)` は 0 なので、無いのを「0 を指した」と読み、
+      // 開くたびに 09:00 で止めていた（autoplay が 1 度も効いていなかった・2026-12-18 に気づいた）
+      const raw = new URLSearchParams(location.search).get('t');
+      const asked = raw === null || raw.trim() === '' ? NaN : Number(raw);
       if (Number.isInteger(asked) && asked >= 0 && asked < count) {
         setPlaying(false);
         rain.showFrame(asked);

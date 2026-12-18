@@ -19,6 +19,7 @@
  */
 import { buildFrameSpecs, buildRasterSpec, firstSymbolLayerId, parseFrames } from "./raster.js";
 import { whenStyleReady } from "./style-ready.js";
+import { autoplays } from "./motion.js";
 
 let serial = 0;
 
@@ -192,7 +193,7 @@ export class MmjRaster extends HTMLElement {
     // **送りを始めてから言う。**先に言うと、受け取った側が `pause()` した直後に
     // こちらが `play()` し返すことになり、止めたはずのものが動く
     // （2026-10-07 実測——`?t=11` を渡したのに 11:00 まで進んでいた）。
-    if (this.hasAttribute("autoplay")) this.play();
+    if (autoplays(this)) this.play();
     this.dispatchEvent(new CustomEvent("mmj-raster-ready", { bubbles: true, detail: { frames: this.frames.length } }));
   }
 }

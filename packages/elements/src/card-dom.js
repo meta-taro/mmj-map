@@ -168,6 +168,8 @@ export function buildCardStyle(colors, className) {
     "right:auto;width:min(26rem,34%);transition:width .2s ease;" +
     `border-right:1px solid ${colors.border};` +
     "box-shadow:6px 0 28px rgba(0,0,0,.35);}" +
+    // **動きを減らす設定なら、伸び縮みさせない**（面は一瞬で開く・閉じる）
+    `@media (prefers-reduced-motion: reduce){.${SHEET_CLASS},.${SHEET_CLASS}.${SIDE_CLASS}{transition:none;}}` +
     // 広げても**横いっぱいにしない**。地図が 38% 残る
     `.${SHEET_CLASS}.${SIDE_CLASS}.${WIDE_CLASS}{width:min(46rem,62%);}` +
     // **横から出る面に横スライダーは要らない。**縦に長いので、写真は敷き詰められる
