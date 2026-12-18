@@ -19,6 +19,8 @@
  * 6. **公開の口の一覧（`packages/elements/api.json`）がソースと合っているか**
  *    （出来事と `detail` の鍵・部品の関数・入口が書き出す名前。`api.ts`）
  * 7. **配る型（`packages/elements/types/`）が最新か**。ソースの JSDoc と一覧から作る（`types.ts`）
+ * 8. **出した版の口を壊していないか**。`released-api.json`（最後に出した版の口）と比べる（`compat.ts`）
+ * 9. **見本の MapLibre の版が、手元で試している版と同じか**（`content.ts` の `stalePins`）
  *
  * **落ちない検査は検査ではない。**どれも 1 度わざと壊して、赤くなることを見ている。
  */
@@ -37,8 +39,9 @@ import {
   unknownInText,
 } from "./attrs.js";
 import { compareApi, eventsInSource, exportsInSource, membersInSource, renderApi, type ApiManifest, type ApiSource } from "./api.js";
+import { breakingChanges, surfaceOf, type Surface } from "./compat.js";
 import { pruneClass, renderEventTypes, withEventTypes } from "./types.js";
-import { SNIPPET, buildIndex, buildSitemap, type IndexLink } from "./content.js";
+import { SNIPPET, buildIndex, buildSitemap, stalePins, type IndexLink } from "./content.js";
 import { checkPackageMaterials, checkUseCaseFirst } from "./materials.js";
 
 // src/cli.ts → tools/agent-doc → tools → リポジトリの根（**3 つ上**）
@@ -66,6 +69,24 @@ const PACKAGE_NAME = "@mmj-map/elements";
 /** 文書の中で、一覧から作った表を差し込む所。**印の間は手で書かない**（build で上書きされる） */
 const API_START = "<!-- api:start -->";
 const API_END = "<!-- api:end -->";
+
+/**
+ * 最後に出した版の口。**版を上げた commit の build でだけ書き換わる**
+ * （版が同じあいだは、出した日の口のまま残る。いまの口はそこから足すだけにする）
+ */
+const RELEASED_API = "tools/agent-doc/released-api.json";
+const RELEASED_COMMENT =
+  "最後に npm へ出した版の口。pnpm agent-doc:build が、packages/elements/package.json の版を上げたときだけ書き換える。手で書き換えるのは口をわざと壊すときだけで、そのときは 1.0 の条件の 3（docs/roadmap.md）が数え直しになる。";
+
+/** 写される見本がある文書。**ここに書いた MapLibre の版を、導入する人がそのまま使う** */
+const PINNED_DOCS = [
+  "README.md",
+  "README.ja.md",
+  "docs/elements/README.md",
+  "packages/elements/README.md",
+  "packages/elements/README.ja.md",
+  ...["en", "ja", "vi", "zh-CN", "zh-TW"].map((lang) => `docs/install/${lang}.md`),
+];
 
 /** 配る型の置き場 */
 const TYPES_DIR = "packages/elements/types";
@@ -117,6 +138,32 @@ function sourceApi(): ApiSource {
     ]),
   );
   return { elements, modules, defined, indexExports: exportsInSource(index) };
+}
+
+/** いまの口。版は `packages/elements/package.json` から */
+function currentSurface(): Surface {
+  const { version } = JSON.parse(readFileSync(path.join(repoRoot, packageJson), "utf8")) as { version: string };
+  return surfaceOf(version, sourceAttributes(), readManifest());
+}
+
+function readReleased(): Surface | null {
+  const text = readOrNull(RELEASED_API);
+  if (text === null) return null;
+  const { $comment: _comment, ...surface } = JSON.parse(text) as Surface & { $comment?: string };
+  return surface;
+}
+
+/**
+ * 出した版の口との食い違い。**版が上がっていれば、写し直す前に壊していないかを見る**。
+ *
+ * @returns 書き直すべき中身（版が同じなら null）と、壊したもの
+ */
+function releasedState(): { rewrite: string | null; breaks: string[]; released: Surface | null } {
+  const released = readReleased();
+  const now = currentSurface();
+  const breaks = released === null ? [] : breakingChanges(released, now);
+  const rewrite = released?.version === now.version ? null : `${JSON.stringify({ $comment: RELEASED_COMMENT, ...now }, null, 2)}\n`;
+  return { rewrite, breaks, released };
 }
 
 /**
@@ -187,8 +234,15 @@ function readOrNull(file: string): string | null {
 }
 
 function commandBuild(): number {
+  // **口を壊したまま版を上げない。**写し直すと、壊したことが記録から消える
+  const { rewrite, breaks, released } = releasedState();
+  if (breaks.length > 0) {
+    console.error(`${released?.version} で出した口を壊しています（${RELEASED_API} は書き換えません）:`);
+    for (const line of breaks) console.error(`  - ${line}`);
+    return 1;
+  }
   // **先に全部作ってから消す。**tsc が落ちたときに types/ を空にして終わらないため
-  const files = generated();
+  const files = rewrite === null ? generated() : [...generated(), { file: RELEASED_API, text: rewrite }];
   // **作らなくなった型を残さない。**消したソースの型が残ると、無い関数が型で引けてしまう
   rmSync(path.join(repoRoot, TYPES_DIR), { recursive: true, force: true });
   mkdirSync(path.join(repoRoot, TYPES_DIR), { recursive: true });
@@ -289,6 +343,21 @@ function commandCheck(): number {
   const api = sourceApi();
   if (!readFileSync(reference, "utf8").includes(API_START)) problems.push(`docs/elements/README.md に ${API_START} の印がありません`);
   for (const line of compareApi(readManifest(), api)) problems.push(`packages/elements/api.json: ${line}`);
+
+  // 8. 出した版の口を壊していないか（1.0 の条件の 3・docs/roadmap.md）。
+  //
+  // 属性を 1 つ改名しても、テストも lint も通る。**写した HTML が黙って効かなくなる**だけ。
+  // 版を上げた commit では、写し直しを忘れていないかも見る（忘れると、次の版で比べる相手が古い）。
+  const { rewrite, breaks, released } = releasedState();
+  if (released === null) problems.push(`${RELEASED_API} がありません。pnpm agent-doc:build を走らせてください`);
+  else if (rewrite !== null) problems.push(`${RELEASED_API} が ${released.version} のままです。版を上げたら pnpm agent-doc:build を走らせてください`);
+  for (const line of breaks) problems.push(`${released?.version} で出した口を壊しています: ${line}`);
+
+  // 9. 見本の MapLibre の版が、手元で試している版と同じか
+  const tested = (JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8")) as { devDependencies: Record<string, string> }).devDependencies["maplibre-gl"]!;
+  for (const [file, text] of [["content.ts の SNIPPET", SNIPPET], ...PINNED_DOCS.map((doc) => [doc, readOrNull(doc) ?? ""])] as const) {
+    for (const version of stalePins(text, tested)) problems.push(`${file} の見本が maplibre-gl@${version} を読んでいます（試しているのは ${tested}）`);
+  }
 
   if (problems.length > 0) {
     console.error("エージェント向けの文書が古びています:");

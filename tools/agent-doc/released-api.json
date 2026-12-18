@@ -1,0 +1,546 @@
+{
+  "$comment": "最後に npm へ出した版の口。pnpm agent-doc:build が、packages/elements/package.json の版を上げたときだけ書き換える。手で書き換えるのは口をわざと壊すときだけで、そのときは 1.0 の条件の 3（docs/roadmap.md）が数え直しになる。",
+  "version": "0.20.0",
+  "attributes": [
+    "3d",
+    "accent",
+    "at-keys",
+    "attribution",
+    "autoplay",
+    "before",
+    "blur",
+    "card-body",
+    "card-hours",
+    "card-href",
+    "card-href-label",
+    "card-id",
+    "card-image-credit",
+    "card-image-credit-href",
+    "card-images",
+    "card-links",
+    "card-live",
+    "card-rating",
+    "card-rating-count",
+    "card-reviews",
+    "card-rich",
+    "card-tabs",
+    "card-timetable",
+    "card-title",
+    "casing-color",
+    "center",
+    "color",
+    "color-key",
+    "colors",
+    "controls",
+    "cooperative",
+    "count-color",
+    "drag-radius",
+    "draggable",
+    "ends",
+    "exact",
+    "fill-opacity",
+    "fit",
+    "follow",
+    "format",
+    "frames",
+    "from",
+    "fullscreen",
+    "gale-opacity",
+    "hash",
+    "heading",
+    "href",
+    "icon-key",
+    "icons",
+    "id-key",
+    "ideograph-fonts",
+    "image",
+    "image-alt",
+    "interval",
+    "keys",
+    "kind",
+    "kinds",
+    "label",
+    "label-key",
+    "labels",
+    "landmarks",
+    "lang",
+    "layer-id",
+    "legend",
+    "limit",
+    "list",
+    "lnglat",
+    "locate",
+    "loop",
+    "max",
+    "max-zoom",
+    "min-zoom",
+    "name-key",
+    "no-coverage",
+    "opacity",
+    "outline",
+    "palette-url",
+    "panel",
+    "pin",
+    "pin-color-key",
+    "pin-colors",
+    "pin-image",
+    "pitch",
+    "point-color",
+    "popup",
+    "popup-body",
+    "popup-href",
+    "popup-href-label",
+    "popup-open",
+    "position",
+    "radius",
+    "rail-colors",
+    "rank-key",
+    "rank-order",
+    "search",
+    "search-keys",
+    "size",
+    "speed",
+    "src",
+    "station-icon",
+    "station-icon-size",
+    "step",
+    "step-color",
+    "step-key",
+    "steps",
+    "storm-opacity",
+    "style-url",
+    "summary",
+    "text-color",
+    "tile-size",
+    "tiles",
+    "time",
+    "to",
+    "unit",
+    "value",
+    "value-key",
+    "walk-speed",
+    "weight-key",
+    "width",
+    "zoom"
+  ],
+  "elements": {
+    "mmj-map": {
+      "properties": [
+        "adopted",
+        "map"
+      ],
+      "methods": [
+        "getPart",
+        "select"
+      ],
+      "events": [
+        "mmj-error",
+        "mmj-ready"
+      ]
+    },
+    "mmj-marker": {
+      "properties": [],
+      "methods": [
+        "reset"
+      ],
+      "events": [
+        "mmj-marker-move"
+      ]
+    },
+    "mmj-poi": {
+      "properties": [
+        "geocode"
+      ],
+      "methods": [
+        "select"
+      ],
+      "events": [
+        "mmj-card-open",
+        "mmj-card-step",
+        "mmj-poi-click",
+        "mmj-poi-search",
+        "mmj-visible"
+      ]
+    },
+    "mmj-cluster": {
+      "properties": [],
+      "methods": [
+        "select"
+      ],
+      "events": [
+        "mmj-cluster-point",
+        "mmj-visible"
+      ]
+    },
+    "mmj-route": {
+      "properties": [],
+      "methods": [],
+      "events": [
+        "mmj-route-locate",
+        "mmj-route-ready"
+      ]
+    },
+    "mmj-route-editor": {
+      "properties": [
+        "value"
+      ],
+      "methods": [
+        "clear",
+        "undo"
+      ],
+      "events": [
+        "mmj-route-change"
+      ]
+    },
+    "mmj-circle": {
+      "properties": [],
+      "methods": [],
+      "events": []
+    },
+    "mmj-nearby": {
+      "properties": [],
+      "methods": [],
+      "events": [
+        "mmj-nearby"
+      ]
+    },
+    "mmj-journey": {
+      "properties": [],
+      "methods": [],
+      "events": [
+        "mmj-journey"
+      ]
+    },
+    "mmj-lines": {
+      "properties": [],
+      "methods": [],
+      "events": [
+        "mmj-lines-click"
+      ]
+    },
+    "mmj-raster": {
+      "properties": [],
+      "methods": [
+        "pause",
+        "play",
+        "showFrame"
+      ],
+      "events": [
+        "mmj-raster-frame",
+        "mmj-raster-ready"
+      ]
+    },
+    "mmj-fill": {
+      "properties": [],
+      "methods": [],
+      "events": []
+    },
+    "mmj-typhoon": {
+      "properties": [],
+      "methods": [
+        "showFrame"
+      ],
+      "events": [
+        "mmj-typhoon-frame",
+        "mmj-typhoon-ready"
+      ]
+    },
+    "mmj-track": {
+      "properties": [],
+      "methods": [
+        "pause",
+        "play",
+        "seek"
+      ],
+      "events": [
+        "mmj-track-ready",
+        "mmj-track-time"
+      ]
+    },
+    "mmj-chart": {
+      "properties": [],
+      "methods": [],
+      "events": []
+    },
+    "mmj-timeline": {
+      "properties": [],
+      "methods": [
+        "pause",
+        "play",
+        "seek",
+        "setPanelHidden"
+      ],
+      "events": [
+        "mmj-time"
+      ]
+    },
+    "mmj-slides": {
+      "properties": [],
+      "methods": [
+        "go",
+        "next",
+        "previous"
+      ],
+      "events": [
+        "mmj-slide"
+      ]
+    }
+  },
+  "events": {
+    "mmj-ready": {
+      "map": "any"
+    },
+    "mmj-error": {
+      "message": "string"
+    },
+    "mmj-marker-move": {
+      "lng": "number",
+      "lat": "number",
+      "lngLat": "[number, number]",
+      "moved": "number",
+      "origin": "[number, number]",
+      "reset": "boolean",
+      "id": "string | null"
+    },
+    "mmj-poi-search": {
+      "query": "string",
+      "via": "\"name\" | \"geocode\" | \"none\"",
+      "id?": "string",
+      "lngLat?": "[number, number]"
+    },
+    "mmj-visible": {
+      "ids": "string[]",
+      "total": "number",
+      "source": "string | null",
+      "drawn?": "boolean"
+    },
+    "mmj-poi-click": {
+      "properties": "Record<string, unknown>",
+      "lngLat": "[number, number]"
+    },
+    "mmj-card-open": {
+      "properties": "Record<string, unknown>",
+      "lngLat": "[number, number]",
+      "index": "number",
+      "total": "number",
+      "id": "string | null"
+    },
+    "mmj-card-step": {
+      "delta": "1 | -1",
+      "index": "number",
+      "total": "number"
+    },
+    "mmj-cluster-point": {
+      "properties": "Record<string, unknown>",
+      "lngLat": "[number, number]"
+    },
+    "mmj-route-ready": {
+      "steps": "number",
+      "landmarks": "number",
+      "meters": "number",
+      "minutes": "number"
+    },
+    "mmj-route-locate": {
+      "onRoute": "boolean",
+      "arrived": "boolean",
+      "offset": "number",
+      "remaining": "number",
+      "next": "{ meters: number, text: string, image: string | null, kind: \"start\" | \"corner\" | \"end\" } | null",
+      "shown": "[number, number]",
+      "accuracy": "number"
+    },
+    "mmj-route-change": {
+      "geojson": "{ type: \"FeatureCollection\", features: unknown[] }",
+      "text": "string",
+      "meters": "number",
+      "minutes": "number",
+      "points": "number",
+      "steps": "number",
+      "issues": "{ kind: \"line\" | \"words\" | \"image\" | \"bearing\" | \"width\", message: string, count?: number }[]",
+      "reason": "\"load\" | \"line\" | \"step\" | \"move\" | \"words\" | \"remove\" | \"undo\" | \"clear\" | \"set\" | \"names\""
+    },
+    "mmj-nearby": {
+      "places": "{ name: string, kind: string, lngLat: [number, number], distance: number }[]",
+      "total": "number",
+      "attribution": "string",
+      "tiles": "number",
+      "missing": "number"
+    },
+    "mmj-journey": {
+      "journey": "{ title: string, legs: unknown[] }",
+      "issues": "string[]"
+    },
+    "mmj-lines-click": {
+      "properties": "Record<string, unknown>"
+    },
+    "mmj-raster-frame": {
+      "index": "number",
+      "label": "string"
+    },
+    "mmj-raster-ready": {
+      "frames": "number"
+    },
+    "mmj-typhoon-ready": {
+      "frames": "number"
+    },
+    "mmj-typhoon-frame": {
+      "index": "number",
+      "label": "string",
+      "pressure": "number | null"
+    },
+    "mmj-track-ready": {
+      "start": "number",
+      "end": "number",
+      "duration": "number",
+      "meters": "number",
+      "points": "number"
+    },
+    "mmj-track-time": {
+      "time": "number",
+      "elapsed": "number",
+      "lngLat": "[number, number]",
+      "kmh": "number",
+      "playing": "boolean"
+    },
+    "mmj-time": {
+      "time": "string",
+      "playing": "boolean"
+    },
+    "mmj-slide": {
+      "index": "number",
+      "heading": "string"
+    }
+  },
+  "modules": {
+    "@mmj-map/elements": [
+      "MmjChart",
+      "MmjCircle",
+      "MmjCluster",
+      "MmjFill",
+      "MmjJourney",
+      "MmjLines",
+      "MmjMap",
+      "MmjMarker",
+      "MmjNearby",
+      "MmjPoi",
+      "MmjRaster",
+      "MmjRoute",
+      "MmjRouteEditor",
+      "MmjSlides",
+      "MmjTimeline",
+      "MmjTrack",
+      "MmjTyphoon"
+    ],
+    "@mmj-map/elements/area": [
+      "distanceToArea"
+    ],
+    "@mmj-map/elements/attrs": [
+      "POPUP_COLORS",
+      "applyTilesUrl",
+      "buildControlStyle",
+      "buildLocateOptions",
+      "buildMapOptions",
+      "buildMarkerPopupOptions",
+      "buildPopupOptions",
+      "buildPopupStyle",
+      "hashOverridesPitch",
+      "parseLngLat",
+      "parsePitch",
+      "parseZoom",
+      "resolveStyleUrls",
+      "wantsFullscreen"
+    ],
+    "@mmj-map/elements/journey": [
+      "JOURNEY_MODES",
+      "describeLeg",
+      "describeTotals",
+      "journeyBounds",
+      "journeyRows",
+      "journeyStops",
+      "journeyTotals",
+      "legMinutes",
+      "legPath",
+      "parseJourney"
+    ],
+    "@mmj-map/elements/timetable": [
+      "buildTimetable",
+      "nextDepartures"
+    ],
+    "@mmj-map/elements/track": [
+      "TRACK_SPEEDS",
+      "autoSpeed",
+      "formatClock",
+      "nextSpeed",
+      "positionAt",
+      "readTrack",
+      "speedAt",
+      "trackFromGeoJson",
+      "trackFromGpx",
+      "trackSpan",
+      "trailTo"
+    ],
+    "@mmj-map/elements/machibari": [
+      "MACHIBARI",
+      "drawNeedle",
+      "needleGeometry",
+      "needleImage",
+      "needleLayout",
+      "needleOffset",
+      "paintImage"
+    ],
+    "@mmj-map/elements/nearby": [
+      "NEARBY_ATTRIBUTION",
+      "NEARBY_KINDS",
+      "NEARBY_LIMITS",
+      "boundsAround",
+      "findNearby",
+      "pickName",
+      "placesFromTile",
+      "readKinds"
+    ],
+    "@mmj-map/elements/outline": [
+      "OUTLINE_ATTRIBUTION",
+      "OUTLINE_LIMITS",
+      "clipToTile",
+      "extractOutline",
+      "outlineFromTile",
+      "svgHeight",
+      "tilesFor",
+      "toLngLat",
+      "toSvgPath"
+    ],
+    "@mmj-map/elements/palette": [
+      "ACCENT_ROLES",
+      "ROLE_LAYERS",
+      "accentPalette",
+      "applyPalette",
+      "isDarkColor",
+      "readDeclaredAccent",
+      "readTheme",
+      "surfaceFor",
+      "themeClassName"
+    ],
+    "@mmj-map/elements/provenance": [
+      "asOfLabel",
+      "asOfTime",
+      "isStale",
+      "withAsOf"
+    ],
+    "@mmj-map/elements/rail-legend": [
+      "focusLayer",
+      "legendFrom",
+      "stationsAlong"
+    ],
+    "@mmj-map/elements/walk": [
+      "WALK_DEFAULTS",
+      "distance",
+      "formatWalk",
+      "pickLandmark",
+      "routeEnds",
+      "routeLength",
+      "routeLines",
+      "turnSteps",
+      "walkSummary"
+    ]
+  }
+}

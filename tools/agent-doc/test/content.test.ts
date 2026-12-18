@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SNIPPET, buildIndex, buildSitemap, type IndexInput } from "../src/content.js";
+import { SNIPPET, buildIndex, buildSitemap, stalePins, type IndexInput } from "../src/content.js";
 
 const input: IndexInput = {
   site: "https://example.github.io/mmj-map/",
@@ -117,5 +117,16 @@ describe("buildSitemap", () => {
   /** 見本を作るための頁は索引に入れない（SNS カードの版下） */
   it("og.html は入れない", () => {
     expect(buildSitemap(site, ["index.html", "og.html"])).not.toContain("og.html");
+  });
+});
+
+describe("stalePins", () => {
+  it("試している版と違う MapLibre の版を挙げる", () => {
+    const text = '<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.14.0/dist/maplibre-gl.css">\nimport "https://cdn.jsdelivr.net/npm/maplibre-gl@6.22.0/dist/maplibre-gl.mjs";';
+    expect(stalePins(text, "6.22.0")).toEqual(["6.14.0"]);
+  });
+
+  it("同じ版だけなら何も言わない", () => {
+    expect(stalePins("maplibre-gl@6.22.0 と maplibre-gl@6.22.0", "6.22.0")).toEqual([]);
   });
 });

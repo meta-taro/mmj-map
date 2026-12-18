@@ -51,3 +51,13 @@ pnpm agent-doc:check    # 古びていたら落とす（gate の中で走る）
 **生成物を手で直さないでください**。`llms.txt` と `llms-full.txt` は生成物で、
 手で足した行は次の `build` で消えます。意味を書く場所は `docs/elements/README.md` と
 `tools/agent-doc/src/cli.ts` の `LINKS` です。
+
+## 属性や出来事を消したら・改名したら
+
+**出した版で使えたものを消すと、`pnpm gate` が落ちます**（`tools/agent-doc/released-api.json`
+に、最後に npm へ出した版の口を置いてあり、いまの口と比べています）。
+足すのは自由です。消す・改名する・出来事の `detail` の鍵や型を変えると落ちます。
+
+- 改名したいときは、**古い名前も読み続けて**新しい名前を足してください
+- 版を上げた commit では `pnpm agent-doc:build` がこの写しを書き直します（忘れると落ちます）
+- どうしても壊すときだけ写しを手で直します。そのときは 1.0 の条件の 3（`docs/roadmap.md`）を数え直します

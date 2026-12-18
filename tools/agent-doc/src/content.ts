@@ -41,7 +41,7 @@ export type IndexInput = {
  * ここを手で書き換えると、**文書と食い違ったまま配られる**。
  * `cli.ts` の検査が、ここで使っている属性が実在するかを見ている。
  */
-export const SNIPPET = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.14.0/dist/maplibre-gl.css">
+export const SNIPPET = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.22.0/dist/maplibre-gl.css">
 <style>mmj-map { display: block; height: 70vh; }</style>
 
 <mmj-map
@@ -53,7 +53,7 @@ export const SNIPPET = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/np
 </mmj-map>
 
 <script type="module">
-  import * as maplibregl from "https://cdn.jsdelivr.net/npm/maplibre-gl@6.14.0/dist/maplibre-gl.mjs";
+  import * as maplibregl from "https://cdn.jsdelivr.net/npm/maplibre-gl@6.22.0/dist/maplibre-gl.mjs";
   window.maplibregl = maplibregl;
 </script>
 <script src="https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/dist/pmtiles.js"></script>
@@ -134,4 +134,17 @@ export function buildIndex(input: IndexInput): string {
   );
 
   return `${out.join("\n")}\n`;
+}
+
+/** 見本が CDN から読む MapLibre の版（`maplibre-gl@6.22.0`） */
+const MAPLIBRE_PIN = /maplibre-gl@(\d+\.\d+\.\d+)/g;
+
+/**
+ * 見本の MapLibre の版が、手元で試している版（ルートの `package.json`）と違うもの。
+ *
+ * **試していない版を写させない。**版を上げても見本は古いまま動くので、誰も気づかない
+ * （2026-12-17 に 6.22.0 へ上げたあと、見本 11 本が 6.14.0 のまま残っていた）。
+ */
+export function stalePins(text: string, tested: string): string[] {
+  return [...new Set([...text.matchAll(MAPLIBRE_PIN)].map((match) => match[1]!))].filter((version) => version !== tested);
 }
