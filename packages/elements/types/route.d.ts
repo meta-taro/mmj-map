@@ -91,7 +91,11 @@ export declare function stepPinSpec(step: {
 /**
  * 経路の source と layer を組む。
  *
- * @param {{ id: string, data: any, color?: string, casingColor?: string, width?: number }} input
+ * - `offset`：線を進む向きの右へずらす幅（px・負で左）。`route-marks.js` の `sideOffset` が決める
+ * - `arrowImage`：線の上に並べる矢印の画像の名前。**渡したときだけ**矢印の層を足す
+ *   （画像は呼ぶ側が `addImage` する。画素の大きさが画面の密度で変わるため）
+ *
+ * @param {{ id: string, data: any, color?: string, casingColor?: string, width?: number, offset?: number, arrowImage?: string }} input
  * @returns {{ sourceId: string, source: any, layers: any[] }}
  */
 export declare function buildRouteSpec(input: {
@@ -100,6 +104,8 @@ export declare function buildRouteSpec(input: {
     color?: string;
     casingColor?: string;
     width?: number;
+    offset?: number;
+    arrowImage?: string;
 }): {
     sourceId: string;
     source: any;

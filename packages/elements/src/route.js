@@ -124,10 +124,17 @@ export function stepPinSpec(step, color, casing = ROUTE_DEFAULTS.casingColor) {
   };
 }
 
+/** 矢印の間隔（px）。**詰めすぎると線が模様になり、空けすぎると短い区間に 1 つも乗らない** */
+const ARROW_SPACING = 64;
+
 /**
  * 経路の source と layer を組む。
  *
- * @param {{ id: string, data: any, color?: string, casingColor?: string, width?: number }} input
+ * - `offset`：線を進む向きの右へずらす幅（px・負で左）。`route-marks.js` の `sideOffset` が決める
+ * - `arrowImage`：線の上に並べる矢印の画像の名前。**渡したときだけ**矢印の層を足す
+ *   （画像は呼ぶ側が `addImage` する。画素の大きさが画面の密度で変わるため）
+ *
+ * @param {{ id: string, data: any, color?: string, casingColor?: string, width?: number, offset?: number, arrowImage?: string }} input
  * @returns {{ sourceId: string, source: any, layers: any[] }}
  */
 export function buildRouteSpec(input) {
@@ -144,6 +151,9 @@ export function buildRouteSpec(input) {
   const casingColor = input.casingColor ?? ROUTE_DEFAULTS.casingColor;
   const width = input.width ?? ROUTE_DEFAULTS.width;
   const layout = { "line-cap": "round", "line-join": "round" };
+  const offset = Number.isFinite(input.offset) ? Number(input.offset) : 0;
+  // **ずらさないなら `line-offset` を書かない。**いままでの線と、層の中身まで同じにする
+  const shift = offset === 0 ? {} : { "line-offset": offset };
 
   return {
     sourceId: input.id,
@@ -156,7 +166,7 @@ export function buildRouteSpec(input) {
         source: input.id,
         filter: LINE_ONLY,
         layout,
-        paint: { "line-color": casingColor, "line-width": width + ROUTE_DEFAULTS.casingExtra },
+        paint: { "line-color": casingColor, "line-width": width + ROUTE_DEFAULTS.casingExtra, ...shift },
       },
       {
         id: `${input.id}-line`,
@@ -164,9 +174,40 @@ export function buildRouteSpec(input) {
         source: input.id,
         filter: LINE_ONLY,
         layout,
-        paint: { "line-color": color, "line-width": width },
+        paint: { "line-color": color, "line-width": width, ...shift },
       },
+      ...(input.arrowImage ? [arrowLayer(input.id, input.arrowImage, offset)] : []),
     ],
+  };
+}
+
+/**
+ * 線の上に矢印を並べる層。**記号の右を線の進む向きへ回す**（`symbol-placement: line`）。
+ *
+ * - `icon-keep-upright: false`——既定の `true` だと、左へ進む区間で矢印が裏返って**逆を指す**
+ * - `icon-allow-overlap` / `icon-ignore-placement`——地名の文字に負けて消えない。
+ *   矢印は線の上にしか乗らず、線はもう文字の上に描いている
+ * - `icon-offset`——線をずらしたぶん、矢印も同じだけずらす。記号の中の y は**進む向きの右**
+ *   なので、`line-offset` と同じ符号で動く
+ *
+ * @param {string} id @param {string} image @param {number} offset
+ */
+function arrowLayer(id, image, offset) {
+  return {
+    id: `${id}-arrows`,
+    type: "symbol",
+    source: id,
+    filter: LINE_ONLY,
+    layout: {
+      "symbol-placement": "line",
+      "symbol-spacing": ARROW_SPACING,
+      "icon-image": image,
+      "icon-rotation-alignment": "map",
+      "icon-keep-upright": false,
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+      "icon-offset": [0, offset],
+    },
   };
 }
 

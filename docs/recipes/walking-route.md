@@ -44,7 +44,7 @@ MMJ の製品には入っていません。道具は使う側で選びます。
 | `to` | 到着の名札（店の名前など）。無ければ「到着」 |
 
 ```html
-<mmj-route src="./routes/shop-123.geojson" fit steps landmarks ends summary></mmj-route>
+<mmj-route src="./routes/shop-123.geojson" fit steps landmarks ends summary arrows numbers></mmj-route>
 ```
 
 特に言いたい角があれば、`instruction` を持つ点を足します。**書いた案内のそばには、自動の案内を重ねません。**

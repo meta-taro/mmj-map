@@ -414,3 +414,30 @@ describe("dodgeTag", () => {
     expect(hits(shift, pins)).toBe(false);
   });
 });
+
+describe("buildRouteSpec の向きとずらし（2026-12-21）", () => {
+  it("**何も渡さなければ、いままでと同じ 2 層**（`line-offset` も書かない）", () => {
+    const spec = buildRouteSpec({ id: "r1", data: ROUTE });
+    expect(spec.layers.map((l) => l.id)).toEqual(["r1-casing", "r1-line"]);
+    for (const layer of spec.layers) expect(layer.paint).not.toHaveProperty("line-offset");
+  });
+
+  it("ずらす幅は縁取りと本体の**両方**に入る（片方だけだと縁が外れる）", () => {
+    const [casing, line] = buildRouteSpec({ id: "r1", data: ROUTE, offset: 5 }).layers;
+    expect(casing.paint["line-offset"]).toBe(5);
+    expect(line.paint["line-offset"]).toBe(5);
+  });
+
+  it("矢印の画像を渡すと、**本体の上に**矢印の層が足される", () => {
+    const spec = buildRouteSpec({ id: "r1", data: ROUTE, arrowImage: "r1-arrow", offset: -3 });
+    expect(spec.layers.map((l) => l.id)).toEqual(["r1-casing", "r1-line", "r1-arrows"]);
+    const arrows = spec.layers[2];
+    expect(arrows.type).toBe("symbol");
+    expect(arrows.layout["symbol-placement"]).toBe("line");
+    expect(arrows.layout["icon-image"]).toBe("r1-arrow");
+    // 既定の true だと、左へ進む区間で矢印が裏返って逆を指す
+    expect(arrows.layout["icon-keep-upright"]).toBe(false);
+    // 線と同じだけずらす
+    expect(arrows.layout["icon-offset"]).toEqual([0, -3]);
+  });
+});

@@ -600,6 +600,9 @@ row.addEventListener("click", () => map.select(row.dataset.id));
 | `summary` | 「徒歩 5 分・400m」を地図の隅に出す。値は置く隅（既定 `top-left`）（0.9.0） |
 | `walk-speed` | 1 分に歩く距離（m）。既定 80（0.9.0） |
 | `locate` | 「現在地で案内」の釦を出す。値は置く隅（既定 `bottom-left`）（0.17.0） |
+| `arrows` | 線の上に、進む向きの矢印を並べる（0.21.0） |
+| `numbers` | 角の案内を、歩く順の番号の丸（1, 2, 3）にする（0.21.0） |
+| `offset` | 線をずらす幅（px）。正で進む向きの右、負で左。**書かなくても、同じ道を行って戻る線は 2 本に分ける**。`0` でずらさない（0.21.0） |
 
 渡す GeoJSON はこの形です。
 
@@ -681,6 +684,31 @@ formatWalk(walkSummary(geojson)); // "徒歩 5 分・400m"
 ```
 
 経路の線を手元で作る手順は [`docs/recipes/walking-route.md`](../recipes/walking-route.md) にあります。
+
+#### 向き・順番・重なり（`arrows` / `numbers` / `offset`・0.21.0）
+
+```html
+<mmj-route src="/routes/shop-123.geojson" fit steps landmarks ends summary arrows numbers></mmj-route>
+```
+
+名札と角の案内を出しても、**線そのものに向きが無い**と、どちらへ歩くのかは名札を探さないと分かりません
+（導入先の指摘・2026-12-21）。渡す GeoJSON は**いまのままで**、属性を足すだけで出ます。
+
+- **矢印**（`arrows`）：線の上に 64px おきに `>` を並べます。色は線の上で読める側（暗いか白）を自動で選び、線の色で縁を付けます
+- **番号**（`numbers`）：角の案内（書いた点も、`steps` が線の形から作ったものも）を、**線の上の順**に 1, 2, 3 と番号の丸にします。
+  押すと、いままでどおり案内の吹き出しが開きます。写真のある点は、写真のピンの肩に番号が載ります。
+  **同じ角に 2 度来る線**（行って戻る）では、丸を重ねずに 1 つの丸に「1・3」と出し、吹き出しに両方の案内を並べます
+- **行って戻る区間**：同じ道を逆向きに戻る線は、**何も書かなくても**行きと帰りを 2 本に分けます。
+  線を進む向きの右へ縁取りの半分だけずらすので、行きと帰りが反対側へ分かれ、矢印も逆を向きます
+- **2 本の経路が重なるとき**（駅からの線と、別の出口からの線など）：**後に置いた `<mmj-route>` が上**に描かれます。
+  片方に `offset="-5"`（左へ 5px）を付けると、同じ道でも 2 本が並んで見えます。色は `color` で線ごとに変えます
+
+```html
+<mmj-route src="/routes/from-station.geojson" fit ends steps arrows numbers></mmj-route>
+<mmj-route src="/routes/from-exit-b.geojson" color="#E4572E" offset="-5" arrows></mmj-route>
+```
+
+判断（戻る区間の見分け・ずらす幅・番号の順）は `route-marks.js`（純粋関数）にあります。
 
 #### 現在地で案内する（`locate`・0.17.0）
 

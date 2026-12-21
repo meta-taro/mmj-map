@@ -21,6 +21,10 @@
  *   - `landmarks` … その角のそばの店（ベース地図にもう入っているもの）を案内に入れる
  *   - `ends`      … 出発と到着に名札を出す（名前は線の `from` / `to`）
  *   - `summary`   … 「徒歩 5 分・400m」を地図の隅に出す（`walk-speed` で 1 分の距離を変えられる）
+ *   - `arrows`    … 線の上に進む向きの矢印を並べる（0.21.0）
+ *   - `numbers`   … 角の案内に、歩く順の番号（1, 2, 3）を付ける（0.21.0）
+ *   - `offset`    … 線を進む向きの右へずらす幅（px・負で左）。**書かなくても、同じ道を逆向きに
+ *                   戻る線は自動でずらす**（行きと帰りが 2 本に分かれる・0.21.0）。判断は `route-marks.js`
  *   - `locate`    … 「現在地で案内」の釦を出す。押すと現在地を線の上へ寄せて描き、
  *                   「次の角まで ◯m」とその角の写真を出す（判断は `follow.js`・画面は `route-locate-dom.js`）。
  *                   **位置はどこにも送らない。**埋め込みでは iframe に `allow="geolocation"` が要る
@@ -36,6 +40,7 @@ import { ROUTE_DEFAULTS, buildRouteSpec, dodgeTag, extractSteps, fitSides, route
 import { formatWalk, routeEnds, turnSteps, walkSummary } from "./walk.js";
 import { routeCorners, routeTrack } from "./follow.js";
 import { createLocator } from "./route-locate-dom.js";
+import { arrowImage, inkOn, numberStops, retraces, sideOffset } from "./route-marks.js";
 import { whenStyleReady } from "./style-ready.js";
 
 /**
@@ -91,6 +96,8 @@ export class MmjRoute extends HTMLElement {
   dodgeEnds = null;
   /** @type {{ control: any, remove: () => void } | null} 「現在地で案内」（`locate` のときだけ） */
   locator = null;
+  /** @type {string | null} 矢印の画像の名前（`arrows` のときだけ。外すときに地図から消す） */
+  arrowId = null;
 
   /**
    * 親の `<mmj-map>`。**connectedCallback で捕まえておく。**
@@ -134,6 +141,8 @@ export class MmjRoute extends HTMLElement {
       }
       if (this.map.getSource(this.spec.sourceId)) this.map.removeSource(this.spec.sourceId);
     }
+    if (this.map && this.arrowId && this.map.hasImage(this.arrowId)) this.map.removeImage(this.arrowId);
+    this.arrowId = null;
     this.map = null;
     this.spec = null;
   }
@@ -162,20 +171,33 @@ export class MmjRoute extends HTMLElement {
       const accent = this.owner?.accent;
       const theme = this.owner?.theme;
 
+      const id = this.getAttribute("layer-id") || `mmj-route-${++serial}`;
+      const color = this.getAttribute("color") ?? accent ?? ROUTE_DEFAULTS.color;
+      const width = readWidth(this.getAttribute("width")) ?? ROUTE_DEFAULTS.width;
+      // **同じ道を逆向きに戻る線は、書かなくてもずらす。**重なって 1 本に見えると、
+      // 行って戻ったことが地図から消える（導入先の指摘・2026-12-21）
+      const offset = sideOffset({ attribute: this.getAttribute("offset"), width, retraced: retraces(data) });
+      if (this.hasAttribute("arrows")) this.#addArrowImage(map, `${id}-arrow`, color, width);
+
       this.spec = buildRouteSpec({
-        id: this.getAttribute("layer-id") || `mmj-route-${++serial}`,
+        id,
         data,
-        color: this.getAttribute("color") ?? accent ?? undefined,
+        color,
         // 縁取りは地図の地色。**明るい地図でも暗い地図でも、線が地に沈まない側**
         casingColor: this.getAttribute("casing-color") ?? theme?.background ?? undefined,
-        width: readWidth(this.getAttribute("width")),
+        width,
+        offset,
+        arrowImage: this.arrowId ?? undefined,
       });
 
       map.addSource(this.spec.sourceId, this.spec.source);
       for (const layer of this.spec.layers) map.addLayer(layer);
 
       const key = this.getAttribute("step-key") ?? ROUTE_DEFAULTS.stepKey;
-      this.#placeSteps(map, extractSteps(data, key), accent);
+      const written = extractSteps(data, key);
+      // **番号を振るなら、自動の案内が揃ってから一緒に置く。**別々に置くと、歩く順に並ばない
+      const numbered = this.hasAttribute("numbers");
+      if (!numbered) this.#placeSteps(map, written, accent);
 
       this.#fit(map, data, []);
 
@@ -184,9 +206,21 @@ export class MmjRoute extends HTMLElement {
       if (this.hasAttribute("summary") && walk.meters > 0) this.#showSummary(map, walk);
       const autoSteps = this.hasAttribute("steps") ? await this.#autoSteps(map, data, key) : [];
       if (this.map !== map) return; // 目印を待つ間に外された（上と同じ理由）
-      this.#placeSteps(map, autoSteps, accent);
-      // **案内の数は、両端の札を置く前に数える。**札まで数えると「案内 3 件」に化ける
-      const steps = this.markers.length;
+      if (numbered) {
+        // 同じ角に 2 度来たら 1 つの丸に「1・2」。吹き出しには両方の案内を番号つきで並べる
+        const stops = numberStops(routeTrack(data), written, autoSteps).map((stop) => ({
+          lngLat: stop.lngLat,
+          image: stop.image,
+          text: stop.texts.length === 1 ? (stop.texts[0] ?? "") : stop.texts.map((text, i) => `${stop.numbers[i]}. ${text}`).join(" ／ "),
+          label: stop.numbers.join("・"),
+        }));
+        this.#placeSteps(map, stops, accent, true);
+      } else {
+        this.#placeSteps(map, autoSteps, accent);
+      }
+      // **案内の数は、両端の札を置く前に数える。**札まで数えると「案内 3 件」に化ける。
+      // 番号を振ったときは丸の数ではなく案内の数（同じ角の「1・3」は 2 件）
+      const steps = numbered ? written.length + autoSteps.length : this.markers.length;
       if (this.hasAttribute("ends")) {
         const tags = this.#placeEnds(map, data, accent, walk);
         // **名札の幅が分かってから寄せ直す。**札は地点の真上に左右へ広がるので、
@@ -387,6 +421,20 @@ export class MmjRoute extends HTMLElement {
   }
 
   /**
+   * 矢印の画像を地図へ足す。**画面の密度ぶん細かく描く**（荒い画像を引き伸ばすと、
+   * 携帯の画面で矢印の縁がにじむ）。色は線の上で読める側（`inkOn`）、縁は線の色。
+   *
+   * @param {any} map @param {string} id @param {string} color 線の色 @param {number} width 線の太さ
+   */
+  #addArrowImage(map, id, color, width) {
+    const pixelRatio = Math.max(1, Math.ceil(globalThis.devicePixelRatio || 1));
+    // 縁取りの太さより一回り大きく。**線の色の縁で、暗い縁取りの上でも形が切れない**
+    const image = arrowImage({ size: width + ROUTE_DEFAULTS.casingExtra + 6, color: inkOn(color), rim: color, pixelRatio });
+    if (!map.hasImage(id)) map.addImage(id, image, { pixelRatio });
+    this.arrowId = id;
+  }
+
+  /**
    * 「徒歩 5 分・400m」を地図の隅に出す。**地図の部品（control）として置く**ので、
    * 帰属表示や縮尺と同じく配色に合わせて塗られ、ほかの部品と重ならない。
    *
@@ -405,22 +453,29 @@ export class MmjRoute extends HTMLElement {
   /**
    * 曲がる地点に吹き出しを置く。
    * @param {any} map
-   * @param {{ lngLat: [number, number], text: string, image: string | null }[]} steps
+   * @param {{ lngLat: [number, number], text: string, image: string | null, label?: string }[]} steps
    * @param {string | null | undefined} accent
+   * @param {boolean} [numbered] 丸に歩く順の番号（`label`）を出す（`numbers` のときだけ）
    */
-  #placeSteps(map, steps, accent) {
+  #placeSteps(map, steps, accent, numbered = false) {
     const maplibregl = /** @type {any} */ (window).maplibregl;
     const className = ensurePopupContrast(popupColorsFrom(this.owner));
     const color = this.getAttribute("step-color") ?? accent ?? undefined;
 
     for (const step of steps) {
       const spec = stepPinSpec(step, color ?? ROUTE_DEFAULTS.color);
+      const number = numbered ? step.label : undefined;
       // **写真を持つ点だけ、自前の丸にする。**持たない点は既定のピンのまま
       // （見た目が違うこと自体が「ここに写真がある」の合図になる）
       // **尖りの先が座標。**`anchor: "bottom"` で箱の下端を地点へ合わせる
-      const options = spec.kind === "photo"
-        ? { element: photoPin(spec, step.text), anchor: "bottom" }
-        : (color ? { color } : {});
+      // **番号を振るときは、番号の丸。**写真の点は、写真のピンの肩に番号を載せる
+      const options = number !== undefined
+        ? (spec.kind === "photo"
+          ? { element: withBadge(photoPin(spec, step.text), number, spec.color, step.text), anchor: "bottom" }
+          : { element: numberPin(number, spec.color, step.text) })
+        : spec.kind === "photo"
+          ? { element: photoPin(spec, step.text), anchor: "bottom" }
+          : (color ? { color } : {});
       const marker = new maplibregl.Marker(options).setLngLat(step.lngLat);
       // **写真も文字も DOM で組む。**`setHTML` は使わない（popup.js の頭に理由）
       const content = buildPopupContent({ text: step.text, image: step.image });
@@ -453,6 +508,74 @@ function readWidth(value) {
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** 番号の丸の直径（px）。**指で押せる大きさの下限に近い**（押すと吹き出しが開く） */
+const NUMBER_PIN = 24;
+
+/** 写真のピンの肩に載せる番号の丸の直径（px） */
+const NUMBER_BADGE = 18;
+
+/**
+ * 番号の丸を組む。**中身は数字だけ**（「1」、同じ角に 2 度来たら「1・3」）。
+ * 丸の色は案内の色、数字はその上で読める側。**数字が増えたら丸を横へ伸ばす**（字を切らない）。
+ *
+ * @param {string} number @param {string} color 丸の色 @param {string} text 読み上げ用（その角の案内文）
+ */
+function numberPin(number, color, text) {
+  const pin = numberCircle(number, color, NUMBER_PIN, 13);
+  pin.setAttribute("role", "img");
+  pin.setAttribute("aria-label", text === "" ? `${number} 番目の角` : `${number}. ${text}`);
+  pin.style.cursor = "pointer";
+  return pin;
+}
+
+/**
+ * 写真のピンの右肩に番号を載せる。
+ *
+ * @param {SVGSVGElement} photo @param {string} number @param {string} color @param {string} text
+ */
+function withBadge(photo, number, color, text) {
+  const box = document.createElement("div");
+  box.style.position = "relative";
+  box.setAttribute("role", "img");
+  box.setAttribute("aria-label", text === "" ? `${number} 番目の角（写真あり）` : `${number}. ${text}（写真あり）`);
+  // 中の写真のピンは読み上げない（同じことを 2 回言わない）
+  photo.setAttribute("aria-hidden", "true");
+  const badge = numberCircle(number, color, NUMBER_BADGE, 11);
+  Object.assign(badge.style, { position: "absolute", top: `-${NUMBER_BADGE / 3}px`, right: `-${NUMBER_BADGE / 2}px` });
+  box.append(photo, badge);
+  return box;
+}
+
+/**
+ * 番号の丸の本体。縁は線の縁取りと同じ色——**線の上に置いても溶けない**。
+ *
+ * @param {string} number @param {string} color @param {number} size @param {number} fontSize
+ */
+function numberCircle(number, color, size, fontSize) {
+  const circle = document.createElement("div");
+  circle.className = "mmj-route-number";
+  circle.textContent = number;
+  Object.assign(circle.style, {
+    minWidth: `${size}px`,
+    height: `${size}px`,
+    padding: "0 5px",
+    boxSizing: "border-box",
+    borderRadius: `${size / 2}px`,
+    background: color,
+    color: inkOn(color),
+    border: `2px solid ${ROUTE_DEFAULTS.casingColor}`,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: `${fontSize}px`,
+    fontWeight: "700",
+    lineHeight: "1",
+    fontVariantNumeric: "tabular-nums",
+    boxShadow: "0 1px 3px rgba(0,0,0,.35)",
+  });
+  return circle;
+}
 
 /** 丸く切るための `clipPath` の id。**同じ頁に何本経路があっても衝突しない** */
 let clipSeq = 0;
