@@ -109,6 +109,8 @@ jobs:
           # （実測・2026-09-30。その 404 を console の指摘として 30 件出しました）。
           # ここが見るのは頁の骨格なので、**配信元が無いときの姿**——
           # デモが地図の代わりに案内を出す形——で配れば十分です。
+          # 配布の文書（docs/）も見るので、先に組み立てる（git には入っていない）
+          pnpm docs:build
           pnpm serve -- --no-tiles > /tmp/serve.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:8787/index.html > /dev/null && break; sleep 1; done
           # **立っていないまま先へ進まない。**ブラウザのエラー画面を測ると、

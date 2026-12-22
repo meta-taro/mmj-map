@@ -69,13 +69,19 @@ const widths = option("widths", "390x844,1440x900")
 const pages = option("pages", "")
   .split(",")
   .filter((name) => name !== "");
+const docsDir = resolve(repoRoot, "apps/demo/docs");
+// **文書が無いまま、黙って飛ばさない。**飛ばすと「文書も見た」という緑になる
+if (pages.length === 0 && !existsSync(docsDir)) {
+  console.error("配布の文書（apps/demo/docs/）がありません。先に pnpm docs:build を走らせてください");
+  process.exit(2);
+}
 const targets =
   pages.length > 0
     ? pages
     : [
         ...readdirSync(resolve(repoRoot, "apps/demo")),
         // **配布の文書も同じ目で見る。**npm や jsDelivr から入れる人が最初に読む頁
-        ...readdirSync(resolve(repoRoot, "apps/demo/docs")).map((name) => `docs/${name}`),
+        ...readdirSync(docsDir).map((name) => `docs/${name}`),
       ]
         .filter((name) => name.endsWith(".html") && !SKIP.has(name))
         .sort();
