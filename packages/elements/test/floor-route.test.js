@@ -120,7 +120,44 @@ describe("findFloorPath（入口からお店までの道を選ぶ）", () => {
   it("無い点を指したら null", () => {
     expect(findFloorPath(floor, "station", "nowhere")).toBeNull();
   });
+
+  it("**駅の大きさ（点が 1 万）でも、待たせずに選ぶ**（大きな駅の道の網は点が数千から 1 万を超える）", () => {
+    const big = readFloor(grid(100));
+    if (big === null) throw new Error("格子の網が読めない");
+    const started = performance.now();
+    const path = findFloorPath(big, "0-0", "99-99");
+    const spent = performance.now() - started;
+    expect(path).toHaveLength(199);
+    // 手元では 60〜90ms。直す前は 10 秒かかった。CI の機械の遅さを見込んで 1 秒で切る
+    expect(spent).toBeLessThan(1000);
+  });
 });
+
+/**
+ * 縦横 size 個ずつの格子。隣どうしを両向きの道で結ぶ（点は size×size・道はおよそ 4×size×size）。
+ *
+ * @param {number} size
+ */
+function grid(size) {
+  const points = [];
+  const ways = [];
+  for (let row = 0; row < size; row++) {
+    for (let column = 0; column < size; column++) {
+      points.push({ id: `${row}-${column}`, name: "", kind: "turn", x: column * 10, y: row * 10 });
+      if (column > 0) ways.push(...twoWay(`${row}-${column - 1}`, `${row}-${column}`));
+      if (row > 0) ways.push(...twoWay(`${row - 1}-${column}`, `${row}-${column}`));
+    }
+  }
+  return { version: 1, viewBox: [0, 0, size * 10, size * 10], points, ways };
+}
+
+/**
+ * @param {string} a
+ * @param {string} b
+ */
+function twoWay(a, b) {
+  return [{ from: a, to: b, kind: "walk" }, { from: b, to: a, kind: "walk" }];
+}
 
 describe("floorSteps（番号の札と手順の文）", () => {
   const floor = /** @type {NonNullable<ReturnType<typeof readFloor>>} */ (readFloor(facility));

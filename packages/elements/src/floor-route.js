@@ -149,28 +149,27 @@ export function findFloorPath(floor, from, to, options = {}) {
   const byId = new Map(floor.points.map((point) => [point.id, point]));
   if (!byId.has(from) || !byId.has(to)) return null;
 
-  const usable = usableWays(floor, options);
+  const outgoing = waysFrom(usableWays(floor, options));
   /** @type {Map<string, number>} */
   const distance = new Map([[from, 0]]);
   /** @type {Map<string, string>} */
   const previous = new Map();
   const done = new Set();
+  const queue = new MinQueue();
+  queue.push(from, 0);
 
-  // 点は多くて数百。並べ替えの列を持たず、毎回いちばん近い点を探す
-  for (;;) {
-    let current = null;
-    let best = Infinity;
-    for (const [id, length] of distance) {
-      if (!done.has(id) && length < best) [current, best] = [id, length];
-    }
-    if (current === null || current === to) break;
+  // 大きな駅の網は点が 1 万を超える。毎回すべての点からいちばん近いものを探すと、それだけで 10 秒かかった
+  for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
+    const { id: current, length: best } = next;
+    if (done.has(current)) continue;
+    if (current === to) break;
     done.add(current);
-    for (const way of usable) {
-      if (way.from !== current) continue;
+    for (const way of outgoing.get(current) ?? []) {
       const length = best + lengthOf(byId.get(way.from), byId.get(way.to));
       if (length < (distance.get(way.to) ?? Infinity)) {
         distance.set(way.to, length);
         previous.set(way.to, current);
+        queue.push(way.to, length);
       }
     }
   }
@@ -195,6 +194,88 @@ function usableWays(floor, options) {
 }
 
 /**
+ * 点ごとに、そこから出る道を引けるようにする。
+ *
+ * @param {FloorWay[]} ways
+ * @returns {Map<string, FloorWay[]>}
+ */
+function waysFrom(ways) {
+  /** @type {Map<string, FloorWay[]>} */
+  const outgoing = new Map();
+  for (const way of ways) {
+    const list = outgoing.get(way.from);
+    if (list) list.push(way);
+    else outgoing.set(way.from, [way]);
+  }
+  return outgoing;
+}
+
+/**
+ * いちばん短いものから取り出す列（二分ヒープ）。同じ点が古い長さで残っても、取り出した側で読み捨てる。
+ */
+class MinQueue {
+  /** @type {{ id: string, length: number }[]} */
+  #items = [];
+
+  /**
+   * @param {string} id
+   * @param {number} length
+   */
+  push(id, length) {
+    this.#items.push({ id, length });
+    let at = this.#items.length - 1;
+    while (at > 0) {
+      const parent = (at - 1) >> 1;
+      if (this.#length(parent) <= this.#length(at)) break;
+      this.#swap(parent, at);
+      at = parent;
+    }
+  }
+
+  /** @returns {{ id: string, length: number } | undefined} */
+  pop() {
+    const items = this.#items;
+    const top = items[0];
+    const last = items.pop();
+    if (top === undefined || last === undefined || items.length === 0) return top;
+    items[0] = last;
+    for (let at = 0; ; ) {
+      const left = at * 2 + 1;
+      const right = left + 1;
+      let smallest = at;
+      if (this.#length(left) < this.#length(smallest)) smallest = left;
+      if (this.#length(right) < this.#length(smallest)) smallest = right;
+      if (smallest === at) break;
+      this.#swap(smallest, at);
+      at = smallest;
+    }
+    return top;
+  }
+
+  /**
+   * 列の外は、どれより長いものとして扱う（子の無い所で比べても動かない）。
+   *
+   * @param {number} at
+   */
+  #length(at) {
+    return this.#items[at]?.length ?? Infinity;
+  }
+
+  /**
+   * @param {number} a
+   * @param {number} b
+   */
+  #swap(a, b) {
+    const items = this.#items;
+    const first = items[a];
+    const second = items[b];
+    if (first === undefined || second === undefined) return;
+    items[a] = second;
+    items[b] = first;
+  }
+}
+
+/**
  * @param {FloorPoint | undefined} a
  * @param {FloorPoint | undefined} b
  */
@@ -214,13 +295,13 @@ function lengthOf(a, b) {
  * @returns {FloorStep[]}
  */
 export function floorSteps(floor, path, options = {}) {
-  const usable = usableWays(floor, options);
+  const outgoing = waysFrom(usableWays(floor, options));
   /** @type {FloorStep[]} */
   const steps = [];
   for (const [at, start] of path.entries()) {
     const end = path[at + 1];
     if (end === undefined) break;
-    const way = usable.find((candidate) => candidate.from === start.id && candidate.to === end.id);
+    const way = outgoing.get(start.id)?.find((candidate) => candidate.to === end.id);
     if (!way || way.say === "") continue;
     // 番号の置き場所は、施設の側（図を描いた側）が決めたものを優先する。図の込み具合は描いた側にしか分からない
     const spot = way.badge ?? start;
