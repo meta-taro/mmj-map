@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { LP_MAP_RATIO, MAP_TOP_RATIO, TAP_MIN, contrastRatio, type PageReport, report, runChecks } from "../src/checks.js";
+import { LP_MAP_RATIO, MAP_TOP_RATIO, TAP_MIN, TAP_MIN_READING, contrastRatio, type PageReport, report, runChecks } from "../src/checks.js";
 
 /** 揃っている吹き出し（直したあとの実測: 横 0px・隙間 3.5px） */
 const alignedPin = { label: "大阪城", anchor: "bottom", offsetX: 0, gap: 3.5, overflow: 0 };
@@ -165,6 +165,14 @@ describe("runChecks", () => {
     const found = runChecks({ ...ok, taps: [{ label: "はじめに", width: 68, height: TAP_MIN - 1 }] });
     expect(found[0]?.rule).toBe("tap");
     expect(found[0]?.detail).toContain("はじめに");
+  });
+
+  it("**読み物の頁（docs/）の文中のリンクは、WCAG AA の 24px で見る**（36px にすると行間が開いて読めなくなる）", () => {
+    const reading = { ...ok, url: "docs/tiles.html", stage: null };
+    expect(rules({ ...reading, taps: [{ label: "go-pmtiles", width: 69, height: TAP_MIN_READING }] })).not.toContain("tap");
+    expect(rules({ ...reading, taps: [{ label: "go-pmtiles", width: 69, height: TAP_MIN_READING - 1 }] })).toContain("tap");
+    // 道具の頁は 36px のまま
+    expect(rules({ ...ok, taps: [{ label: "はじめに", width: 68, height: TAP_MIN_READING }] })).toContain("tap");
   });
 
   it("**幅が足りないものも見る**（縦だけ見ると、細い的を見逃す）", () => {

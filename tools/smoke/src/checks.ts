@@ -27,6 +27,13 @@
 export const TAP_MIN = 36;
 
 /**
+ * 読み物の頁（`docs/`）の押す的の下限（px）。**WCAG 2.5.8（AA）の 24px。**
+ * 頁の大半が文中・目次のリンクで、36px にすると行間が開いて文章として読めなくなる。
+ * 地図の道具の頁は、指で地図と釦を行き来するので 36 のまま
+ */
+export const TAP_MIN_READING = 24;
+
+/**
  * 地図が主役の頁で、**地図より前に使ってよい高さ**（画面に対する割合）。
  *
  * 実測（2026-09-29・1440x900 の `shops.html`）: 畳む前は 312px = 35% で、
@@ -254,11 +261,12 @@ export function runChecks(page: PageReport): Finding[] {
 
   found.push(...checkStage(page, at));
 
+  const tapMin = page.url.startsWith("docs/") ? TAP_MIN_READING : TAP_MIN;
   for (const tap of page.taps) {
-    if (tap.height < TAP_MIN || tap.width < TAP_MIN) {
+    if (tap.height < tapMin || tap.width < tapMin) {
       found.push({
         rule: "tap",
-        detail: `${at}: 「${tap.label}」が ${Math.round(tap.width)}x${Math.round(tap.height)}（${TAP_MIN}px 未満）`,
+        detail: `${at}: 「${tap.label}」が ${Math.round(tap.width)}x${Math.round(tap.height)}（${tapMin}px 未満）`,
       });
     }
   }

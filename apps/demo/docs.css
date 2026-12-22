@@ -191,6 +191,14 @@ body.doc-page {
   overflow-wrap: normal;
 }
 
+/* **表の中のリンクは、文の中ではないので 24px の的が要る**（WCAG 2.5.8）。
+ * 表の字は小さく（0.9rem）、行の高さが 20px しか無かった（2026-12-22・実測） */
+.doc td a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
+
 .doc th {
   background: var(--panel);
   text-align: left;

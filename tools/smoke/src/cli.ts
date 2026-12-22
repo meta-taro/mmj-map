@@ -72,7 +72,11 @@ const pages = option("pages", "")
 const targets =
   pages.length > 0
     ? pages
-    : readdirSync(resolve(repoRoot, "apps/demo"))
+    : [
+        ...readdirSync(resolve(repoRoot, "apps/demo")),
+        // **配布の文書も同じ目で見る。**npm や jsDelivr から入れる人が最初に読む頁
+        ...readdirSync(resolve(repoRoot, "apps/demo/docs")).map((name) => `docs/${name}`),
+      ]
         .filter((name) => name.endsWith(".html") && !SKIP.has(name))
         .sort();
 
