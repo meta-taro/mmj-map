@@ -82,7 +82,24 @@ export interface PageReport {
   readonly texts: readonly TextSample[];
   /** キーボードで焦点を当てたときの枠。**同じ組み合わせは 1 つにまとめてある** */
   readonly rings: readonly FocusRing[];
+  /** 地図 1 枚ずつの、切り取る枠（overflow: hidden の祖先）からはみ出した幅（px） */
+  readonly maps: readonly MapFit[];
 }
+
+/**
+ * 地図が、切り取る枠に収まっているか。
+ *
+ * **地図がはみ出すと、右上の釦と右下の帰属表示が枠の外で切れる。**
+ * 頁の横はみ出しの検査では見つからない（枠が切っているので、頁は横に伸びない）。
+ * 2026-12-22、はじめにの頁で、PC 幅の地図が枠より 197px 広く、拡大の釦と帰属表示が見えていなかった。
+ */
+export interface MapFit {
+  readonly label: string;
+  readonly overflow: number;
+}
+
+/** 端数として許すはみ出し（px）。拡大率の丸めで 1px は出る */
+const MAP_OVERFLOW_SLACK = 1;
 
 /**
  * キーボードで焦点を当てたときの枠 1 つ（`:focus-visible` の outline）と、その隣の色。
@@ -254,6 +271,11 @@ export function runChecks(page: PageReport): Finding[] {
   found.push(...checkPins(page.pins, at));
   found.push(...checkContrast(page.texts, at));
   found.push(...checkFocusRings(page.rings, at));
+  for (const map of page.maps) {
+    if (map.overflow > MAP_OVERFLOW_SLACK) {
+      found.push({ rule: "map-clipped", detail: `${at}: 地図「${map.label}」が枠から ${Math.round(map.overflow)}px はみ出して切れている（釦や帰属表示が隠れる）` });
+    }
+  }
   if (page.focusInPopup) {
     found.push({ rule: "focus", detail: `${at}: 頁を開いただけで、焦点が地図の吹き出しへ移っている` });
   }

@@ -22,6 +22,7 @@ const ok: PageReport = {
   focusInPopup: false,
   texts: [{ label: "はじめに", fg: [255, 255, 255, 1], bg: [24, 26, 31], size: 13, bold: false }],
   rings: [{ label: "はじめに", style: "solid", width: 2, color: [255, 255, 255, 1], bg: [[24, 26, 31]], shadow: false }],
+  maps: [{ label: "mmj-map", overflow: 0 }],
 };
 
 const rules = (page: PageReport) => runChecks(page).map((finding) => finding.rule);
@@ -79,6 +80,20 @@ describe("焦点の枠（WCAG 1.4.11・3:1）", () => {
 
   it("ブラウザ既定の枠（`auto`・2 色で描く）は、どの地でも見えるので止めない", () => {
     expect(rules({ ...ok, rings: [{ ...ring, style: "auto", color: [16, 16, 16, 1] }] })).not.toContain("focus-ring");
+  });
+});
+
+describe("地図が枠からはみ出していないか", () => {
+  it("枠に収まっていれば通す", () => {
+    expect(rules({ ...ok, maps: [{ label: "mmj-map", overflow: 0 }] })).not.toContain("map-clipped");
+  });
+
+  it("**枠の外へはみ出して切れている地図**（右の釦と帰属表示が見えなくなる）は止める", () => {
+    expect(rules({ ...ok, maps: [{ label: "mmj-map", overflow: 197 }] })).toContain("map-clipped");
+  });
+
+  it("端数（1px 以下）は止めない", () => {
+    expect(rules({ ...ok, maps: [{ label: "mmj-map", overflow: 1 }] })).not.toContain("map-clipped");
   });
 });
 

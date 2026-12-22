@@ -14,6 +14,7 @@ const measured = {
   focusInPopup: false,
   texts: [{ label: "はじめに", fg: [255, 255, 255, 1], bg: [24, 26, 31], size: 13, bold: false }],
   rings: [{ label: "次へ", style: "solid", width: 2, color: [255, 255, 255, 1], bg: [[24, 26, 31]], shadow: false }],
+  maps: [{ label: "mmj-map", overflow: 0 }],
 };
 
 describe("readProbe", () => {
@@ -81,7 +82,7 @@ describe("readProbe", () => {
 describe("PROBE", () => {
   /** **頁の中で動く式は型で守れない。**せめて、測る対象が全部入っているかは見る */
   it("測る対象が全部入っている", () => {
-    for (const key of ["scrollWidth", "clientWidth", "stage", "taps", "skipLink", "skipTarget", "headings", "pins", "focusInPopup", "texts", "rings"]) {
+    for (const key of ["scrollWidth", "clientWidth", "stage", "taps", "skipLink", "skipTarget", "headings", "pins", "focusInPopup", "texts", "rings", "maps"]) {
       expect(PROBE).toContain(key);
     }
   });

@@ -5,7 +5,7 @@
  * ここだけは頁の中で動く JavaScript をそのまま持つ。
  * **その代わり、返ってきたものは必ずこちらで検算する**（`readProbe`）。
  */
-import type { FocusRing, PinReport, Stage, TapTarget, TextSample } from "./checks.js";
+import type { FocusRing, MapFit, PinReport, Stage, TapTarget, TextSample } from "./checks.js";
 
 export interface Probe {
   readonly scrollWidth: number;
@@ -19,6 +19,7 @@ export interface Probe {
   readonly focusInPopup: boolean;
   readonly texts: readonly TextSample[];
   readonly rings: readonly FocusRing[];
+  readonly maps: readonly MapFit[];
 }
 
 /**
@@ -220,9 +221,24 @@ export const PROBE = `(() => {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   if (focused instanceof HTMLElement && focused !== document.body) focused.focus({ preventScroll: true });
 
+  // **地図が、切り取る枠からはみ出していないか。**最初の overflow を切る祖先と左右を比べる
+  const maps = [...document.querySelectorAll('.maplibregl-map')].filter(shown).map((el) => {
+    const box = el.getBoundingClientRect();
+    let frame = el.parentElement;
+    while (frame !== null && !/hidden|clip/.test(getComputedStyle(frame).overflowX)) frame = frame.parentElement;
+    if (frame === null) return { label: el.id || el.tagName.toLowerCase(), overflow: 0 };
+    const edge = frame.getBoundingClientRect();
+    const host = el.closest('[id]');
+    return {
+      label: host?.id || el.parentElement?.tagName.toLowerCase() || 'map',
+      overflow: Math.max(0, box.right - edge.right, edge.left - box.left),
+    };
+  });
+
   return JSON.stringify({
     texts,
     rings,
+    maps,
     pins,
     focusInPopup,
     scrollWidth: document.documentElement.scrollWidth,
@@ -272,6 +288,13 @@ export function readProbe(raw: unknown): Probe | null {
     focusInPopup: value["focusInPopup"] === true,
     texts: readTexts(value["texts"]),
     rings: readRings(value["rings"]),
+    maps: Array.isArray(value["maps"])
+      ? value["maps"].flatMap((item) => {
+          const map = typeof item === "object" && item !== null ? (item as Record<string, unknown>) : {};
+          const overflow = numberOf(map["overflow"]);
+          return overflow === null ? [] : [{ label: typeof map["label"] === "string" ? map["label"] : "(名前なし)", overflow }];
+        })
+      : [],
   };
 }
 
