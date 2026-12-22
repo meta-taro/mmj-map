@@ -95,7 +95,7 @@ grep -oE 'https://meta-taro\.github\.io/mmj-map/[^)]*' apps/demo/llms.txt | sort
 | --- | --- |
 | `pnpm asset:check` | 参照されているのに無いファイル／データに混ざった文章の記法 |
 | `pnpm agent-doc:check` | 属性と文書のずれ／索引のリンク切れ／生成物の古び／**AI が読む素材**（`description`・`keywords`・使いどころが最初の節か）／**出した版の口を壊していないか**（`released-api.json`） |
-| `pnpm smoke` | 全頁を 2 幅で開いて、押す目標の大きさや重なり／文字と後ろの色の濃さ（**WCAG AA**）。地図の上の半透明の板は、白い地図と黒い地図の両方に重ねて測る |
+| `pnpm smoke` | 全頁を 2 幅で開いて、押す目標の大きさや重なり／文字と後ろの色の濃さ（**WCAG AA**）／キーボードで焦点を当てたときの枠と隣の色（3:1）。地図の上の半透明の板は、白い地図と黒い地図の両方に重ねて測る |
 | `oss-placement-check` | 作業の記録が git に入っていないか |
 | `oss-privacy-check` | 個人名とメールアドレス |
 | `tiles:check-age` | 配っているタイルが何日前のものか |

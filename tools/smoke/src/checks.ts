@@ -80,6 +80,52 @@ export interface PageReport {
   readonly pins: readonly PinReport[];
   /** 見えている文字と後ろの色。**同じ組み合わせは 1 つにまとめてある** */
   readonly texts: readonly TextSample[];
+  /** キーボードで焦点を当てたときの枠。**同じ組み合わせは 1 つにまとめてある** */
+  readonly rings: readonly FocusRing[];
+}
+
+/**
+ * キーボードで焦点を当てたときの枠 1 つ（`:focus-visible` の outline）と、その隣の色。
+ *
+ * **焦点の枠は文字ではないが、見えなければキーボードの人は今どこにいるか分からない。**
+ * WCAG 1.4.11（文字以外の濃さ）で、隣の色と 3:1 が要る。
+ */
+export interface FocusRing {
+  readonly label: string;
+  /** `outline-style`。`auto` はブラウザ既定の 2 色の枠 */
+  readonly style: string;
+  /** `outline-width`（px） */
+  readonly width: number;
+  /** 枠の色（0〜255 の 3 つと透け具合） */
+  readonly color: readonly [number, number, number, number];
+  /** 枠の隣の色。地図の上の板では、白い地図と黒い地図の 2 通り */
+  readonly bg: readonly (readonly [number, number, number])[];
+  /** 枠の代わりに影（box-shadow）を出しているか。**影は色の組で測れない** */
+  readonly shadow: boolean;
+}
+
+/** 焦点の枠と隣の色の比の下限（WCAG 1.4.11） */
+export const RING_MIN = 3;
+
+/** 焦点の枠が見えるか。**足りないものだけ返す** */
+export function checkFocusRings(rings: readonly FocusRing[], at: string): Finding[] {
+  const found: Finding[] = [];
+  for (const ring of rings) {
+    // ブラウザ既定の枠は、明るい色と暗い色の 2 重で描かれ、どの地でも見える
+    if (ring.style === "auto") continue;
+    if (ring.style === "none" || ring.width <= 0) {
+      if (!ring.shadow) found.push({ rule: "focus-ring", detail: `${at}: 「${ring.label}」に焦点を当てても、枠が出ない` });
+      continue;
+    }
+    const worst = Math.min(...ring.bg.map((bg) => contrastRatio(ring.color, bg)));
+    if (worst < RING_MIN) {
+      found.push({
+        rule: "focus-ring",
+        detail: `${at}: 「${ring.label}」の焦点の枠が ${worst.toFixed(2)}:1（${RING_MIN}:1 未満・rgb(${ring.color.slice(0, 3).map(Math.round).join(",")}) on ${ring.bg.map((bg) => `rgb(${bg.map(Math.round).join(",")})`).join(" / ")}）`,
+      });
+    }
+  }
+  return found;
 }
 
 /**
@@ -207,6 +253,7 @@ export function runChecks(page: PageReport): Finding[] {
   found.push(...checkHeadings(page.headings, at));
   found.push(...checkPins(page.pins, at));
   found.push(...checkContrast(page.texts, at));
+  found.push(...checkFocusRings(page.rings, at));
   if (page.focusInPopup) {
     found.push({ rule: "focus", detail: `${at}: 頁を開いただけで、焦点が地図の吹き出しへ移っている` });
   }

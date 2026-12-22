@@ -5,7 +5,7 @@
  * ここだけは頁の中で動く JavaScript をそのまま持つ。
  * **その代わり、返ってきたものは必ずこちらで検算する**（`readProbe`）。
  */
-import type { PinReport, Stage, TapTarget, TextSample } from "./checks.js";
+import type { FocusRing, PinReport, Stage, TapTarget, TextSample } from "./checks.js";
 
 export interface Probe {
   readonly scrollWidth: number;
@@ -18,6 +18,7 @@ export interface Probe {
   readonly pins: readonly PinReport[];
   readonly focusInPopup: boolean;
   readonly texts: readonly TextSample[];
+  readonly rings: readonly FocusRing[];
 }
 
 /**
@@ -181,11 +182,49 @@ export const PROBE = `(() => {
   });
 
   const focused = document.activeElement;
+  const focusInPopup = focused !== null && focused.closest('.maplibregl-popup') !== null;
+
+  // **焦点の枠。**キーボードで来たときと同じ当て方（focusVisible）で 1 つずつ焦点を当て、
+  // outline の色と隣の色を読む。**ほかを測り終えてから当てる**（当てると開く部品がある）。
+  // 隣の色は、枠が外側（offset が 0 以上）なら親の地、内側なら要素そのものの地。
+  // 地図の絵（canvas）の上の枠は、後ろの色が分からないので測らない（behind が空を返す）
+  const RING_LIMIT = 80;
+  const ringSeen = new Set();
+  const candidates = [...document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')]
+    .filter((el) => el.getAttribute('tabindex') !== '-1' && !el.closest(':disabled, [aria-disabled="true"], [inert]'))
+    .filter((el) => getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden')
+    .slice(0, RING_LIMIT);
+  const rings = candidates.flatMap((el) => {
+    el.focus({ preventScroll: true, focusVisible: true });
+    if (document.activeElement !== el || !el.matches(':focus-visible') || !shown(el)) return [];
+    const style = getComputedStyle(el);
+    const color = rgba(style.outlineColor);
+    if (color === null) return [];
+    const inside = parseFloat(style.outlineOffset) < 0;
+    const bg = behind(inside ? el : (el.parentElement ?? el));
+    const ring = {
+      label: (el.getAttribute('aria-label') ?? el.textContent ?? el.tagName).trim().slice(0, 24),
+      style: style.outlineStyle,
+      width: parseFloat(style.outlineWidth) || 0,
+      color,
+      bg,
+      shadow: style.boxShadow !== 'none',
+    };
+    // 後ろの色が分からない所（地図の絵・写真）は、枠があるかだけを見る
+    if (bg.length === 0 && ring.style !== 'none' && ring.width > 0) return [];
+    const key = JSON.stringify([ring.style, ring.width, ring.color, ring.bg, ring.shadow]);
+    if (ringSeen.has(key)) return [];
+    ringSeen.add(key);
+    return [ring];
+  });
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  if (focused instanceof HTMLElement && focused !== document.body) focused.focus({ preventScroll: true });
 
   return JSON.stringify({
     texts,
+    rings,
     pins,
-    focusInPopup: focused !== null && focused.closest('.maplibregl-popup') !== null,
+    focusInPopup,
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
     stage,
@@ -232,7 +271,31 @@ export function readProbe(raw: unknown): Probe | null {
     pins: readPins(value["pins"]),
     focusInPopup: value["focusInPopup"] === true,
     texts: readTexts(value["texts"]),
+    rings: readRings(value["rings"]),
   };
+}
+
+/** **色が読めない枠は数えない**（合格にもしない） */
+function readRings(value: unknown): FocusRing[] {
+  if (!Array.isArray(value)) return [];
+  const rings: FocusRing[] = [];
+  for (const item of value) {
+    if (typeof item !== "object" || item === null) continue;
+    const ring = item as Record<string, unknown>;
+    const color = colorOf(ring["color"], 4);
+    const width = numberOf(ring["width"]);
+    const bgs = Array.isArray(ring["bg"]) ? ring["bg"].map((bg) => colorOf(bg, 3)) : null;
+    if (color === null || width === null || bgs === null || bgs.some((bg) => bg === null) || typeof ring["style"] !== "string") continue;
+    rings.push({
+      label: typeof ring["label"] === "string" ? ring["label"] : "(名前なし)",
+      style: ring["style"],
+      width,
+      color: color as [number, number, number, number],
+      bg: bgs as [number, number, number][],
+      shadow: ring["shadow"] === true,
+    });
+  }
+  return rings;
 }
 
 /** 色が 3 つ（後ろ）か 4 つ（文字・透け具合つき）の数で揃っているか */

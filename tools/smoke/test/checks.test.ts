@@ -21,6 +21,7 @@ const ok: PageReport = {
   pins: [alignedPin],
   focusInPopup: false,
   texts: [{ label: "はじめに", fg: [255, 255, 255, 1], bg: [24, 26, 31], size: 13, bold: false }],
+  rings: [{ label: "はじめに", style: "solid", width: 2, color: [255, 255, 255, 1], bg: [[24, 26, 31]], shadow: false }],
 };
 
 const rules = (page: PageReport) => runChecks(page).map((finding) => finding.rule);
@@ -49,6 +50,35 @@ describe("文字の濃さ（WCAG AA）", () => {
     expect(rules({ ...ok, texts: [{ ...grey, size: 24 }] })).not.toContain("contrast");
     expect(rules({ ...ok, texts: [{ ...grey, size: 19, bold: true }] })).not.toContain("contrast");
     expect(rules({ ...ok, texts: [{ ...grey, size: 19 }] })).toContain("contrast");
+  });
+});
+
+describe("焦点の枠（WCAG 1.4.11・3:1）", () => {
+  const ring = { label: "次へ", style: "solid", width: 2, color: [255, 255, 255, 1] as const, bg: [[24, 26, 31]] as const, shadow: false };
+
+  it("隣の色と 3:1 あれば通す", () => {
+    expect(rules({ ...ok, rings: [ring] })).not.toContain("focus-ring");
+  });
+
+  it("**隣の色に溶ける枠**（暗い地に暗い枠）は止める", () => {
+    expect(rules({ ...ok, rings: [{ ...ring, color: [51, 51, 51, 1] }] })).toContain("focus-ring");
+  });
+
+  it("**地図の上の板のように、後ろが 2 通りある所は両方で**見る（片方で溶けたら止める）", () => {
+    const both = { ...ring, color: [255, 255, 255, 1] as const, bg: [[0, 0, 0], [250, 250, 250]] as const };
+    expect(rules({ ...ok, rings: [both] })).toContain("focus-ring");
+  });
+
+  it("**枠が無い**（outline: none で、影も無い）は止める", () => {
+    expect(rules({ ...ok, rings: [{ ...ring, style: "none", width: 0 }] })).toContain("focus-ring");
+  });
+
+  it("枠の代わりに影で示す部品は、色の組で測れないので止めない", () => {
+    expect(rules({ ...ok, rings: [{ ...ring, style: "none", width: 0, shadow: true }] })).not.toContain("focus-ring");
+  });
+
+  it("ブラウザ既定の枠（`auto`・2 色で描く）は、どの地でも見えるので止めない", () => {
+    expect(rules({ ...ok, rings: [{ ...ring, style: "auto", color: [16, 16, 16, 1] }] })).not.toContain("focus-ring");
   });
 });
 
