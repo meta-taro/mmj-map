@@ -34,6 +34,8 @@ body.doc-page {
     align-self: start;
     max-height: calc(100dvh - 2rem);
     overflow-y: auto;
+    /* 目次のリンクの上下の余白が箱の外へ出て、要らない送り棒が出ないように */
+    padding-block: 0.4rem;
   }
 }
 
@@ -89,8 +91,13 @@ body.doc-page {
 }
 
 /* **inline のまま**にする。inline-block だと、2 行に折れた項目の番号が下の行に付く */
+/* **押す的は 24px 以上**（WCAG 2.5.8）。字の形に任せると、字の違う機械で 22px に縮んだ
+ * （CI の Linux・2026-12-22）。inline の上下の余白は行の高さを変えないので、上下は大きく取る。
+ * 横は右だけ広げ、同じだけ外へ引いて並びを動かさない（2 文字の項目が 16px だった。
+ * 左へ広げると、焦点の枠が番号に被った） */
 .doc-toc a {
-  padding: 0.2rem 0;
+  padding: 0.4rem 0.6rem 0.4rem 0;
+  margin-right: -0.6rem;
   color: var(--muted);
   text-decoration: none;
 }
