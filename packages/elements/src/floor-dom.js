@@ -29,10 +29,15 @@ const CSS = `
   display:block;color:var(--mmj-floor-text);background:var(--mmj-floor-bg);font:inherit;line-height:1.6}
 .mmj-floor[data-theme="dark"]{--mmj-floor-bg:#16191e;--mmj-floor-text:#f1f3f5;--mmj-floor-muted:#c3c8cf;--mmj-floor-edge:#8d949e}
 .mmj-floor-pick{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;margin:0 0 .5rem}
+.mmj-floor-field{display:inline-flex;flex-wrap:wrap;gap:.5rem;align-items:center;max-width:100%}
 .mmj-floor-pick label{display:inline-flex;align-items:center;gap:.4rem;min-height:36px}
 .mmj-floor-pick select{min-height:36px;padding:0 .4rem;font:inherit;color:var(--mmj-floor-text);
   background:var(--mmj-floor-bg);border:1px solid var(--mmj-floor-edge);border-radius:6px;max-width:100%}
-.mmj-floor-pick input{width:20px;height:20px;margin:0;accent-color:${ROUTE_DEFAULTS.color}}
+.mmj-floor-pick input[type="checkbox"]{width:20px;height:20px;margin:0;accent-color:${ROUTE_DEFAULTS.color}}
+.mmj-floor-pick input[type="search"]{min-height:36px;width:9em;max-width:100%;padding:0 .4rem;font:inherit;
+  color:var(--mmj-floor-text);background:var(--mmj-floor-bg);border:1px solid var(--mmj-floor-edge);border-radius:6px}
+.mmj-floor-pick input[type="search"]::placeholder{color:var(--mmj-floor-muted);opacity:1}
+.mmj-floor-pick [hidden]{display:none}
 .mmj-floor-frame{position:relative;overflow:hidden;border:1px solid var(--mmj-floor-edge);border-radius:8px;
   touch-action:pan-x pan-y;cursor:default;user-select:none;-webkit-user-select:none}
 .mmj-floor-frame[data-zoomed]{touch-action:none;cursor:grab}
@@ -96,6 +101,9 @@ export function buildFloor(host, viewBox) {
   const from = html("select", { name: "mmj-floor-from" });
   const to = html("select", { name: "mmj-floor-to" });
   const stepFree = html("input", { type: "checkbox", name: "mmj-floor-step-free" });
+  // 探す欄は、選択肢が多い施設でだけ出す（出すかどうかは部品が決める）
+  const fromSearch = html("input", { type: "search", "aria-label": "出発を名前で探す", placeholder: "名前で探す", hidden: "" });
+  const toSearch = html("input", { type: "search", "aria-label": "行き先を名前で探す", placeholder: "名前で探す", hidden: "" });
   const fromLabel = html("label", {}, "出発");
   fromLabel.append(from);
   const toLabel = html("label", {}, "行き先");
@@ -103,7 +111,11 @@ export function buildFloor(host, viewBox) {
   const stepLabel = html("label");
   stepLabel.append(stepFree, "段差なし（エレベーター）");
   const pick = html("div", { class: "mmj-floor-pick" });
-  pick.append(fromLabel, toLabel, stepLabel);
+  const fromField = html("div", { class: "mmj-floor-field" });
+  fromField.append(fromLabel, fromSearch);
+  const toField = html("div", { class: "mmj-floor-field" });
+  toField.append(toLabel, toSearch);
+  pick.append(fromField, toField, stepLabel);
 
   const image = html("img", { alt: "", draggable: "false" });
   const overlay = svg("svg", { viewBox: viewBox.join(" "), role: "img", preserveAspectRatio: "none" });
@@ -125,21 +137,28 @@ export function buildFloor(host, viewBox) {
   const title = html("p", { class: "mmj-floor-title", "aria-live": "polite" });
   const steps = html("ol", { class: "mmj-floor-steps" });
   host.replaceChildren(pick, frame, title, steps);
-  return { from, to, stepFree, frame, stage, image, overlay, zoomIn, zoomOut, reset, title, steps };
+  return { from, to, fromSearch, toSearch, stepFree, frame, stage, image, overlay, zoomIn, zoomOut, reset, title, steps };
 }
 
 /** @typedef {ReturnType<typeof buildFloor>} FloorParts */
 
 /**
- * 選択肢を入れ直す。
+ * 選択肢を入れ直す。件数の行（`heading`）は選べない行として先頭に置き、それを選んだ形で出す。
  *
  * @param {HTMLSelectElement} select
- * @param {readonly { id: string, name: string }[]} points
+ * @param {{ heading: string | null, options: { value: string, label: string }[] }} list
  * @param {string} chosen
  */
-export function fillChoices(select, points, chosen) {
-  select.replaceChildren(...points.map((point) => html("option", { value: point.id }, point.name || point.id)));
-  select.value = chosen;
+export function fillChoices(select, list, chosen) {
+  const options = list.options.map((option) => html("option", { value: option.value }, option.label));
+  if (list.heading === null) {
+    select.replaceChildren(...options);
+    select.value = chosen;
+    return;
+  }
+  const heading = html("option", { value: "", disabled: "" }, list.heading);
+  select.replaceChildren(heading, ...options);
+  heading.selected = true;
 }
 
 /**

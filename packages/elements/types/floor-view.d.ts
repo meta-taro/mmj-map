@@ -39,6 +39,29 @@ export declare function floorChoices(floor: Floor): {
     goals: FloorPoint[];
 };
 /**
+ * 探す欄を出す選択肢の数。**これより多いときだけ出す**（少なければ箱を開けば全部見える）。
+ * 大きな駅は出口・改札・店で数百になり、箱を開いて目で探すのは無理になる。
+ */
+export declare const SEARCH_FROM = 12;
+/**
+ * 箱に並べる選択肢。**名前の一部で絞る。**名前の無い点は id で見せ、id で探す。
+ *
+ * いま選んでいるものが絞った中に無ければ、先頭に件数の行（`heading`）を置く。
+ * そうしないと、絞って 1 件だけ残ったとき、箱がそれを選んだ形で出て、**選び直しても「変わった」にならない。**
+ *
+ * @param {readonly FloorPoint[]} points
+ * @param {string} query
+ * @param {string} chosen
+ * @returns {{ heading: string | null, options: { value: string, label: string }[] }}
+ */
+export declare function choiceList(points: readonly FloorPoint[], query: string, chosen: string): {
+    heading: string | null;
+    options: {
+        value: string;
+        label: string;
+    }[];
+};
+/**
  * 線の座標（SVG の `points`）。図の単位なので、小数は 1 桁で足りる。
  *
  * @param {readonly XY[]} path

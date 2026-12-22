@@ -10,6 +10,8 @@ export declare const ARROW_PX = 7;
 export declare function buildFloor(host: HTMLElement, viewBox: [number, number, number, number]): {
     from: HTMLSelectElement;
     to: HTMLSelectElement;
+    fromSearch: HTMLInputElement;
+    toSearch: HTMLInputElement;
     stepFree: HTMLInputElement;
     frame: HTMLDivElement;
     stage: HTMLDivElement;
@@ -24,16 +26,19 @@ export declare function buildFloor(host: HTMLElement, viewBox: [number, number, 
 export type FloorParts = ReturnType<typeof buildFloor>;
 /** @typedef {ReturnType<typeof buildFloor>} FloorParts */
 /**
- * 選択肢を入れ直す。
+ * 選択肢を入れ直す。件数の行（`heading`）は選べない行として先頭に置き、それを選んだ形で出す。
  *
  * @param {HTMLSelectElement} select
- * @param {readonly { id: string, name: string }[]} points
+ * @param {{ heading: string | null, options: { value: string, label: string }[] }} list
  * @param {string} chosen
  */
-export declare function fillChoices(select: HTMLSelectElement, points: readonly {
-    id: string;
-    name: string;
-}[], chosen: string): void;
+export declare function fillChoices(select: HTMLSelectElement, list: {
+    heading: string | null;
+    options: {
+        value: string;
+        label: string;
+    }[];
+}, chosen: string): void;
 /**
  * 線・矢印・番号を描き直す。`unit` は図の 1 単位が画面で何 px か（広げた倍率込み）。
  *

@@ -32,6 +32,46 @@ export function floorChoices(floor) {
   };
 }
 
+/**
+ * 探す欄を出す選択肢の数。**これより多いときだけ出す**（少なければ箱を開けば全部見える）。
+ * 大きな駅は出口・改札・店で数百になり、箱を開いて目で探すのは無理になる。
+ */
+export const SEARCH_FROM = 12;
+
+/**
+ * 探すための形にそろえる。全角と半角（NFKC）・大文字と小文字・カタカナとひらがなを区別せず、空白を捨てる。
+ *
+ * @param {string} text
+ */
+function searchable(text) {
+  return text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[ァ-ヶ]/gu, (letter) => String.fromCodePoint(/** @type {number} */ (letter.codePointAt(0)) - 0x60))
+    .replace(/\s/gu, "");
+}
+
+/**
+ * 箱に並べる選択肢。**名前の一部で絞る。**名前の無い点は id で見せ、id で探す。
+ *
+ * いま選んでいるものが絞った中に無ければ、先頭に件数の行（`heading`）を置く。
+ * そうしないと、絞って 1 件だけ残ったとき、箱がそれを選んだ形で出て、**選び直しても「変わった」にならない。**
+ *
+ * @param {readonly FloorPoint[]} points
+ * @param {string} query
+ * @param {string} chosen
+ * @returns {{ heading: string | null, options: { value: string, label: string }[] }}
+ */
+export function choiceList(points, query, chosen) {
+  const wanted = searchable(query);
+  const options = points
+    .map((point) => ({ value: point.id, label: point.name || point.id }))
+    .filter((option) => searchable(option.label).includes(wanted));
+  if (options.length === 0) return { heading: "見つかりません", options };
+  const heading = options.some((option) => option.value === chosen) ? null : `${options.length} 件`;
+  return { heading, options };
+}
+
 /** @param {number} value */
 const round = (value) => Math.round(value * 10) / 10;
 

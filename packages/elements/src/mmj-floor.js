@@ -22,7 +22,19 @@
  * 元の大きさのあいだは、指で引いても頁が流れる（図が頁の送りを奪わない）。
  */
 import { findFloorPath, floorSteps, readFloor } from "./floor-route.js";
-import { fitRoute, floorChoices, floorImageUrl, panBy, routeArrows, routeLine, routeTitle, zoomAt, MAX_SCALE } from "./floor-view.js";
+import {
+  choiceList,
+  fitRoute,
+  floorChoices,
+  floorImageUrl,
+  panBy,
+  routeArrows,
+  routeLine,
+  routeTitle,
+  zoomAt,
+  MAX_SCALE,
+  SEARCH_FROM,
+} from "./floor-view.js";
 import { ARROW_PX, buildFloor, drawRoute, fillChoices, renderSteps } from "./floor-dom.js";
 
 /** ＋－の釦とキーで、1 回に何倍にするか */
@@ -51,11 +63,19 @@ function resolveUrl(value) {
 }
 
 /**
- * 選択欄で選ばれている項目の名前
- * @param {HTMLSelectElement} select
+ * 点の見せる名前（名前が無ければ id）
+ * @param {import("./floor-route.js").FloorPoint | null} point
  */
-function chosenName(select) {
-  return select.selectedOptions[0]?.textContent ?? "";
+function nameOf(point) {
+  return point ? point.name || point.id : "";
+}
+
+/**
+ * 探す欄に打たれた文字。**欄を出していなければ空**（少ない施設で、前に打った文字が残って絞らないように）
+ * @param {HTMLInputElement} search
+ */
+function query(search) {
+  return search.hidden ? "" : search.value;
 }
 
 export class MmjFloor extends HTMLElement {
@@ -83,6 +103,14 @@ export class MmjFloor extends HTMLElement {
 
   /** 最後に引いた道（出発・行き先・段差なし）。変わったときだけ映し方を決め直す */
   drawn = "";
+
+  /**
+   * いま選ばれている出発と行き先と、その候補。**道はここから引く**（箱の値からは引かない）。
+   * 探す欄で絞っているあいだは、箱が件数の行を選んだ形になるが、引いた道はそのまま残す。
+   *
+   * @type {{ from: import("./floor-route.js").FloorPoint | null, to: import("./floor-route.js").FloorPoint | null, starts: import("./floor-route.js").FloorPoint[], goals: import("./floor-route.js").FloorPoint[] }}
+   */
+  choice = { from: null, to: null, starts: [], goals: [] };
 
   /**
    * 映し方を部品が決めたままか（人がまだ広げも動かしもしていないか）。
@@ -156,6 +184,8 @@ export class MmjFloor extends HTMLElement {
     const stops = [
       this.#listen(parts.from, "change", () => this.setAttribute("from", parts.from.value)),
       this.#listen(parts.to, "change", () => this.setAttribute("to", parts.to.value)),
+      this.#listen(parts.fromSearch, "input", () => this.#fillChoices()),
+      this.#listen(parts.toSearch, "input", () => this.#fillChoices()),
       this.#listen(parts.stepFree, "change", () => this.toggleAttribute("step-free", parts.stepFree.checked)),
       this.#listen(parts.zoomIn, "click", () => this.#zoomCenter(ZOOM_STEP)),
       this.#listen(parts.zoomOut, "click", () => this.#zoomCenter(1 / ZOOM_STEP)),
@@ -218,11 +248,13 @@ export class MmjFloor extends HTMLElement {
     if (!image) console.error("[mmj-floor] 図がありません。網の image か、image 属性で渡してください");
 
     const { starts, goals } = floorChoices(floor);
-    const from = starts.find((point) => point.id === this.getAttribute("from")) ?? starts[0];
-    const to = goals.find((point) => point.id === this.getAttribute("to")) ?? goals[0];
+    const from = starts.find((point) => point.id === this.getAttribute("from")) ?? starts[0] ?? null;
+    const to = goals.find((point) => point.id === this.getAttribute("to")) ?? goals[0] ?? null;
     const stepFree = this.hasAttribute("step-free");
-    fillChoices(parts.from, starts, from?.id ?? "");
-    fillChoices(parts.to, goals, to?.id ?? "");
+    this.choice = { from, to, starts, goals };
+    parts.fromSearch.hidden = starts.length <= SEARCH_FROM;
+    parts.toSearch.hidden = goals.length <= SEARCH_FROM;
+    this.#fillChoices();
     parts.stepFree.checked = stepFree;
     this.#frame();
     this.#draw();
@@ -234,6 +266,16 @@ export class MmjFloor extends HTMLElement {
     );
   }
 
+  /** 出発と行き先の箱を、探す欄の文字で絞って入れ直す（道は引き直さない） */
+  #fillChoices() {
+    const { parts, choice } = this;
+    if (!parts) return;
+    const fromId = choice.from?.id ?? "";
+    const toId = choice.to?.id ?? "";
+    fillChoices(parts.from, choiceList(choice.starts, query(parts.fromSearch), fromId), fromId);
+    fillChoices(parts.to, choiceList(choice.goals, query(parts.toSearch), toId), toId);
+  }
+
   /**
    * 道が変わったら映し方を決め直す。**狭い枠では道のまわりへ寄せ、広い枠では施設全体を見せる。**
    * 配色を変えただけ（道は同じ）なら、人が広げた映し方をそのまま残す。
@@ -241,7 +283,7 @@ export class MmjFloor extends HTMLElement {
   #frame() {
     const { floor, parts } = this;
     if (!floor || !parts) return;
-    const key = `${parts.from.value}|${parts.to.value}|${parts.stepFree.checked}`;
+    const key = `${this.choice.from?.id ?? ""}|${this.choice.to?.id ?? ""}|${parts.stepFree.checked}`;
     if (key === this.drawn) return;
     this.drawn = key;
     const path = this.#path();
@@ -254,8 +296,9 @@ export class MmjFloor extends HTMLElement {
   /** 今の選択で選んだ道。選べなければ null */
   #path() {
     const { floor, parts } = this;
-    if (!floor || !parts || !parts.from.value || !parts.to.value) return null;
-    return findFloorPath(floor, parts.from.value, parts.to.value, { stepFree: parts.stepFree.checked });
+    const { from, to } = this.choice;
+    if (!floor || !parts || !from || !to) return null;
+    return findFloorPath(floor, from.id, to.id, { stepFree: parts.stepFree.checked });
   }
 
   /** 線と手順を描く（広げたとき・枠の幅が変わったときも、番号の大きさを合わせて描き直す） */
@@ -264,7 +307,7 @@ export class MmjFloor extends HTMLElement {
     if (!floor || !parts) return;
     const path = this.#path();
     const stepFree = parts.stepFree.checked;
-    const label = routeTitle(chosenName(parts.from), chosenName(parts.to), stepFree);
+    const label = routeTitle(nameOf(this.choice.from), nameOf(this.choice.to), stepFree);
     // 図の 1 単位が、画面で何 px か。隠れていて幅が 0 のときは 1 とみなす（出たときに描き直す）
     const unit = ((parts.frame.clientWidth || floor.viewBox[2]) * this.view.scale) / floor.viewBox[2];
     const steps = path ? floorSteps(floor, path, { stepFree }) : [];

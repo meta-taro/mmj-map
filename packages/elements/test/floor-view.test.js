@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import { readFloor } from "../src/floor-route.js";
-import { FIT_SCALE, MAX_SCALE, fitRoute, floorChoices, floorImageUrl, panBy, routeArrows, routeLine, routeTitle, zoomAt } from "../src/floor-view.js";
+import {
+  FIT_SCALE,
+  MAX_SCALE,
+  SEARCH_FROM,
+  choiceList,
+  fitRoute,
+  floorChoices,
+  floorImageUrl,
+  panBy,
+  routeArrows,
+  routeLine,
+  routeTitle,
+  zoomAt,
+} from "../src/floor-view.js";
 
 const floor = /** @type {NonNullable<ReturnType<typeof readFloor>>} */ (
   readFloor({
@@ -25,6 +38,51 @@ describe("floorChoices（出発と行き先の選択肢）", () => {
     const { starts, goals } = floorChoices(floor);
     expect(starts.map((point) => point.id)).toEqual(["station", "parking"]);
     expect(goals.map((point) => point.id)).toEqual(["cafe", "toilet"]);
+  });
+});
+
+/**
+ * @param {string} id
+ * @param {string} name
+ */
+const spot = (id, name) => ({ id, name, kind: "shop", facility: "", x: 0, y: 0, lng: null, lat: null });
+
+describe("choiceList（行き先が多い施設で、探して選ぶ）", () => {
+  const shops = [spot("a", "カフェ ミモザ"), spot("b", "ＡＢＣ書店"), spot("c", "くすりの店"), spot("d", "")];
+
+  it("探す欄を出すのは、選択肢が多いときだけ（少なければ箱を開けば全部見える）", () => {
+    expect(SEARCH_FROM).toBe(12);
+  });
+
+  it("何も打っていなければ、全部を網の順に並べる", () => {
+    const list = choiceList(shops, "", "a");
+    expect(list.options.map((option) => option.value)).toEqual(["a", "b", "c", "d"]);
+    expect(list.heading).toBeNull();
+  });
+
+  it("名前の一部で絞る。**全角と半角・大文字と小文字・カタカナとひらがなを区別しない**", () => {
+    expect(choiceList(shops, "abc", "b").options.map((option) => option.value)).toEqual(["b"]);
+    expect(choiceList(shops, "かふぇ", "a").options.map((option) => option.value)).toEqual(["a"]);
+    expect(choiceList(shops, "クスリ", "c").options.map((option) => option.value)).toEqual(["c"]);
+  });
+
+  it("名前の無い点は、id で見せて id で探せる", () => {
+    const list = choiceList(shops, "d", "d");
+    expect(list.options).toEqual([{ value: "d", label: "d" }]);
+  });
+
+  it("**いま選んでいるものが絞った中に無ければ、先頭に件数の行を置く**（1 件だけでも、選び直せば選んだことになる）", () => {
+    const list = choiceList(shops, "abc", "a");
+    expect(list.heading).toBe("1 件");
+    expect(list.options.map((option) => option.value)).toEqual(["b"]);
+  });
+
+  it("1 件も無ければ、そう出す", () => {
+    expect(choiceList(shops, "ラーメン", "a")).toEqual({ heading: "見つかりません", options: [] });
+  });
+
+  it("前後と間の空白は無視する", () => {
+    expect(choiceList(shops, "  カフェ　ミモザ ", "b").options.map((option) => option.value)).toEqual(["a"]);
   });
 });
 
