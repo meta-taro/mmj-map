@@ -1,6 +1,6 @@
 {
   "$comment": "最後に npm へ出した版の口。pnpm agent-doc:build が、packages/elements/package.json の版を上げたときだけ書き換える。手で書き換えるのは口をわざと壊すときだけで、そのときは 1.0 の条件の 3（docs/roadmap.md）が数え直しになる。",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "attributes": [
     "3d",
     "accent",
