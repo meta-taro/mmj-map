@@ -60,6 +60,40 @@ describe("readFloor（zumen の道の網を読む）", () => {
     expect(floor?.ways).toHaveLength(7);
   });
 
+  it("土台の図のファイル名（明るい版・暗い版）を読む。無ければ null（置く側が属性で渡す）", () => {
+    const floor = readFloor({ ...facility, image: { light: "plan.svg", dark: "plan-dark.svg" } });
+    expect(floor?.image).toEqual({ light: "plan.svg", dark: "plan-dark.svg" });
+    expect(readFloor(facility)?.image).toBeNull();
+    // 片方だけなら、もう片方にも同じ図を使う（暗い版が無い施設でも、図は出す）
+    expect(readFloor({ ...facility, image: { light: "plan.svg" } })?.image).toEqual({ light: "plan.svg", dark: "plan.svg" });
+  });
+
+  it("お手洗などの印（facility）を点に残す", () => {
+    const floor = readFloor({
+      ...facility,
+      points: [...facility.points, { id: "toilet", name: "お手洗", kind: "shop", facility: "toilet", x: 1, y: 1 }],
+    });
+    expect(floor?.points.find((point) => point.id === "toilet")?.facility).toBe("toilet");
+    expect(floor?.points.find((point) => point.id === "cafe")?.facility).toBe("");
+  });
+
+  it("**道の長さの測り方（weight）が直線距離でなければ読まない**（違う物差しで最短を選ぶと、別の道になる）", () => {
+    expect(readFloor({ ...facility, weight: "euclidean" })).not.toBeNull();
+    expect(readFloor({ ...facility, weight: "time" })).toBeNull();
+  });
+
+  it("道に番号の置き場所（badge）があれば読む。壊れていれば無いものとして扱う", () => {
+    const floor = readFloor({
+      ...facility,
+      ways: [
+        { from: "station", to: "turn-1", kind: "walk", say: "入る", badge: { x: 90, y: 680 } },
+        { from: "turn-1", to: "stairs-1", kind: "walk", badge: { x: "1" } },
+      ],
+    });
+    expect(floor?.ways[0]?.badge).toEqual({ x: 90, y: 680 });
+    expect(floor?.ways[1]?.badge).toBeNull();
+  });
+
   it("JSON でないものは読まない", () => {
     expect(readFloor(null)).toBeNull();
     expect(readFloor("{}")).toBeNull();
@@ -98,6 +132,40 @@ describe("floorSteps（番号の札と手順の文）", () => {
       { number: 2, text: "階段を上る", x: 400, y: 700 },
       { number: 3, text: "右へ進むとカフェ", x: 400, y: 400 },
     ]);
+  });
+
+  it("**道に番号の置き場所があれば、そこへ置く**（入口とすぐ先の点が近いと、番号が重なって読めない）", () => {
+    const placed = /** @type {NonNullable<ReturnType<typeof readFloor>>} */ (
+      readFloor({
+        ...facility,
+        ways: [{ ...facility.ways[0], badge: { x: 80, y: 660 } }, ...facility.ways.slice(1)],
+      })
+    );
+    const path = /** @type {NonNullable<ReturnType<typeof findFloorPath>>} */ (findFloorPath(placed, "station", "cafe"));
+    const [first, second] = floorSteps(placed, path);
+    expect(first).toMatchObject({ number: 1, x: 80, y: 660 });
+    // 置き場所の無い道は、これまでどおり始まりの点
+    expect(second).toMatchObject({ number: 2, x: 400, y: 700 });
+  });
+
+  it("**同じ 2 点を階段とエレベーターの両方が結ぶとき、段差なしではエレベーターの文を出す**", () => {
+    const both = /** @type {NonNullable<ReturnType<typeof readFloor>>} */ (
+      readFloor({
+        version: 1,
+        viewBox: [0, 0, 100, 100],
+        points: [
+          { id: "a", kind: "entrance", x: 0, y: 0 },
+          { id: "b", kind: "shop", x: 0, y: 50 },
+        ],
+        ways: [
+          { from: "a", to: "b", kind: "stairs", say: "階段で 2 階へ" },
+          { from: "a", to: "b", kind: "elevator", say: "エレベーターで 2 階へ" },
+        ],
+      })
+    );
+    const path = /** @type {NonNullable<ReturnType<typeof findFloorPath>>} */ (findFloorPath(both, "a", "b", { stepFree: true }));
+    expect(floorSteps(both, path, { stepFree: true }).map((step) => step.text)).toEqual(["エレベーターで 2 階へ"]);
+    expect(floorSteps(both, path).map((step) => step.text)).toEqual(["階段で 2 階へ"]);
   });
 
   it("`say` の無い道（ただ曲がるだけ）には番号を振らない", () => {

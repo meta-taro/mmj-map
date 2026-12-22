@@ -10,9 +10,10 @@
  *
  * ## 網の形（version 1）
  *
- *     { "version": 1, "viewBox": [0, 0, 1200, 800],
- *       "points": [{ "id", "name", "kind", "x", "y", "lng"?, "lat"? }],
- *       "ways":   [{ "from", "to", "kind", "say"? }],
+ *     { "version": 1, "weight": "euclidean", "viewBox": [0, 0, 1200, 800],
+ *       "image":  { "light": "plan.svg", "dark": "plan-dark.svg" },   ← 土台の図（網の置き場所から見た場所）
+ *       "points": [{ "id", "name", "kind", "facility"?, "x", "y", "lng"?, "lat"? }],
+ *       "ways":   [{ "from", "to", "kind", "say"?, "badge"?: { "x", "y" } }],   ← badge は番号の置き場所
  *       "routes": [...] }   ← zumen が先に選んだ答え。ここでは読まない（試験の答え合わせ用）
  *
  * `kind` は点が entrance / shop / elevator / stairs / escalator / turn、
@@ -25,10 +26,14 @@ const VERSION = 1;
 /** 段差なしを選んだときに通らない道 */
 const STEPS = new Set(["stairs", "escalator"]);
 
+/** 道の長さの物差し。両端の点の、図の上の直線距離 */
+const WEIGHT = "euclidean";
+
 /**
- * @typedef {{ id: string, name: string, kind: string, x: number, y: number, lng: number | null, lat: number | null }} FloorPoint
- * @typedef {{ from: string, to: string, kind: string, say: string }} FloorWay
- * @typedef {{ viewBox: [number, number, number, number], points: FloorPoint[], ways: FloorWay[] }} Floor
+ * @typedef {{ id: string, name: string, kind: string, facility: string, x: number, y: number, lng: number | null, lat: number | null }} FloorPoint
+ * @typedef {{ from: string, to: string, kind: string, say: string, badge: { x: number, y: number } | null }} FloorWay
+ * @typedef {{ light: string, dark: string }} FloorImage
+ * @typedef {{ viewBox: [number, number, number, number], image: FloorImage | null, points: FloorPoint[], ways: FloorWay[] }} Floor
  * @typedef {{ number: number, text: string, x: number, y: number }} FloorStep
  */
 
@@ -53,10 +58,27 @@ export function readFloor(json) {
   const box = source["viewBox"];
   if (!Array.isArray(box) || box.length !== 4 || !box.every(isNumber) || box[2] <= 0 || box[3] <= 0) return null;
 
+  // 長さの物差しは直線距離だけ。**違う物差し（所要時間など）で書かれた網を直線で測ると、別の道を選ぶ**
+  if (source["weight"] !== undefined && source["weight"] !== WEIGHT) return null;
+
   const points = readPoints(source["points"]);
   const known = new Set(points.map((point) => point.id));
   const ways = readWays(source["ways"]).filter((way) => known.has(way.from) && known.has(way.to));
-  return { viewBox: /** @type {[number, number, number, number]} */ ([...box]), points, ways };
+  return { viewBox: /** @type {[number, number, number, number]} */ ([...box]), image: readImage(source["image"]), points, ways };
+}
+
+/**
+ * 土台の図のファイル名。**片方しか無ければ、両方に同じ図を使う**（暗い版が無くても図は出す）。
+ *
+ * @param {unknown} value
+ * @returns {FloorImage | null}
+ */
+function readImage(value) {
+  if (typeof value !== "object" || value === null) return null;
+  const light = textOf(/** @type {Record<string, unknown>} */ (value)["light"]);
+  const dark = textOf(/** @type {Record<string, unknown>} */ (value)["dark"]);
+  if (light === "" && dark === "") return null;
+  return { light: light || dark, dark: dark || light };
 }
 
 /**
@@ -70,13 +92,14 @@ function readPoints(value) {
   const seen = new Set();
   for (const item of value) {
     if (typeof item !== "object" || item === null) continue;
-    const { id, name, kind, x, y, lng, lat } = /** @type {Record<string, unknown>} */ (item);
+    const { id, name, kind, facility, x, y, lng, lat } = /** @type {Record<string, unknown>} */ (item);
     if (typeof id !== "string" || id === "" || seen.has(id) || !isNumber(x) || !isNumber(y)) continue;
     seen.add(id);
     points.push({
       id,
       name: textOf(name),
       kind: textOf(kind),
+      facility: textOf(facility),
       x: /** @type {number} */ (x),
       y: /** @type {number} */ (y),
       lng: isNumber(lng) ? /** @type {number} */ (lng) : null,
@@ -94,10 +117,22 @@ function readWays(value) {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
     if (typeof item !== "object" || item === null) return [];
-    const { from, to, kind, say } = /** @type {Record<string, unknown>} */ (item);
+    const { from, to, kind, say, badge } = /** @type {Record<string, unknown>} */ (item);
     if (typeof from !== "string" || typeof to !== "string") return [];
-    return [{ from, to, kind: textOf(kind) || "walk", say: textOf(say) }];
+    return [{ from, to, kind: textOf(kind) || "walk", say: textOf(say), badge: readSpot(badge) }];
   });
+}
+
+/**
+ * 番号の置き場所（図の単位）。壊れていれば null（道の始まりの点に置く）。
+ *
+ * @param {unknown} value
+ * @returns {{ x: number, y: number } | null}
+ */
+function readSpot(value) {
+  if (typeof value !== "object" || value === null) return null;
+  const { x, y } = /** @type {Record<string, unknown>} */ (value);
+  return isNumber(x) && isNumber(y) ? { x: /** @type {number} */ (x), y: /** @type {number} */ (y) } : null;
 }
 
 /**
@@ -114,7 +149,7 @@ export function findFloorPath(floor, from, to, options = {}) {
   const byId = new Map(floor.points.map((point) => [point.id, point]));
   if (!byId.has(from) || !byId.has(to)) return null;
 
-  const usable = floor.ways.filter((way) => !(options.stepFree && STEPS.has(way.kind)));
+  const usable = usableWays(floor, options);
   /** @type {Map<string, number>} */
   const distance = new Map([[from, 0]]);
   /** @type {Map<string, string>} */
@@ -150,6 +185,16 @@ export function findFloorPath(floor, from, to, options = {}) {
 }
 
 /**
+ * 通ってよい道。**段差なしなら、階段とエスカレーターを除く**（道を選ぶときと、手順の文を拾うときで同じものを使う）。
+ *
+ * @param {Floor} floor
+ * @param {{ stepFree?: boolean }} options
+ */
+function usableWays(floor, options) {
+  return floor.ways.filter((way) => !(options.stepFree && STEPS.has(way.kind)));
+}
+
+/**
  * @param {FloorPoint | undefined} a
  * @param {FloorPoint | undefined} b
  */
@@ -161,19 +206,25 @@ function lengthOf(a, b) {
  * 道順の手順。**`say` の付いた道の始まりの点に、1 から順に番号を振る。**
  * 番号の札を置く場所と、並べる文が同じ順になる（図の ①② と文の 1. 2. が食い違わない）。
  *
+ * 同じ 2 点を階段とエレベーターの両方が結ぶ施設もあるので、**道を選んだときと同じ `stepFree` を渡す。**
+ *
  * @param {Floor} floor
  * @param {FloorPoint[]} path
+ * @param {{ stepFree?: boolean }} [options]
  * @returns {FloorStep[]}
  */
-export function floorSteps(floor, path) {
+export function floorSteps(floor, path, options = {}) {
+  const usable = usableWays(floor, options);
   /** @type {FloorStep[]} */
   const steps = [];
   for (const [at, start] of path.entries()) {
     const end = path[at + 1];
     if (end === undefined) break;
-    const way = floor.ways.find((candidate) => candidate.from === start.id && candidate.to === end.id);
+    const way = usable.find((candidate) => candidate.from === start.id && candidate.to === end.id);
     if (!way || way.say === "") continue;
-    steps.push({ number: steps.length + 1, text: way.say, x: start.x, y: start.y });
+    // 番号の置き場所は、施設の側（図を描いた側）が決めたものを優先する。図の込み具合は描いた側にしか分からない
+    const spot = way.badge ?? start;
+    steps.push({ number: steps.length + 1, text: way.say, x: spot.x, y: spot.y });
   }
   return steps;
 }

@@ -974,6 +974,62 @@ const { places, missing } = await findNearby({
 
 `missing` は、書庫に無かったタイルの数です。地図の外を聞いたときに、「0 軒」と区別できるようにしています。
 
+### `<mmj-floor>` — 施設の中の道順（未公開）
+
+```html
+<mmj-floor src="./floor/routes.json" from="station" to="cafe"></mmj-floor>
+```
+
+駅ビルや商業施設の**立体の案内図**の上に、入口からお店までの道を引きます。地図の外に置く部品で、`<mmj-map>` は要りません。
+施設の側が**土台の図**（SVG などの画像。明るい版と暗い版）と、**図の上の道の網**（JSON）を渡すと、
+MMJ が**いちばん短い道を選んで**、線・進む向きの矢印・番号・手順の文を出します。
+お店がいくつあっても、図と網は施設に 1 つで足ります。
+
+| 属性 | 既定 | 意味 |
+|---|---|---|
+| `src` | （必須） | 道の網（JSON）。図の名前が網に書いてあれば、網の置き場所から読みます |
+| `from` | 網の最初の入口 | 出発の点の `id`（入口） |
+| `to` | 網の最初のお店 | 行き先の点の `id`（お店・お手洗） |
+| `step-free` | 無し | 段差なし。**階段とエスカレーターを通らない道**（エレベーター）を選びます |
+| `theme` | 端末の設定 | `light` か `dark`。図も明るい版と暗い版を切り替えます |
+| `image` / `image-dark` | 網の `image` | 図を網とは別に渡すとき |
+
+- 出発・行き先・段差なしは、**画面の選択欄でも切り替えられます**。選ぶと属性も書き換わります
+- 道を引き直すたびに `mmj-floor-route` イベントを出します（`detail.from`・`detail.to`・`detail.stepFree`・`detail.found`）。
+  `found` が `false` なら、その組み合わせでは道がありません（段差なしでは行けないなど）。画面にもそう出します
+- **手順の文は、図の番号と同じ順・同じ数**です（図の ① と文の 1. が食い違いません）。図は読み上げ用に「〇〇から〇〇までの道順」と名乗ります
+- 図は 2 本指・<kbd>Ctrl</kbd>＋ホイール・＋－の釦・キーボード（矢印で動かし、＋－で広げ、0 で戻す）で広げられます。
+  **元の大きさのあいだは、指で引くと頁が流れます**（図が頁の送りを奪いません）
+- **枠の幅が 600px より狭いと、はじめから道のまわりへ寄せて見せます**（最大 2.5 倍）。携帯では施設全体が小さく、道が点のように見えるためです。
+  判断は窓ではなく枠の幅でします
+- 線・番号・矢印は、図を広げても**画面の上で同じ太さ・大きさ**のままです
+
+網の形（`version: 1`）:
+
+```json
+{
+  "version": 1,
+  "weight": "euclidean",
+  "viewBox": [0, 0, 1581, 1047],
+  "image": { "light": "plan.svg", "dark": "plan-dark.svg" },
+  "points": [
+    { "id": "station", "name": "駅前デッキ口", "kind": "entrance", "x": 390.5, "y": 652 },
+    { "id": "cafe", "name": "カフェ", "kind": "shop", "x": 496.1, "y": 409 }
+  ],
+  "ways": [
+    { "from": "station", "to": "es1-bot", "kind": "walk", "say": "目の前の上りエスカレーター ES1 へ", "badge": { "x": 398.1, "y": 629.5 } }
+  ]
+}
+```
+
+- 座標は**図の `viewBox` の単位そのもの**です。立体の投影は図を描く側で済ませておきます
+- 点の `kind` は `entrance`（出発に並ぶ）・`shop`（行き先に並ぶ。お手洗は `"facility": "toilet"` を添える）・`elevator`・`stairs`・`escalator`・`turn`
+- 道は**向きのある 1 本ずつ**です（上りのエスカレーターを下りません）。`kind` は `walk`・`stairs`・`escalator`・`elevator`
+- `say` の付いた道の始まりに番号を振ります。`badge` があれば番号をそこへ置きます（点が込み合う所で番号が重ならないように）
+- 長さの物差しは直線距離（`weight: "euclidean"`）だけです。**知らない版・知らない物差しの網は読みません**（違う道を黙って引くより止まります）
+
+**図と網は MMJ が持ちません**。[zumen](https://github.com/meta-taro/zumen) で描くと、この形で書き出せます（デモの図は zumen の見本で、架空の施設です）。
+
 ### 地図の上の点や線を、キーボードで開く（0.20.0）
 
 `<mmj-poi>`・`<mmj-nearby>`・`<mmj-lines>` の点や線は canvas の上の絵なので、そのままでは Tab で届きません。
@@ -2345,6 +2401,7 @@ slides?.go(2);
 | `mmj-track-time` | `mmj-track` | 再生の時刻が進んだ・飛んだ | `time: number`<br>`elapsed: number`<br>`lngLat: [number, number]`<br>`kmh: number`<br>`playing: boolean` |
 | `mmj-time` | `mmj-timeline` | 時点が変わった | `time: string`<br>`playing: boolean` |
 | `mmj-slide` | `mmj-slides` | スライドを送った | `index: number`<br>`heading: string` |
+| `mmj-floor-route` | `mmj-floor` | 館内の道を引き直した。found が false なら、その組み合わせでは道が無い（段差なしでは行けないなど） | `from: string \| null`<br>`to: string \| null`<br>`stepFree: boolean`<br>`found: boolean` |
 
 ### 部品の取り出し口と関数
 
@@ -2365,7 +2422,7 @@ slides?.go(2);
 
 | 入口 | 名前 |
 |---|---|
-| `@mmj-map/elements` | `MmjChart` `MmjCircle` `MmjCluster` `MmjFill` `MmjJourney` `MmjLines` `MmjMap` `MmjMarker` `MmjNearby` `MmjPoi` `MmjRaster` `MmjRoute` `MmjRouteEditor` `MmjSlides` `MmjTimeline` `MmjTrack` `MmjTyphoon` |
+| `@mmj-map/elements` | `MmjChart` `MmjCircle` `MmjCluster` `MmjFill` `MmjFloor` `MmjJourney` `MmjLines` `MmjMap` `MmjMarker` `MmjNearby` `MmjPoi` `MmjRaster` `MmjRoute` `MmjRouteEditor` `MmjSlides` `MmjTimeline` `MmjTrack` `MmjTyphoon` |
 | `@mmj-map/elements/area` | `distanceToArea` |
 | `@mmj-map/elements/attrs` | `POPUP_COLORS` `applyTilesUrl` `buildControlStyle` `buildLocateOptions` `buildMapOptions` `buildMarkerPopupOptions` `buildPopupOptions` `buildPopupStyle` `hashOverridesPitch` `parseLngLat` `parsePitch` `parseZoom` `resolveStyleUrls` `wantsFullscreen` |
 | `@mmj-map/elements/journey` | `JOURNEY_MODES` `describeLeg` `describeTotals` `journeyBounds` `journeyRows` `journeyStops` `journeyTotals` `legMinutes` `legPath` `parseJourney` |

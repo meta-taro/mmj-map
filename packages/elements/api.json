@@ -178,6 +178,14 @@
       "events": [
         "mmj-slide"
       ]
+    },
+    "mmj-floor": {
+      "class": "MmjFloor",
+      "properties": [],
+      "methods": [],
+      "events": [
+        "mmj-floor-route"
+      ]
     }
   },
   "events": {
@@ -372,6 +380,15 @@
         "index": "number",
         "heading": "string"
       }
+    },
+    "mmj-floor-route": {
+      "description": "館内の道を引き直した。found が false なら、その組み合わせでは道が無い（段差なしでは行けないなど）",
+      "detail": {
+        "from": "string | null",
+        "to": "string | null",
+        "stepFree": "boolean",
+        "found": "boolean"
+      }
     }
   },
   "modules": {
@@ -380,6 +397,7 @@
       "MmjCircle",
       "MmjCluster",
       "MmjFill",
+      "MmjFloor",
       "MmjJourney",
       "MmjLines",
       "MmjMap",

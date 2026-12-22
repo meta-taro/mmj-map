@@ -34,5 +34,7 @@ export const MmjSlides = createComponent("mmj-slides");
 /** 1 枚のスライド（`<mmj-slides>` の中に置く書き方の入れ物） */
 export const MmjSlide = createComponent("mmj-slide");
 export const MmjRouteEditor = createComponent("mmj-route-editor", ["value"]);
+/** 施設の中の道順（地図の外に置く。`<MmjMap>` の中には入れない） */
+export const MmjFloor = createComponent("mmj-floor");
 
 export { createComponent };

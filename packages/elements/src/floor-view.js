@@ -1,0 +1,173 @@
+/**
+ * `<mmj-floor>` の見せ方の決めごと。**DOM に触らない純粋関数だけ。**
+ *
+ * 道を選ぶのは `floor-route.js`、ここは選んだ道をどう見せるか（線・矢印・選択肢・広げ方）。
+ */
+
+/** 広げられる上限（元の大きさの何倍まで）。施設の図は、6 倍で売り場の字まで読める */
+export const MAX_SCALE = 6;
+
+/** 矢印を置く区間の長さの下限（矢印の大きさの何倍か）。曲がり角の細かい点ごとに矢印を詰めない */
+const ARROW_GAP = 3;
+
+/**
+ * @typedef {import("./floor-route.js").Floor} Floor
+ * @typedef {import("./floor-route.js").FloorPoint} FloorPoint
+ * @typedef {{ x: number, y: number }} XY
+ * @typedef {{ scale: number, x: number, y: number }} View 図の映し方（左上をどれだけずらし、何倍にするか）
+ * @typedef {{ width: number, height: number }} Box
+ */
+
+/**
+ * 出発と行き先の選択肢。**出発は入口、行き先はお店（お手洗を含む）。**
+ * 曲がり角・エレベーター・階段は通り道で、選ぶ先ではない。並びは網に書かれた順（施設が決めた順）。
+ *
+ * @param {Floor} floor
+ * @returns {{ starts: FloorPoint[], goals: FloorPoint[] }}
+ */
+export function floorChoices(floor) {
+  return {
+    starts: floor.points.filter((point) => point.kind === "entrance"),
+    goals: floor.points.filter((point) => point.kind === "shop"),
+  };
+}
+
+/** @param {number} value */
+const round = (value) => Math.round(value * 10) / 10;
+
+/**
+ * 線の座標（SVG の `points`）。図の単位なので、小数は 1 桁で足りる。
+ *
+ * @param {readonly XY[]} path
+ */
+export function routeLine(path) {
+  return path.map((point) => `${round(point.x)},${round(point.y)}`).join(" ");
+}
+
+/**
+ * 進む向きの矢印。**区間の真ん中に、進む向きの角度（度・右が 0・下向きが 90）で置く。**
+ * 矢印の大きさの {@link ARROW_GAP} 倍より短い区間には置かない。
+ *
+ * @param {readonly XY[]} path
+ * @param {number} size 矢印の大きさ（図の単位）
+ * @returns {{ x: number, y: number, angle: number }[]}
+ */
+export function routeArrows(path, size) {
+  return path.flatMap((start, at) => {
+    const end = path[at + 1];
+    if (end === undefined || Math.hypot(end.x - start.x, end.y - start.y) < size * ARROW_GAP) return [];
+    const angle = (Math.atan2(end.y - start.y, end.x - start.x) * 180) / Math.PI;
+    return [{ x: round((start.x + end.x) / 2), y: round((start.y + end.y) / 2), angle: round(angle) }];
+  });
+}
+
+/**
+ * 土台の図の URL。**網に書かれた名前は、網の置き場所から見た相対**として解く。
+ * 網に名前が無ければ null（置く側が `image` 属性で渡す）。
+ *
+ * @param {Floor} floor
+ * @param {string} source 網の URL（解いたもの）
+ * @param {boolean} dark 暗い版を使うか
+ * @returns {string | null}
+ */
+export function floorImageUrl(floor, source, dark) {
+  if (!floor.image) return null;
+  try {
+    return new URL(dark ? floor.image.dark : floor.image.light, source).href;
+  } catch {
+    // 網の URL が解けない（about:blank など）ときは、図を出せない。置く側が属性で渡せばよい
+    return null;
+  }
+}
+
+/**
+ * どこからどこまでの道順か。図の読み上げ（`aria-label`）と見出しに同じ文を使う。
+ *
+ * @param {string} from
+ * @param {string} to
+ * @param {boolean} stepFree
+ */
+export function routeTitle(from, to, stepFree) {
+  return `${from}から${to}までの道順${stepFree ? "（段差なし）" : ""}`;
+}
+
+/**
+ * @param {number} value
+ * @param {number} low
+ * @param {number} high
+ */
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+
+/**
+ * **図の端より外へ出さない。**広げた図が枠を覆っているあいだだけ動ける。
+ *
+ * @param {View} view
+ * @param {Box} box
+ * @returns {View}
+ */
+function keepInside(view, box) {
+  return {
+    scale: view.scale,
+    // `-0` を残さない（比べたときに 0 と食い違って見える）
+    x: clamp(view.x, box.width * (1 - view.scale), 0) || 0,
+    y: clamp(view.y, box.height * (1 - view.scale), 0) || 0,
+  };
+}
+
+/**
+ * 図を広げる・縮める。**押した点（枠の中の座標）を動かさない。**
+ * 元の大きさより小さくはせず、{@link MAX_SCALE} 倍で止める。
+ *
+ * @param {View} view
+ * @param {number} factor 今の何倍にするか
+ * @param {XY} at 枠の左上からの位置（px）
+ * @param {Box} box 枠の大きさ（px）
+ * @returns {View}
+ */
+export function zoomAt(view, factor, at, box) {
+  const scale = clamp(view.scale * factor, 1, MAX_SCALE);
+  const ratio = scale / view.scale;
+  return keepInside({ scale, x: at.x - (at.x - view.x) * ratio, y: at.y - (at.y - view.y) * ratio }, box);
+}
+
+/**
+ * 図を動かす（指・マウスで引いた分）。
+ *
+ * @param {View} view
+ * @param {number} dx
+ * @param {number} dy
+ * @param {Box} box
+ * @returns {View}
+ */
+export function panBy(view, dx, dy, box) {
+  return keepInside({ scale: view.scale, x: view.x + dx, y: view.y + dy }, box);
+}
+
+/** 狭い枠で、はじめに道へ寄せるときの倍率の上限。**これ以上は、どの階のどこかが分からなくなる** */
+export const FIT_SCALE = 2.5;
+
+/** 道のまわりに残す余白（枠の何割を道に使うか） */
+const FIT_FILL = 0.7;
+
+/**
+ * 道が枠に収まるように寄せた映し方。**道の真ん中を枠の真ん中へ置き、{@link FIT_SCALE} 倍までで止める。**
+ * 狭い枠（携帯）では、元の大きさだと施設全体が小さく、道が点のように見えるため。
+ *
+ * @param {readonly XY[]} path
+ * @param {Box} box 枠の大きさ（px）
+ * @param {[number, number, number, number]} viewBox
+ * @returns {View}
+ */
+export function fitRoute(path, box, viewBox) {
+  if (path.length === 0) return { scale: 1, x: 0, y: 0 };
+  const [left, top, width] = viewBox;
+  const unit = box.width / width;
+  const xs = path.map((point) => (point.x - left) * unit);
+  const ys = path.map((point) => (point.y - top) * unit);
+  const spanX = Math.max(...xs) - Math.min(...xs);
+  const spanY = Math.max(...ys) - Math.min(...ys);
+  const scale = clamp(Math.min(FIT_SCALE, (box.width * FIT_FILL) / spanX, (box.height * FIT_FILL) / spanY), 1, FIT_SCALE);
+  const middleX = (Math.max(...xs) + Math.min(...xs)) / 2;
+  const middleY = (Math.max(...ys) + Math.min(...ys)) / 2;
+  return keepInside({ scale, x: box.width / 2 - middleX * scale, y: box.height / 2 - middleY * scale }, box);
+}

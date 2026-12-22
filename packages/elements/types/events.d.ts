@@ -19,6 +19,7 @@ import type { MmjTrack } from "./mmj-track.js";
 import type { MmjChart } from "./mmj-chart.js";
 import type { MmjTimeline } from "./mmj-timeline.js";
 import type { MmjSlides } from "./mmj-slides.js";
+import type { MmjFloor } from "./mmj-floor.js";
 
 /** 出来事の名前と、その `detail` の形 */
 export interface MmjEventDetail {
@@ -168,6 +169,13 @@ export interface MmjEventDetail {
     index: number;
     heading: string;
   };
+  /** 館内の道を引き直した。found が false なら、その組み合わせでは道が無い（段差なしでは行けないなど） */
+  "mmj-floor-route": {
+    from: string | null;
+    to: string | null;
+    stepFree: boolean;
+    found: boolean;
+  };
 }
 
 /** 出来事そのもの。`(event: MmjEvent<"mmj-time">) => …` のように使う */
@@ -199,6 +207,7 @@ declare global {
     "mmj-track-time": CustomEvent<MmjEventDetail["mmj-track-time"]>;
     "mmj-time": CustomEvent<MmjEventDetail["mmj-time"]>;
     "mmj-slide": CustomEvent<MmjEventDetail["mmj-slide"]>;
+    "mmj-floor-route": CustomEvent<MmjEventDetail["mmj-floor-route"]>;
   }
   interface HTMLElementEventMap extends MmjEvents {}
   interface DocumentEventMap extends MmjEvents {}
@@ -220,5 +229,6 @@ declare global {
     "mmj-chart": MmjChart;
     "mmj-timeline": MmjTimeline;
     "mmj-slides": MmjSlides;
+    "mmj-floor": MmjFloor;
   }
 }

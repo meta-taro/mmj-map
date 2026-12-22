@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+
+import { readFloor } from "../src/floor-route.js";
+import { FIT_SCALE, MAX_SCALE, fitRoute, floorChoices, floorImageUrl, panBy, routeArrows, routeLine, routeTitle, zoomAt } from "../src/floor-view.js";
+
+const floor = /** @type {NonNullable<ReturnType<typeof readFloor>>} */ (
+  readFloor({
+    version: 1,
+    viewBox: [0, 0, 1200, 800],
+    image: { light: "plan.svg", dark: "plan-dark.svg" },
+    points: [
+      { id: "station", name: "駅口", kind: "entrance", x: 100, y: 700 },
+      { id: "parking", name: "駐車場口", kind: "entrance", x: 100, y: 100 },
+      { id: "turn", name: "", kind: "turn", x: 400, y: 700 },
+      { id: "ev", name: "エレベーター", kind: "elevator", x: 400, y: 400 },
+      { id: "cafe", name: "カフェ", kind: "shop", x: 900, y: 400 },
+      { id: "toilet", name: "お手洗", kind: "shop", facility: "toilet", x: 900, y: 600 },
+    ],
+    ways: [],
+  })
+);
+
+describe("floorChoices（出発と行き先の選択肢）", () => {
+  it("出発は入口、行き先はお店とお手洗。曲がり角やエレベーターは選ばせない", () => {
+    const { starts, goals } = floorChoices(floor);
+    expect(starts.map((point) => point.id)).toEqual(["station", "parking"]);
+    expect(goals.map((point) => point.id)).toEqual(["cafe", "toilet"]);
+  });
+});
+
+describe("routeLine（線の座標）", () => {
+  it("点を順につなぐ。小数は 1 桁に丸める（図の単位なので、それ以上は見えない）", () => {
+    expect(routeLine([{ x: 1.234, y: 2 }, { x: 3, y: 4.56 }])).toBe("1.2,2 3,4.6");
+  });
+});
+
+describe("routeArrows（進む向きの矢印）", () => {
+  it("区間の真ん中に、進む向きの角度で置く", () => {
+    const arrows = routeArrows([{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 200 }], 10);
+    expect(arrows).toEqual([
+      { x: 100, y: 0, angle: 0 },
+      { x: 200, y: 100, angle: 90 },
+    ]);
+  });
+
+  it("**矢印より短い区間には置かない**（曲がり角の細かい点ごとに矢印が詰まる）", () => {
+    expect(routeArrows([{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 300, y: 0 }], 10)).toEqual([{ x: 160, y: 0, angle: 0 }]);
+  });
+});
+
+describe("floorImageUrl（土台の図の場所）", () => {
+  it("網の置き場所から見た相対の名前を、網の URL を基に解く", () => {
+    expect(floorImageUrl(floor, "https://example.test/456/net.json", false)).toBe("https://example.test/456/plan.svg");
+    expect(floorImageUrl(floor, "https://example.test/456/net.json", true)).toBe("https://example.test/456/plan-dark.svg");
+  });
+
+  it("日本語のファイル名も解ける", () => {
+    const named = { ...floor, image: { light: "案内図.svg", dark: "案内図-dark.svg" } };
+    expect(floorImageUrl(named, "https://example.test/a/net.json", false)).toBe("https://example.test/a/%E6%A1%88%E5%86%85%E5%9B%B3.svg");
+  });
+
+  it("網に図の名前が無ければ null（置く側が属性で渡す）", () => {
+    expect(floorImageUrl({ ...floor, image: null }, "https://example.test/net.json", false)).toBeNull();
+  });
+});
+
+describe("routeTitle（図の読み上げと、見出しの文）", () => {
+  it("どこからどこまでか。段差なしならそう書く", () => {
+    expect(routeTitle("駅口", "カフェ", false)).toBe("駅口からカフェまでの道順");
+    expect(routeTitle("駅口", "カフェ", true)).toBe("駅口からカフェまでの道順（段差なし）");
+  });
+});
+
+describe("zoomAt / panBy（図を広げる・動かす）", () => {
+  const box = { width: 400, height: 300 };
+  const start = { scale: 1, x: 0, y: 0 };
+
+  it("押した点を動かさずに広げる", () => {
+    const view = zoomAt(start, 2, { x: 100, y: 100 }, box);
+    expect(view).toEqual({ scale: 2, x: -100, y: -100 });
+    // 押した点（100,100）は、広げた後も同じ場所に映る
+    expect(view.x + 100 * view.scale).toBe(100);
+  });
+
+  it("**元より小さくはしない**（図の外の余白を見せても意味がない）。広げるのは上限まで", () => {
+    expect(zoomAt(start, 0.5, { x: 0, y: 0 }, box).scale).toBe(1);
+    expect(zoomAt(start, 100, { x: 0, y: 0 }, box).scale).toBe(MAX_SCALE);
+  });
+
+  it("**図の端より外へは動かさない**（白い所だけが映って、図を見失う）", () => {
+    const wide = zoomAt(start, 2, { x: 0, y: 0 }, box);
+    expect(panBy(wide, 500, 500, box)).toEqual({ scale: 2, x: 0, y: 0 });
+    expect(panBy(wide, -5000, -5000, box)).toEqual({ scale: 2, x: -400, y: -300 });
+  });
+
+  it("元の大きさでは動かない", () => {
+    expect(panBy(start, 50, 50, box)).toEqual(start);
+  });
+});
+
+describe("fitRoute（狭い枠では、はじめから道のまわりを広げて見せる）", () => {
+  // 図は 1000x500 の単位。枠は 400x200 px（1 単位 = 0.4px）
+  const box = { width: 400, height: 200 };
+  const viewBox = /** @type {[number, number, number, number]} */ ([0, 0, 1000, 500]);
+
+  it("**道の真ん中を枠の真ん中へ寄せ、道が枠に収まる倍率にする**", () => {
+    const view = fitRoute([{ x: 400, y: 200 }, { x: 500, y: 300 }], box, viewBox);
+    expect(view.scale).toBe(FIT_SCALE);
+    // 道の真ん中（450,250 → 枠の中で 180,100 px）が、広げた後に枠の真ん中（200,100）へ来る
+    expect(view.x + 450 * 0.4 * view.scale).toBeCloseTo(200);
+    expect(view.y + 250 * 0.4 * view.scale).toBeCloseTo(100);
+  });
+
+  it("**広げすぎない**（どの階のどこかが分からなくなる）。上限は FIT_SCALE", () => {
+    expect(fitRoute([{ x: 450, y: 250 }, { x: 451, y: 251 }], box, viewBox).scale).toBe(FIT_SCALE);
+  });
+
+  it("道が図いっぱいに広がっていれば、元の大きさのまま", () => {
+    expect(fitRoute([{ x: 0, y: 0 }, { x: 1000, y: 500 }], box, viewBox)).toEqual({ scale: 1, x: 0, y: 0 });
+  });
+
+  it("図の端の道でも、図の外の余白は見せない", () => {
+    const view = fitRoute([{ x: 0, y: 0 }, { x: 50, y: 50 }], box, viewBox);
+    expect(view).toMatchObject({ x: 0, y: 0 });
+  });
+});

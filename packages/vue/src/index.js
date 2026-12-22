@@ -43,4 +43,7 @@ export const MmjRouteEditor = createComponent("mmj-route-editor", {
   model: { property: "value", event: "mmj-route-change", read: (event) => event.detail.geojson },
 });
 
+/** 施設の中の道順（地図の外に置く。`<MmjMap>` の中には入れない） */
+export const MmjFloor = createComponent("mmj-floor");
+
 export { createComponent };

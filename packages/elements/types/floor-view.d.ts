@@ -1,0 +1,110 @@
+/**
+ * `<mmj-floor>` の見せ方の決めごと。**DOM に触らない純粋関数だけ。**
+ *
+ * 道を選ぶのは `floor-route.js`、ここは選んだ道をどう見せるか（線・矢印・選択肢・広げ方）。
+ */
+/** 広げられる上限（元の大きさの何倍まで）。施設の図は、6 倍で売り場の字まで読める */
+export declare const MAX_SCALE = 6;
+export type Floor = import("./floor-route.js").Floor;
+export type FloorPoint = import("./floor-route.js").FloorPoint;
+export type XY = {
+    x: number;
+    y: number;
+};
+export type View = {
+    scale: number;
+    x: number;
+    y: number;
+};
+export type Box = {
+    width: number;
+    height: number;
+};
+/**
+ * @typedef {import("./floor-route.js").Floor} Floor
+ * @typedef {import("./floor-route.js").FloorPoint} FloorPoint
+ * @typedef {{ x: number, y: number }} XY
+ * @typedef {{ scale: number, x: number, y: number }} View 図の映し方（左上をどれだけずらし、何倍にするか）
+ * @typedef {{ width: number, height: number }} Box
+ */
+/**
+ * 出発と行き先の選択肢。**出発は入口、行き先はお店（お手洗を含む）。**
+ * 曲がり角・エレベーター・階段は通り道で、選ぶ先ではない。並びは網に書かれた順（施設が決めた順）。
+ *
+ * @param {Floor} floor
+ * @returns {{ starts: FloorPoint[], goals: FloorPoint[] }}
+ */
+export declare function floorChoices(floor: Floor): {
+    starts: FloorPoint[];
+    goals: FloorPoint[];
+};
+/**
+ * 線の座標（SVG の `points`）。図の単位なので、小数は 1 桁で足りる。
+ *
+ * @param {readonly XY[]} path
+ */
+export declare function routeLine(path: readonly XY[]): string;
+/**
+ * 進む向きの矢印。**区間の真ん中に、進む向きの角度（度・右が 0・下向きが 90）で置く。**
+ * 矢印の大きさの {@link ARROW_GAP} 倍より短い区間には置かない。
+ *
+ * @param {readonly XY[]} path
+ * @param {number} size 矢印の大きさ（図の単位）
+ * @returns {{ x: number, y: number, angle: number }[]}
+ */
+export declare function routeArrows(path: readonly XY[], size: number): {
+    x: number;
+    y: number;
+    angle: number;
+}[];
+/**
+ * 土台の図の URL。**網に書かれた名前は、網の置き場所から見た相対**として解く。
+ * 網に名前が無ければ null（置く側が `image` 属性で渡す）。
+ *
+ * @param {Floor} floor
+ * @param {string} source 網の URL（解いたもの）
+ * @param {boolean} dark 暗い版を使うか
+ * @returns {string | null}
+ */
+export declare function floorImageUrl(floor: Floor, source: string, dark: boolean): string | null;
+/**
+ * どこからどこまでの道順か。図の読み上げ（`aria-label`）と見出しに同じ文を使う。
+ *
+ * @param {string} from
+ * @param {string} to
+ * @param {boolean} stepFree
+ */
+export declare function routeTitle(from: string, to: string, stepFree: boolean): string;
+/**
+ * 図を広げる・縮める。**押した点（枠の中の座標）を動かさない。**
+ * 元の大きさより小さくはせず、{@link MAX_SCALE} 倍で止める。
+ *
+ * @param {View} view
+ * @param {number} factor 今の何倍にするか
+ * @param {XY} at 枠の左上からの位置（px）
+ * @param {Box} box 枠の大きさ（px）
+ * @returns {View}
+ */
+export declare function zoomAt(view: View, factor: number, at: XY, box: Box): View;
+/**
+ * 図を動かす（指・マウスで引いた分）。
+ *
+ * @param {View} view
+ * @param {number} dx
+ * @param {number} dy
+ * @param {Box} box
+ * @returns {View}
+ */
+export declare function panBy(view: View, dx: number, dy: number, box: Box): View;
+/** 狭い枠で、はじめに道へ寄せるときの倍率の上限。**これ以上は、どの階のどこかが分からなくなる** */
+export declare const FIT_SCALE = 2.5;
+/**
+ * 道が枠に収まるように寄せた映し方。**道の真ん中を枠の真ん中へ置き、{@link FIT_SCALE} 倍までで止める。**
+ * 狭い枠（携帯）では、元の大きさだと施設全体が小さく、道が点のように見えるため。
+ *
+ * @param {readonly XY[]} path
+ * @param {Box} box 枠の大きさ（px）
+ * @param {[number, number, number, number]} viewBox
+ * @returns {View}
+ */
+export declare function fitRoute(path: readonly XY[], box: Box, viewBox: [number, number, number, number]): View;

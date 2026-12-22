@@ -142,6 +142,24 @@ export interface MmjTrackProps extends Common {
   onMmjTrackTime?: Handler<"mmj-track-time">;
 }
 
+/** `mmj-floor-route` の `detail`（`@mmj-map/elements` の型をそのまま使う） */
+export type FloorRoute = MmjEventDetail["mmj-floor-route"];
+
+export interface MmjFloorProps extends Common {
+  /** 道の網（JSON）の URL */
+  src?: string;
+  /** 出発の点の id（入口） */
+  from?: string;
+  /** 行き先の点の id（お店） */
+  to?: string;
+  /** 段差なし（階段とエスカレーターを通らない） */
+  stepFree?: boolean;
+  theme?: "light" | "dark";
+  image?: string;
+  imageDark?: string;
+  onMmjFloorRoute?: Handler<"mmj-floor-route">;
+}
+
 type Component<P> = DefineComponent<P, Exposed>;
 
 export declare const MmjMap: Component<MmjMapProps>;
@@ -162,6 +180,7 @@ export declare const MmjTimeline: Component<Common>;
 export declare const MmjSlides: Component<Common>;
 export declare const MmjSlide: Component<Common>;
 export declare const MmjRouteEditor: Component<MmjRouteEditorProps>;
+export declare const MmjFloor: Component<MmjFloorProps>;
 
 export interface Model {
   property: string;

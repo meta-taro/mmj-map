@@ -10,9 +10,10 @@
  *
  * ## 網の形（version 1）
  *
- *     { "version": 1, "viewBox": [0, 0, 1200, 800],
- *       "points": [{ "id", "name", "kind", "x", "y", "lng"?, "lat"? }],
- *       "ways":   [{ "from", "to", "kind", "say"? }],
+ *     { "version": 1, "weight": "euclidean", "viewBox": [0, 0, 1200, 800],
+ *       "image":  { "light": "plan.svg", "dark": "plan-dark.svg" },   ← 土台の図（網の置き場所から見た場所）
+ *       "points": [{ "id", "name", "kind", "facility"?, "x", "y", "lng"?, "lat"? }],
+ *       "ways":   [{ "from", "to", "kind", "say"?, "badge"?: { "x", "y" } }],   ← badge は番号の置き場所
  *       "routes": [...] }   ← zumen が先に選んだ答え。ここでは読まない（試験の答え合わせ用）
  *
  * `kind` は点が entrance / shop / elevator / stairs / escalator / turn、
@@ -22,6 +23,7 @@ export type FloorPoint = {
     id: string;
     name: string;
     kind: string;
+    facility: string;
     x: number;
     y: number;
     lng: number | null;
@@ -32,9 +34,18 @@ export type FloorWay = {
     to: string;
     kind: string;
     say: string;
+    badge: {
+        x: number;
+        y: number;
+    } | null;
+};
+export type FloorImage = {
+    light: string;
+    dark: string;
 };
 export type Floor = {
     viewBox: [number, number, number, number];
+    image: FloorImage | null;
     points: FloorPoint[];
     ways: FloorWay[];
 };
@@ -69,8 +80,13 @@ export declare function findFloorPath(floor: Floor, from: string, to: string, op
  * 道順の手順。**`say` の付いた道の始まりの点に、1 から順に番号を振る。**
  * 番号の札を置く場所と、並べる文が同じ順になる（図の ①② と文の 1. 2. が食い違わない）。
  *
+ * 同じ 2 点を階段とエレベーターの両方が結ぶ施設もあるので、**道を選んだときと同じ `stepFree` を渡す。**
+ *
  * @param {Floor} floor
  * @param {FloorPoint[]} path
+ * @param {{ stepFree?: boolean }} [options]
  * @returns {FloorStep[]}
  */
-export declare function floorSteps(floor: Floor, path: FloorPoint[]): FloorStep[];
+export declare function floorSteps(floor: Floor, path: FloorPoint[], options?: {
+    stepFree?: boolean;
+}): FloorStep[];

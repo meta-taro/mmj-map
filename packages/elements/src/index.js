@@ -15,6 +15,7 @@ import { MmjTimeline } from "./mmj-timeline.js";
 import { MmjCircle } from "./mmj-circle.js";
 import { MmjCluster } from "./mmj-cluster.js";
 import { MmjFill } from "./mmj-fill.js";
+import { MmjFloor } from "./mmj-floor.js";
 import { MmjMap } from "./mmj-map.js";
 import { MmjMarker } from "./mmj-marker.js";
 import { MmjJourney } from "./mmj-journey.js";
@@ -52,5 +53,6 @@ define("mmj-track", MmjTrack);
 define("mmj-chart", MmjChart);
 define("mmj-timeline", MmjTimeline);
 define("mmj-slides", MmjSlides);
+define("mmj-floor", MmjFloor);
 
-export { MmjChart, MmjCircle, MmjCluster, MmjFill, MmjJourney, MmjLines, MmjMap, MmjMarker, MmjNearby, MmjPoi, MmjRaster, MmjRoute, MmjRouteEditor, MmjSlides, MmjTimeline, MmjTrack, MmjTyphoon };
+export { MmjChart, MmjCircle, MmjCluster, MmjFill, MmjFloor, MmjJourney, MmjLines, MmjMap, MmjMarker, MmjNearby, MmjPoi, MmjRaster, MmjRoute, MmjRouteEditor, MmjSlides, MmjTimeline, MmjTrack, MmjTyphoon };

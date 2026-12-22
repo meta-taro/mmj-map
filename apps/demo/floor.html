@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>館内の道順 — MMJ</title>
+<meta name="description" content="施設の立体の案内図の上に、入口からお店までの道を引きます。図と道の網は施設の側が渡し、MMJ が道を選んで線・番号・手順の文を出します。段差なし（エレベーター）の道にも切り替えられます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="館内の道順 — MMJ">
+<meta property="og:description" content="施設の立体の案内図の上に、入口からお店までの道を引きます。図と道の網は施設の側が渡し、MMJ が道を選んで線・番号・手順の文を出します。段差なし（エレベーター）の道にも切り替えられます。">
+<meta property="og:site_name" content="MMJ">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://meta-taro.github.io/mmj-map/floor.html">
+<meta property="og:image" content="https://meta-taro.github.io/mmj-map/og/route.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="青い線で経路が引かれ、曲がる地点に目印が立っている画面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://meta-taro.github.io/mmj-map/og/route.jpg">
+<link rel="canonical" href="https://meta-taro.github.io/mmj-map/floor.html">
+<link rel="icon" href="./favicon.svg">
+<link rel="stylesheet" href="./demo.css">
+<style>
+  /* 地図の頁と違い、図と手順を縦に並べて読む頁。読み幅を抑え、図は枠いっぱい */
+  .floor-area { max-width: 64rem; margin: 0 auto; padding: 1rem; }
+  /* 部品は自分の地の色を持つ（明るい図にすると白い地）。字が地に乗るよう、内側に余白を取る */
+  .floor-area mmj-floor { padding: 0.75rem; border-radius: 10px; }
+  .floor-tools { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin: 1rem 0 0; color: var(--muted); font-size: 0.9rem; }
+  .floor-btn { min-height: 36px; padding: 0 0.85rem; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+  .floor-btn:hover { border-color: var(--accent); }
+  .floor-credit { margin: 1rem 0 0; color: var(--muted); font-size: 0.85rem; }
+  .floor-credit a { color: inherit; }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">案内図へ飛ぶ</a>
+
+<header class="site-header">
+  <h1>館内の道順</h1>
+  <details class="site-note">
+    <summary>この頁でできること</summary>
+    <p>
+    <code>&lt;mmj-floor&gt;</code> に、施設の<strong>立体の案内図</strong>と<strong>道の網</strong>（JSON）を渡しています。
+    出発（入口）と行き先（お店）を選ぶと、MMJ が<strong>いちばん短い道を選んで</strong>、線・進む向き・番号・手順の文を出します。
+    <strong>段差なし</strong>にすると、階段とエスカレーターを通らない道（エレベーター）に引き直します。
+    図と網は施設の側が渡すもので、MMJ は持ちません。この図は <a href="https://github.com/meta-taro/zumen">zumen</a> で描いた<strong>架空の施設</strong>です（<code>data/README.md</code>）。
+    図は 2 本指・<kbd>Ctrl</kbd>＋ホイール・＋－の釦・キーボード（矢印で動かし、＋－で広げ、0 で戻す）で広げられます。
+    </p>
+  </details>
+  <nav class="site-nav" aria-label="デモの一覧">
+    <a href="./index.html">はじめに</a>
+    <a href="./plain.html">素の地図</a>
+    <a href="./elements.html">HTML だけで置く</a>
+    <a href="./3d.html">建物を立てる</a>
+    <a href="./cluster.html">点をまとめる</a>
+    <a href="./poi.html">自前の POI</a>
+    <a href="./shops.html">お店を見て回る</a>
+    <a href="./route.html">経路と案内</a>
+    <a href="./walk.html">線だけで道案内</a>
+    <a href="./3d-route.html">3D で道案内</a>
+    <a href="./floor.html" aria-current="page">館内の道順</a>
+    <a href="./themes.html">配色を見くらべる</a>
+    <a href="./brand.html">サイトの色を当てる</a>
+    <a href="./regions.html">地域を切り替える</a>
+    <a href="./venue.html">会場の地図</a>
+    <a href="./circle.html">半径で囲む</a>
+    <a href="./nearby.html">周りの店</a>
+    <a href="./journey.html">乗換案内</a>
+    <a href="./bus.html">バスと時刻表</a>
+    <a href="./track.html">GPS ログを再生</a>
+    <a href="./world.html">世界の国の統計</a>
+    <a href="./world-slides.html">CO2 をスライドで</a>
+    <a href="./raster.html">重ねる</a>
+    <a href="./rain.html">雨雲を動かす</a>
+    <a href="./flood.html">面で塗り分ける</a>
+    <a href="./delivery.html">配達区域</a>
+    <a href="https://github.com/meta-taro/mmj-map">リポジトリ</a>
+  </nav>
+</header>
+
+<main id="main" class="floor-area">
+  <mmj-floor id="floor" src="./data/floor-456/routes.json" from="station" to="cafe" theme="dark"></mmj-floor>
+
+  <div class="floor-tools">
+    <button id="theme" class="floor-btn" type="button" aria-pressed="false">明るい図にする</button>
+    <span id="picked" aria-live="polite"></span>
+  </div>
+
+  <p class="floor-credit">
+    案内図：<a href="https://github.com/meta-taro/zumen/tree/develop/examples/embed/456">zumen の見本 456</a>（架空の複合施設）。
+  </p>
+</main>
+
+<script type="module">
+  const floor = document.getElementById('floor');
+
+  // **明るい図と暗い図は、同じ形の 2 枚。**切り替えても線の位置は変わらない
+  const theme = document.getElementById('theme');
+  theme.addEventListener('click', () => {
+    const light = floor.getAttribute('theme') !== 'light';
+    floor.setAttribute('theme', light ? 'light' : 'dark');
+    theme.setAttribute('aria-pressed', String(light));
+    theme.textContent = light ? '暗い図にする' : '明るい図にする';
+  });
+
+  // 何を引いたかを画面に出す。**出さないと、道が見つからなくても気づけない**
+  floor.addEventListener('mmj-floor-route', (event) => {
+    const { from, to, stepFree, found } = event.detail;
+    document.getElementById('picked').textContent =
+      `${from} → ${to}${stepFree ? '（段差なし）' : ''}：${found ? '道を引きました' : '道が見つかりません'}`;
+  });
+
+  await import('./elements/index.js');
+</script>
+</body>
+</html>
