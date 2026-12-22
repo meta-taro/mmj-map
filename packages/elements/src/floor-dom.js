@@ -50,6 +50,8 @@ const CSS = `
 .mmj-floor-zoom button[aria-disabled="true"]{color:var(--mmj-floor-muted);cursor:default}
 .mmj-floor :focus-visible{outline:3px solid var(--mmj-floor-text);outline-offset:2px}
 .mmj-floor-title{margin:.6rem 0 .2rem;font-weight:700}
+.mmj-floor-notice{margin:0 0 .5rem;padding:.4rem .6rem;font-weight:700;border-left:4px solid var(--mmj-floor-text)}
+.mmj-floor-notice[hidden]{display:none}
 .mmj-floor-steps{margin:0;padding-left:1.6rem}
 .mmj-floor-steps li{margin:.15rem 0}
 @media (forced-colors: active){.mmj-floor-zoom button{border-color:ButtonText}}
@@ -134,10 +136,12 @@ export function buildFloor(host, viewBox) {
   });
   frame.append(stage, zoom);
 
+  // 非常口への道を出すあいだだけ出す注意の文（部品が出し入れする）
+  const notice = html("p", { class: "mmj-floor-notice", hidden: "" });
   const title = html("p", { class: "mmj-floor-title", "aria-live": "polite" });
   const steps = html("ol", { class: "mmj-floor-steps" });
-  host.replaceChildren(pick, frame, title, steps);
-  return { from, to, fromSearch, toSearch, stepFree, frame, stage, image, overlay, zoomIn, zoomOut, reset, title, steps };
+  host.replaceChildren(pick, notice, frame, title, steps);
+  return { from, to, fromSearch, toSearch, stepFree, frame, stage, image, overlay, zoomIn, zoomOut, reset, notice, title, steps };
 }
 
 /** @typedef {ReturnType<typeof buildFloor>} FloorParts */

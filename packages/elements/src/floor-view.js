@@ -4,6 +4,8 @@
  * 道を選ぶのは `floor-route.js`、ここは選んだ道をどう見せるか（線・矢印・選択肢・広げ方）。
  */
 
+import { NEAREST_EXIT } from "./floor-route.js";
+
 /** 広げられる上限（元の大きさの何倍まで）。施設の図は、6 倍で売り場の字まで読める */
 export const MAX_SCALE = 6;
 
@@ -20,17 +22,28 @@ const ARROW_GAP = 3;
 
 /**
  * 出発と行き先の選択肢。**出発は入口、行き先はお店（お手洗を含む）。**
+ * 網に非常口（`kind: "exit"`）があれば、行き先の先頭に「近い非常口」を置き、出発にお店も並べる。
  * 曲がり角・エレベーター・階段は通り道で、選ぶ先ではない。並びは網に書かれた順（施設が決めた順）。
  *
  * @param {Floor} floor
  * @returns {{ starts: FloorPoint[], goals: FloorPoint[] }}
  */
 export function floorChoices(floor) {
-  return {
-    starts: floor.points.filter((point) => point.kind === "entrance"),
-    goals: floor.points.filter((point) => point.kind === "shop"),
-  };
+  const entrances = floor.points.filter((point) => point.kind === "entrance");
+  const shops = floor.points.filter((point) => point.kind === "shop");
+  const exit = floor.points.find((point) => point.kind === "exit");
+  if (!exit) return { starts: entrances, goals: shops };
+  // 非常のときは、館内の居場所（お店）から逃げる。行き先の先頭に「近い非常口」を置く
+  /** @type {FloorPoint} */
+  const nearest = { ...exit, id: NEAREST_EXIT, name: "近い非常口", facility: "" };
+  return { starts: [...entrances, ...shops], goals: [nearest, ...shops] };
 }
+
+/**
+ * 非常口への道を出すあいだ、必ず添える文。
+ * **MMJ は、火や煙で通れなくなった道を知らない。**施設の放送と係員の案内が先に立つ。
+ */
+export const EXIT_NOTICE = "非常のときは、施設の放送と係員の指示に従ってください。";
 
 /**
  * 探す欄を出す選択肢の数。**これより多いときだけ出す**（少なければ箱を開けば全部見える）。

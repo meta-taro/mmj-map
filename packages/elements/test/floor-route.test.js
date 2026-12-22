@@ -121,6 +121,29 @@ describe("findFloorPath（入口からお店までの道を選ぶ）", () => {
     expect(findFloorPath(floor, "station", "nowhere")).toBeNull();
   });
 
+  it("**行き先に `@exit` を渡すと、いちばん近い非常口までの道を選ぶ**（非常口がいくつあっても 1 本）", () => {
+    const withExits = readFloor({
+      ...facility,
+      points: [
+        ...facility.points,
+        { id: "exit-near", name: "非常口 A", kind: "exit", x: 950, y: 400 },
+        { id: "exit-far", name: "非常口 B", kind: "exit", x: 100, y: 300 },
+      ],
+      ways: [
+        ...facility.ways,
+        { from: "cafe", to: "exit-near", kind: "walk", say: "カフェの奥の非常口 A へ" },
+        { from: "cafe", to: "exit-far", kind: "walk", say: "左へ戻って非常口 B へ" },
+      ],
+    });
+    if (withExits === null) throw new Error("網が読めない");
+    expect(findFloorPath(withExits, "cafe", "@exit")?.map((point) => point.id)).toEqual(["cafe", "exit-near"]);
+    expect(findFloorPath(withExits, "station", "@exit")?.at(-1)?.id).toBe("exit-near");
+  });
+
+  it("非常口が無い網、または非常口へ着けなければ、`@exit` は null", () => {
+    expect(findFloorPath(floor, "station", "@exit")).toBeNull();
+  });
+
   it("**駅の大きさ（点が 1 万）でも、待たせずに選ぶ**（大きな駅の道の網は点が数千から 1 万を超える）", () => {
     const big = readFloor(grid(100));
     if (big === null) throw new Error("格子の網が読めない");

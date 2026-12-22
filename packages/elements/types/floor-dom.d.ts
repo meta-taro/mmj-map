@@ -20,6 +20,7 @@ export declare function buildFloor(host: HTMLElement, viewBox: [number, number, 
     zoomIn: HTMLButtonElement;
     zoomOut: HTMLButtonElement;
     reset: HTMLButtonElement;
+    notice: HTMLParagraphElement;
     title: HTMLParagraphElement;
     steps: HTMLOListElement;
 };

@@ -135,19 +135,27 @@ function readSpot(value) {
   return isNumber(x) && isNumber(y) ? { x: /** @type {number} */ (x), y: /** @type {number} */ (y) } : null;
 }
 
+/** 行き先にこれを渡すと、**いちばん近い非常口（`kind: "exit"`）**へ向かう */
+export const NEAREST_EXIT = "@exit";
+
 /**
  * 入口からお店までの道を選ぶ。**図の上の長さがいちばん短い道**（ダイクストラ）。
  * 道は向きのとおりにしかたどらない。着けなければ null。
  *
+ * 行き先が `NEAREST_EXIT` なら、非常口のうち、いちばん近いものまでの道を選ぶ。
+ *
  * @param {Floor} floor
  * @param {string} from
- * @param {string} to
+ * @param {string} to 点の `id`、または `NEAREST_EXIT`
  * @param {{ stepFree?: boolean }} [options] `stepFree` で階段とエスカレーターを通らない
  * @returns {FloorPoint[] | null}
  */
 export function findFloorPath(floor, from, to, options = {}) {
   const byId = new Map(floor.points.map((point) => [point.id, point]));
-  if (!byId.has(from) || !byId.has(to)) return null;
+  const goals = new Set(
+    to === NEAREST_EXIT ? floor.points.filter((point) => point.kind === "exit").map((point) => point.id) : byId.has(to) ? [to] : [],
+  );
+  if (!byId.has(from) || goals.size === 0) return null;
 
   const outgoing = waysFrom(usableWays(floor, options));
   /** @type {Map<string, number>} */
@@ -157,12 +165,18 @@ export function findFloorPath(floor, from, to, options = {}) {
   const done = new Set();
   const queue = new MinQueue();
   queue.push(from, 0);
+  /** @type {string | undefined} */
+  let reached;
 
   // 大きな駅の網は点が 1 万を超える。毎回すべての点からいちばん近いものを探すと、それだけで 10 秒かかった
   for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
     const { id: current, length: best } = next;
     if (done.has(current)) continue;
-    if (current === to) break;
+    // 近い順に取り出すので、最初に着いた行き先がいちばん近い（非常口がいくつあっても）
+    if (goals.has(current)) {
+      reached = current;
+      break;
+    }
     done.add(current);
     for (const way of outgoing.get(current) ?? []) {
       const length = best + lengthOf(byId.get(way.from), byId.get(way.to));
@@ -174,10 +188,10 @@ export function findFloorPath(floor, from, to, options = {}) {
     }
   }
 
-  if (!distance.has(to)) return null;
+  if (reached === undefined) return null;
   /** @type {FloorPoint[]} */
   const path = [];
-  for (let id = /** @type {string | undefined} */ (to); id !== undefined; id = id === from ? undefined : previous.get(id)) {
+  for (let id = /** @type {string | undefined} */ (reached); id !== undefined; id = id === from ? undefined : previous.get(id)) {
     path.unshift(/** @type {FloorPoint} */ (byId.get(id)));
   }
   return path;

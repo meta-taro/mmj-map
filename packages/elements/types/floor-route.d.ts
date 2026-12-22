@@ -63,13 +63,17 @@ export type FloorStep = {
  * @returns {Floor | null}
  */
 export declare function readFloor(json: unknown): Floor | null;
+/** 行き先にこれを渡すと、**いちばん近い非常口（`kind: "exit"`）**へ向かう */
+export declare const NEAREST_EXIT = "@exit";
 /**
  * 入口からお店までの道を選ぶ。**図の上の長さがいちばん短い道**（ダイクストラ）。
  * 道は向きのとおりにしかたどらない。着けなければ null。
  *
+ * 行き先が `NEAREST_EXIT` なら、非常口のうち、いちばん近いものまでの道を選ぶ。
+ *
  * @param {Floor} floor
  * @param {string} from
- * @param {string} to
+ * @param {string} to 点の `id`、または `NEAREST_EXIT`
  * @param {{ stepFree?: boolean }} [options] `stepFree` で階段とエスカレーターを通らない
  * @returns {FloorPoint[] | null}
  */

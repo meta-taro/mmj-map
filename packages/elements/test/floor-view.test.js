@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { readFloor } from "../src/floor-route.js";
+import { NEAREST_EXIT, readFloor } from "../src/floor-route.js";
 import {
+  EXIT_NOTICE,
   FIT_SCALE,
   MAX_SCALE,
   SEARCH_FROM,
@@ -16,28 +17,45 @@ import {
   zoomAt,
 } from "../src/floor-view.js";
 
-const floor = /** @type {NonNullable<ReturnType<typeof readFloor>>} */ (
-  readFloor({
-    version: 1,
-    viewBox: [0, 0, 1200, 800],
-    image: { light: "plan.svg", dark: "plan-dark.svg" },
-    points: [
-      { id: "station", name: "駅口", kind: "entrance", x: 100, y: 700 },
-      { id: "parking", name: "駐車場口", kind: "entrance", x: 100, y: 100 },
-      { id: "turn", name: "", kind: "turn", x: 400, y: 700 },
-      { id: "ev", name: "エレベーター", kind: "elevator", x: 400, y: 400 },
-      { id: "cafe", name: "カフェ", kind: "shop", x: 900, y: 400 },
-      { id: "toilet", name: "お手洗", kind: "shop", facility: "toilet", x: 900, y: 600 },
-    ],
-    ways: [],
-  })
-);
+const floorJson = {
+  version: 1,
+  viewBox: [0, 0, 1200, 800],
+  image: { light: "plan.svg", dark: "plan-dark.svg" },
+  points: [
+    { id: "station", name: "駅口", kind: "entrance", x: 100, y: 700 },
+    { id: "parking", name: "駐車場口", kind: "entrance", x: 100, y: 100 },
+    { id: "turn", name: "", kind: "turn", x: 400, y: 700 },
+    { id: "ev", name: "エレベーター", kind: "elevator", x: 400, y: 400 },
+    { id: "cafe", name: "カフェ", kind: "shop", x: 900, y: 400 },
+    { id: "toilet", name: "お手洗", kind: "shop", facility: "toilet", x: 900, y: 600 },
+  ],
+  ways: [],
+};
+
+const floor = /** @type {NonNullable<ReturnType<typeof readFloor>>} */ (readFloor(floorJson));
 
 describe("floorChoices（出発と行き先の選択肢）", () => {
   it("出発は入口、行き先はお店とお手洗。曲がり角やエレベーターは選ばせない", () => {
     const { starts, goals } = floorChoices(floor);
     expect(starts.map((point) => point.id)).toEqual(["station", "parking"]);
     expect(goals.map((point) => point.id)).toEqual(["cafe", "toilet"]);
+  });
+
+  it("**非常口のある網では、行き先の先頭に「近い非常口」を置き、出発にお店も並べる**（非常のときは館内の居場所から逃げる）", () => {
+    const withExit = /** @type {NonNullable<ReturnType<typeof readFloor>>} */ (
+      readFloor({ ...floorJson, points: [...floorJson.points, { id: "exit-a", name: "非常口 A", kind: "exit", x: 1100, y: 400 }] })
+    );
+    const { starts, goals } = floorChoices(withExit);
+    expect(starts.map((point) => point.id)).toEqual(["station", "parking", "cafe", "toilet"]);
+    expect(goals.map((point) => [point.id, point.name])).toEqual([
+      [NEAREST_EXIT, "近い非常口"],
+      ["cafe", "カフェ"],
+      ["toilet", "お手洗"],
+    ]);
+  });
+
+  it("非常口への道を出すときの注意の文（MMJ は火や煙で通れない道を知らない）", () => {
+    expect(EXIT_NOTICE).toBe("非常のときは、施設の放送と係員の指示に従ってください。");
   });
 });
 

@@ -21,8 +21,9 @@
  * **手で広げられる。**2 本指で広げる・`Ctrl`＋ホイール・＋－の釦・キーボード（矢印で動かし、＋－で広げ、0 で戻す）。
  * 元の大きさのあいだは、指で引いても頁が流れる（図が頁の送りを奪わない）。
  */
-import { findFloorPath, floorSteps, readFloor } from "./floor-route.js";
+import { NEAREST_EXIT, findFloorPath, floorSteps, readFloor } from "./floor-route.js";
 import {
+  EXIT_NOTICE,
   choiceList,
   fitRoute,
   floorChoices,
@@ -307,7 +308,12 @@ export class MmjFloor extends HTMLElement {
     if (!floor || !parts) return;
     const path = this.#path();
     const stepFree = parts.stepFree.checked;
-    const label = routeTitle(nameOf(this.choice.from), nameOf(this.choice.to), stepFree);
+    const toExit = this.choice.to?.id === NEAREST_EXIT;
+    // 近い非常口へ向かうときは、どの非常口に着くかを名前で添える
+    const goalName = toExit && path ? `${nameOf(this.choice.to)}（${nameOf(path.at(-1) ?? null)}）` : nameOf(this.choice.to);
+    const label = routeTitle(nameOf(this.choice.from), goalName, stepFree);
+    parts.notice.hidden = !toExit;
+    if (toExit && parts.notice.textContent !== EXIT_NOTICE) parts.notice.textContent = EXIT_NOTICE;
     // 図の 1 単位が、画面で何 px か。隠れていて幅が 0 のときは 1 とみなす（出たときに描き直す）
     const unit = ((parts.frame.clientWidth || floor.viewBox[2]) * this.view.scale) / floor.viewBox[2];
     const steps = path ? floorSteps(floor, path, { stepFree }) : [];
