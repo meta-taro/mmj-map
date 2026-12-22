@@ -421,6 +421,12 @@ describe("buildLocateOptions", () => {
 describe("buildControlStyle", () => {
   const light = { background: "#EDF0F3", text: "#2B3138", border: "#D4D9DF" };
 
+  it("**ハイコントラスト表示では、絵記号を反転しない**（MapLibre が白にした記号を、反転で黒へ戻して消していた）", () => {
+    const css = buildControlStyle({ background: "#1B1F24", text: "#E6E8EB", border: "#2B3138" }, "mmj-ctrl-dark");
+    expect(css).toContain("filter:invert(1)");
+    expect(css).toMatch(/@media \(forced-colors: ?active\)\{[^@]*maplibregl-ctrl-icon\{filter:none;?\}/);
+  });
+
   it("渡した色を使う", () => {
     const css = buildControlStyle(light, "mmj-ctrl-abc");
     expect(css).toContain("#EDF0F3");

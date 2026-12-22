@@ -311,8 +311,11 @@ export function buildControlStyle(colors = POPUP_COLORS, className = DEFAULT_CON
 
   // **黒い絵記号（＋ − 方位）は、暗い面の上では消える。**反転させる。
   // 明るい面で反転すると今度はそちらで消えるので、**面の明暗で決める**。
+  // **ハイコントラスト表示では反転しない。**MapLibre が記号を利用者の配色（暗い地なら白）へ
+  // 塗り替えるので、ここで反転すると黒へ戻り、黒い地に黒で**拡大・縮小の釦が空の箱になった**（2026-12-22・実測）
   const icons = isDarkColor(colors.background)
-    ? `.${className} .maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:invert(1);}`
+    ? `.${className} .maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:invert(1);}` +
+      `@media (forced-colors: active){.${className} .maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:none;}}`
     : "";
 
   return (
