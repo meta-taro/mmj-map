@@ -14,8 +14,6 @@
 export declare const EYE_HEIGHT = 1.4;
 /** 画面の縦に映る範囲（度）。携帯の主のカメラを縦に持ち、画面いっぱいに敷いたときの目安 */
 export declare const VERTICAL_FOV = 70;
-/** 山形を置く距離（m）。近すぎると画面の下の帯に隠れ、遠すぎると地平に潰れる */
-export declare const ARROW_DISTANCES: number[];
 export type Vector = [number, number, number];
 export type Matrix = [Vector, Vector, Vector];
 export type OrientationLike = {

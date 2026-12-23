@@ -13,8 +13,11 @@ const HALF_TURN = 180;
 export const STRAIGHT_DEG = 20;
 /** この角度を超えたら「うしろへ」と言う */
 export const BEHIND_DEG = 150;
-/** 端末を寝かせていて、背面の向きが決まらないとみなす長さ */
-const FLAT = 1e-6;
+/**
+ * 背面の向きを地面へ映した長さがこれより短いと、端末を寝かせているとみなし、上の辺の向きを使う。
+ * 寝かせて持つと背面はほぼ真下で、上の辺を少し上げ下げするだけで背面の向きが 180° 入れ替わるため
+ */
+export const FLAT_HOLD = 0.35;
 
 /** @param {number} degrees */
 const normalized = (degrees) => ((degrees % FULL_TURN) + FULL_TURN) % FULL_TURN;
@@ -60,7 +63,7 @@ export function headingOfStep(step, headings) {
  * iPhone の Safari は `webkitCompassHeading` に方角をくれる。ほかは北を基準にした
  * `alpha`・`beta`・`gamma`（`absolute` が true のもの）から、背面の向きを地面へ映して求める
  * （W3C の DeviceOrientation の仕様の例と同じ計算）。寝かせて持つと背面は床を向くので、
- * そのときは端末の上の辺の向きを使う。
+ * そのときは端末の上の辺の向きを使う（{@link FLAT_HOLD}）。
  *
  * @param {{ alpha: number | null, beta: number | null, gamma: number | null, absolute: boolean, webkitCompassHeading?: number }} event
  * @returns {number | null}
@@ -73,8 +76,11 @@ export function compassHeading(event) {
   const [x, y, z] = [beta * toRad, gamma * toRad, alpha * toRad];
   const east = -Math.cos(z) * Math.sin(y) - Math.sin(z) * Math.sin(x) * Math.cos(y);
   const north = -Math.sin(z) * Math.sin(y) + Math.cos(z) * Math.sin(x) * Math.cos(y);
-  if (Math.hypot(east, north) < FLAT) return normalized(FULL_TURN - alpha);
-  return normalized(Math.atan2(east, north) / toRad);
+  if (Math.hypot(east, north) >= FLAT_HOLD) return normalized(Math.atan2(east, north) / toRad);
+  // 上の辺（端末の y 軸）を地面へ映した向き
+  const topEast = -Math.sin(z) * Math.cos(x);
+  const topNorth = Math.cos(z) * Math.cos(x);
+  return normalized(Math.atan2(topEast, topNorth) / toRad);
 }
 
 /**

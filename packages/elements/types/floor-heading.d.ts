@@ -9,6 +9,11 @@
 export declare const STRAIGHT_DEG = 20;
 /** この角度を超えたら「うしろへ」と言う */
 export declare const BEHIND_DEG = 150;
+/**
+ * 背面の向きを地面へ映した長さがこれより短いと、端末を寝かせているとみなし、上の辺の向きを使う。
+ * 寝かせて持つと背面はほぼ真下で、上の辺を少し上げ下げするだけで背面の向きが 180° 入れ替わるため
+ */
+export declare const FLAT_HOLD = 0.35;
 /** @param {{ from: string, to: string }} way */
 export declare const wayKey: (way: {
     from: string;
@@ -40,7 +45,7 @@ export declare function headingOfStep(step: {
  * iPhone の Safari は `webkitCompassHeading` に方角をくれる。ほかは北を基準にした
  * `alpha`・`beta`・`gamma`（`absolute` が true のもの）から、背面の向きを地面へ映して求める
  * （W3C の DeviceOrientation の仕様の例と同じ計算）。寝かせて持つと背面は床を向くので、
- * そのときは端末の上の辺の向きを使う。
+ * そのときは端末の上の辺の向きを使う（{@link FLAT_HOLD}）。
  *
  * @param {{ alpha: number | null, beta: number | null, gamma: number | null, absolute: boolean, webkitCompassHeading?: number }} event
  * @returns {number | null}

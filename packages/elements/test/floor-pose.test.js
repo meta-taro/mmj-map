@@ -143,6 +143,30 @@ describe("床に置く矢印（進む向きに並ぶ山形）", () => {
     expect(floorArrows(event, 0, view)).toEqual([]);
   });
 
+  it("床と平行に持つと（カメラが真下）、足もとの床に山形を置き、先は画面の上（端末の上の辺の向き）を指す", () => {
+    const arrows = floorArrows(upright(0, { beta: 8 }), 0, view);
+    expect(arrows.length).toBeGreaterThanOrEqual(2);
+    for (const arrow of arrows) {
+      const [leftWing, tip, rightWing] = arrow.points;
+      if (!leftWing || !tip || !rightWing) throw new Error("山形の角が足りません");
+      expect(tip[1]).toBeLessThan(Math.min(leftWing[1], rightWing[1]));
+      close((Math.min(...xsOf(arrow)) + Math.max(...xsOf(arrow))) / 2, 195, 0);
+    }
+  });
+
+  it("iPhone を床と平行に持っても、実際の方角に置く", () => {
+    // 上の辺を少し下げて持つ（beta が負）。背面の向きで決めると 180° 逆になる
+    const event = upright(0, { beta: -4, absolute: false, webkitCompassHeading: 90 });
+    close(yawOffset(event, rotationMatrix(0, -4, 0)) ?? Number.NaN, 90, 6);
+    expect(floorArrows(event, 90, view).length).toBeGreaterThanOrEqual(2);
+    // 真下を見ていると足もとはうしろも映る。うしろへ進むなら、山形の先は画面の下を指す
+    const [behind] = floorArrows(event, 270, view);
+    if (!behind) throw new Error("足もとに山形が出ませんでした");
+    const [leftWing, tip, rightWing] = behind.points;
+    if (!leftWing || !tip || !rightWing) throw new Error("山形の角が足りません");
+    expect(tip[1]).toBeGreaterThan(Math.max(leftWing[1], rightWing[1]));
+  });
+
   it("方角が分からなければ出さない", () => {
     expect(floorArrows(held(0, { absolute: false }), 0, view)).toEqual([]);
   });

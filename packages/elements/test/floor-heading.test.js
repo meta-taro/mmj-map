@@ -59,6 +59,12 @@ describe("compassHeading（端末の背面のカメラが向いている方角�
     expect(compassHeading({ alpha: 90, beta: 0, gamma: 0, absolute: true })).toBeCloseTo(270);
   });
 
+  it("寝かせて上の辺を少し下げても、逆（180° 先）にならない", () => {
+    // 背面は少しだけ手前（下の辺の側）を向く。背面で決めると 150 になる
+    expect(compassHeading({ alpha: 30, beta: -4, gamma: 0, absolute: true })).toBeCloseTo(330);
+    expect(compassHeading({ alpha: 30, beta: 4, gamma: 0, absolute: true })).toBeCloseTo(330);
+  });
+
   it("**北を基準にしていない値（absolute が false）や、値が無いときは null**", () => {
     expect(compassHeading({ alpha: 90, beta: 90, gamma: 0, absolute: false })).toBeNull();
     expect(compassHeading({ alpha: null, beta: null, gamma: null, absolute: true })).toBeNull();

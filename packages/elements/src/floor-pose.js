@@ -11,7 +11,7 @@
  * 座標は地面に固定した右手系で、x が東・y が北・z が上（W3C の DeviceOrientation と同じ）。
  */
 
-import { compassHeading } from "./floor-heading.js";
+import { FLAT_HOLD, compassHeading } from "./floor-heading.js";
 
 const HALF_TURN = 180;
 const FULL_TURN = 360;
@@ -20,9 +20,11 @@ const toRad = Math.PI / HALF_TURN;
 export const EYE_HEIGHT = 1.4;
 /** 画面の縦に映る範囲（度）。携帯の主のカメラを縦に持ち、画面いっぱいに敷いたときの目安 */
 export const VERTICAL_FOV = 70;
-/** 山形を置く距離（m）。近すぎると画面の下の帯に隠れ、遠すぎると地平に潰れる */
-export const ARROW_DISTANCES = [2, 3, 4, 5];
-/** 山形の半分の幅・奥行き・太さ（m） */
+/** 並べる山形の数 */
+const ARROW_COUNT = 4;
+/** カメラが地平より上を向いているときに、見ているとみなす床の距離（m） */
+const FAR_GROUND = 6;
+/** 山形の半分の幅・奥行き・太さ（m）。間が 1m のときの大きさで、間に合わせて縮める */
 const HALF_WIDTH = 0.35;
 const DEPTH = 0.4;
 const THICKNESS = 0.18;
@@ -57,15 +59,42 @@ export function rotationMatrix(alpha, beta, gamma) {
 }
 
 /**
- * 回転から求めた背面の方角（北から右回りの度）。背面が真下・真上なら null。
+ * 回転から求めた、端末が向いている方角（北から右回りの度）。
+ * 立てて持つなら背面の向き、床と平行に近いなら上の辺の向き（compassHeading と同じ決め方・{@link FLAT_HOLD}）。
  *
  * @param {Matrix} matrix
  */
-function backHeading(matrix) {
-  const east = -matrix[0][2];
-  const north = -matrix[1][2];
+function facingOfMatrix(matrix) {
+  const [[, topEast, backEast], [, topNorth, backNorth]] = matrix;
+  const steep = Math.hypot(backEast, backNorth) < FLAT_HOLD;
+  const [east, north] = steep ? [topEast, topNorth] : [-backEast, -backNorth];
   if (Math.hypot(east, north) < FLAT) return null;
   return (((Math.atan2(east, north) / toRad) % FULL_TURN) + FULL_TURN) % FULL_TURN;
+}
+
+/**
+ * カメラの真ん中が見ている床までの、水平の距離（m）。地平より上を向いていれば {@link FAR_GROUND}。
+ *
+ * @param {Matrix} matrix
+ */
+function groundDistance(matrix) {
+  const [[, , backEast], [, , backNorth], [, , backUp]] = matrix;
+  const down = backUp; // 背面（-z）の上向きの成分は -backUp。正なら床を見ている
+  if (down <= FLAT) return FAR_GROUND;
+  return Math.min(FAR_GROUND, (EYE_HEIGHT * Math.hypot(backEast, backNorth)) / down);
+}
+
+/**
+ * 山形を置く距離（m）。カメラが見ている床に合わせる。前を見ていれば 2〜5m 先、
+ * 真下を見ていれば足もとから細かく並べる（どちらでも画面の中に入るように）。
+ *
+ * @param {Matrix} matrix
+ */
+function arrowDistances(matrix) {
+  const ground = groundDistance(matrix);
+  const start = Math.min(2, Math.max(0.3, ground * 0.5));
+  const step = Math.min(1, Math.max(0.35, ground * 0.26));
+  return { step, distances: Array.from({ length: ARROW_COUNT }, (_, index) => start + step * index) };
 }
 
 /**
@@ -82,7 +111,7 @@ function backHeading(matrix) {
 export function yawOffset(event, matrix) {
   if (typeof event.webkitCompassHeading !== "number") return event.absolute ? 0 : null;
   const actual = compassHeading(event);
-  const fromMatrix = backHeading(matrix);
+  const fromMatrix = facingOfMatrix(matrix);
   if (actual === null || fromMatrix === null) return null;
   return actual - fromMatrix;
 }
@@ -114,21 +143,23 @@ export function projectPoint(matrix, point, view) {
  *
  * @param {number} bearing
  * @param {number} distance
+ * @param {number} scale 大きさ（間が 1m のとき 1）
  * @returns {Vector[]}
  */
-function chevron(bearing, distance) {
+function chevron(bearing, distance, scale) {
   // 前へ (east, north) = (sin, cos)。右へは (cos, -sin)
   const [sin, cos] = [Math.sin(bearing * toRad), Math.cos(bearing * toRad)];
   /** @param {number} ahead @param {number} across @returns {Vector} */
   const at = (ahead, across) => [sin * ahead + cos * across, cos * ahead - sin * across, -EYE_HEIGHT];
-  const back = distance - THICKNESS;
+  const [half, depth] = [HALF_WIDTH * scale, DEPTH * scale];
+  const back = distance - THICKNESS * scale;
   return [
-    at(distance, -HALF_WIDTH),
-    at(distance + DEPTH, 0),
-    at(distance, HALF_WIDTH),
-    at(back, HALF_WIDTH),
-    at(back + DEPTH, 0),
-    at(back, -HALF_WIDTH),
+    at(distance, -half),
+    at(distance + depth, 0),
+    at(distance, half),
+    at(back, half),
+    at(back + depth, 0),
+    at(back, -half),
   ];
 }
 
@@ -157,8 +188,9 @@ export function floorArrows(event, target, view) {
   const bearing = target - offset;
   /** @type {{ distance: number, points: [number, number][] }[]} */
   const arrows = [];
-  for (const distance of ARROW_DISTANCES) {
-    const projected = chevron(bearing, distance).map((corner) => projectPoint(matrix, corner, view));
+  const { step, distances } = arrowDistances(matrix);
+  for (const distance of distances) {
+    const projected = chevron(bearing, distance, step).map((corner) => projectPoint(matrix, corner, view));
     const points = projected.filter((point) => point !== null);
     if (points.length < projected.length || !points.some((point) => onScreen(point, view))) continue;
     arrows.push({ distance, points: points.map(({ x, y }) => /** @type {[number, number]} */ ([x, y])) });
