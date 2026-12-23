@@ -63,7 +63,7 @@ describe("zumen の見本 457 と答え合わせ", () => {
   it("出口へ上る道では、次の手順の手前で区切り、行き先そのものは重ねて書かない", () => {
     const steps = stepsOf("e-stbd", NEAREST_EXIT);
     // 大階段を上る → 次の手順（いちばん上の段）の始まりの A 甲板まで
-    expect(steps.find((step) => step.text === "大階段を上る")?.arrive).toBe("大階段（A 甲板。Plate IV の外）");
+    expect(steps.find((step) => step.text === "大階段を上る")?.arrive).toBe("大階段（A 甲板）");
     // 最後の上下の道は、着く所が行き先そのもの。行き先は見出しに出ているので、添えない
     expect(steps.at(-1)?.arrive).toBe("");
   });
