@@ -52,6 +52,7 @@ export type Floor = {
 export type FloorStep = {
     number: number;
     text: string;
+    arrive: string;
     x: number;
     y: number;
 };
@@ -85,6 +86,11 @@ export declare function findFloorPath(floor: Floor, from: string, to: string, op
  * 番号の札を置く場所と、並べる文が同じ順になる（図の ①② と文の 1. 2. が食い違わない）。
  *
  * 同じ 2 点を階段とエレベーターの両方が結ぶ施設もあるので、**道を選んだときと同じ `stepFree` を渡す。**
+ *
+ * **上下の道（階段・エスカレーター・エレベーター）の手順には、着く所の名前を `arrive` に添える。**
+ * 同じ道が、途中の階で降りる経路にも通り過ぎる経路にも使われるので、文（`say`）には降りる階を書けない。
+ * そこで、同じ種類の上下の道が続いた最後の点の名前を使う（次の手順の始まりで区切る）。
+ * 着く所が行き先そのものなら添えない（行き先の名前は見出しに出ている）。
  *
  * @param {Floor} floor
  * @param {FloorPoint[]} path

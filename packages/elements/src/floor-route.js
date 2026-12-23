@@ -34,7 +34,7 @@ const WEIGHT = "euclidean";
  * @typedef {{ from: string, to: string, kind: string, say: string, badge: { x: number, y: number } | null }} FloorWay
  * @typedef {{ light: string, dark: string }} FloorImage
  * @typedef {{ viewBox: [number, number, number, number], image: FloorImage | null, points: FloorPoint[], ways: FloorWay[] }} Floor
- * @typedef {{ number: number, text: string, x: number, y: number }} FloorStep
+ * @typedef {{ number: number, text: string, arrive: string, x: number, y: number }} FloorStep
  */
 
 /** @param {unknown} value */
@@ -303,6 +303,11 @@ function lengthOf(a, b) {
  *
  * 同じ 2 点を階段とエレベーターの両方が結ぶ施設もあるので、**道を選んだときと同じ `stepFree` を渡す。**
  *
+ * **上下の道（階段・エスカレーター・エレベーター）の手順には、着く所の名前を `arrive` に添える。**
+ * 同じ道が、途中の階で降りる経路にも通り過ぎる経路にも使われるので、文（`say`）には降りる階を書けない。
+ * そこで、同じ種類の上下の道が続いた最後の点の名前を使う（次の手順の始まりで区切る）。
+ * 着く所が行き先そのものなら添えない（行き先の名前は見出しに出ている）。
+ *
  * @param {Floor} floor
  * @param {FloorPoint[]} path
  * @param {{ stepFree?: boolean }} [options]
@@ -310,16 +315,37 @@ function lengthOf(a, b) {
  */
 export function floorSteps(floor, path, options = {}) {
   const outgoing = waysFrom(usableWays(floor, options));
+  const legs = path.slice(1).map((end, at) => outgoing.get(path[at]?.id ?? "")?.find((candidate) => candidate.to === end.id));
   /** @type {FloorStep[]} */
   const steps = [];
-  for (const [at, start] of path.entries()) {
-    const end = path[at + 1];
-    if (end === undefined) break;
-    const way = outgoing.get(start.id)?.find((candidate) => candidate.to === end.id);
-    if (!way || way.say === "") continue;
+  for (const [at, way] of legs.entries()) {
+    const start = path[at];
+    if (!way || !start || way.say === "") continue;
     // 番号の置き場所は、施設の側（図を描いた側）が決めたものを優先する。図の込み具合は描いた側にしか分からない
     const spot = way.badge ?? start;
-    steps.push({ number: steps.length + 1, text: way.say, x: spot.x, y: spot.y });
+    steps.push({ number: steps.length + 1, text: way.say, arrive: arrivalOf(path, legs, at), x: spot.x, y: spot.y });
   }
   return steps;
+}
+
+const VERTICAL = new Set(["stairs", "escalator", "elevator"]);
+
+/**
+ * 上下の道 `legs[at]` から、同じ種類の上下の道が続いた先の点の名前。上下の道でなければ ""。
+ *
+ * @param {FloorPoint[]} path
+ * @param {(FloorWay | undefined)[]} legs
+ * @param {number} at
+ */
+function arrivalOf(path, legs, at) {
+  const kind = legs[at]?.kind ?? "";
+  if (!VERTICAL.has(kind)) return "";
+  let last = at;
+  for (let next = at + 1; next < legs.length; next++) {
+    const leg = legs[next];
+    if (!leg || leg.kind !== kind || leg.say !== "") break;
+    last = next;
+  }
+  const point = path[last + 1];
+  return point && last + 1 < path.length - 1 ? point.name : "";
 }

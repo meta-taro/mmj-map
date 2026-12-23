@@ -65,12 +65,16 @@ export declare function drawRoute(overlay: SVGElement, drawing: {
     label: string;
     unit: number;
 }): undefined;
+/** 上下の道で着く所の前に置く語 */
+export declare const ARRIVE_LABEL = "\u7740\u304F\u6240\uFF1A";
 /**
  * 手順の文を並べる。**図の番号と同じ順・同じ数**（図の ① と文の 1. が食い違わない）。
+ * 上下の道で着く所があれば、文の下に添える（文には降りる階が書いてないため）。
  *
  * @param {HTMLOListElement} list
- * @param {readonly { text: string }[]} steps
+ * @param {readonly { text: string, arrive?: string }[]} steps
  */
 export declare function renderSteps(list: HTMLOListElement, steps: readonly {
     text: string;
+    arrive?: string;
 }[]): void;

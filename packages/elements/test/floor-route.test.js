@@ -188,9 +188,10 @@ describe("floorSteps（番号の札と手順の文）", () => {
   it("`say` の付いた道の始まりに、1 から順に番号を振る", () => {
     const path = /** @type {NonNullable<ReturnType<typeof findFloorPath>>} */ (findFloorPath(floor, "station", "cafe"));
     expect(floorSteps(floor, path)).toEqual([
-      { number: 1, text: "駅コンコース口から入る", x: 100, y: 700 },
-      { number: 2, text: "階段を上る", x: 400, y: 700 },
-      { number: 3, text: "右へ進むとカフェ", x: 400, y: 400 },
+      { number: 1, text: "駅コンコース口から入る", arrive: "", x: 100, y: 700 },
+      // 上下の道には着く所を添える
+      { number: 2, text: "階段を上る", arrive: "階段（2 階）", x: 400, y: 700 },
+      { number: 3, text: "右へ進むとカフェ", arrive: "", x: 400, y: 400 },
     ]);
   });
 

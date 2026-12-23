@@ -54,6 +54,7 @@ const CSS = `
 .mmj-floor-notice[hidden]{display:none}
 .mmj-floor-steps{margin:0;padding-left:1.6rem}
 .mmj-floor-steps li{margin:.15rem 0}
+.mmj-floor-arrive{display:block;color:var(--mmj-floor-muted)}
 @media (forced-colors: active){.mmj-floor-zoom button{border-color:ButtonText}}
 `;
 
@@ -208,12 +209,22 @@ export function drawRoute(overlay, drawing) {
   overlay.replaceChildren(casing, line, ...arrows, ...goal, ...badges);
 }
 
+/** 上下の道で着く所の前に置く語 */
+export const ARRIVE_LABEL = "着く所：";
+
 /**
  * 手順の文を並べる。**図の番号と同じ順・同じ数**（図の ① と文の 1. が食い違わない）。
+ * 上下の道で着く所があれば、文の下に添える（文には降りる階が書いてないため）。
  *
  * @param {HTMLOListElement} list
- * @param {readonly { text: string }[]} steps
+ * @param {readonly { text: string, arrive?: string }[]} steps
  */
 export function renderSteps(list, steps) {
-  list.replaceChildren(...steps.map((step) => html("li", {}, step.text)));
+  list.replaceChildren(
+    ...steps.map((step) => {
+      const item = html("li", {}, step.text);
+      if (step.arrive) item.append(html("span", { class: "mmj-floor-arrive" }, `${ARRIVE_LABEL}${step.arrive}`));
+      return item;
+    }),
+  );
 }

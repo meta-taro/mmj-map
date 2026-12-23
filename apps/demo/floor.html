@@ -31,6 +31,8 @@
   .floor-btn:hover { border-color: var(--accent); }
   .floor-credit { margin: 1rem 0 0; color: var(--muted); font-size: 0.85rem; }
   .floor-credit a { color: inherit; }
+  .floor-credit[hidden] { display: none; }
+  .floor-tools label { display: inline-flex; gap: 0.5rem; align-items: center; }
 </style>
 </head>
 <body>
@@ -84,12 +86,24 @@
   <mmj-floor id="floor" src="./data/floor-456/routes.json" from="station" to="cafe" theme="dark"></mmj-floor>
 
   <div class="floor-tools">
+    <label>見本
+      <select id="sample" class="floor-btn">
+        <option value="456">架空の複合施設（見本 456）</option>
+        <option value="457">タイタニック号の一等区画（見本 457）</option>
+      </select>
+    </label>
     <button id="theme" class="floor-btn" type="button" aria-pressed="false">明るい図にする</button>
     <span id="picked" aria-live="polite"></span>
   </div>
 
-  <p class="floor-credit">
+  <p class="floor-credit" data-sample="456">
     案内図：<a href="https://github.com/meta-taro/zumen/tree/develop/examples/embed/456">zumen の見本 456</a>（架空の複合施設）。
+  </p>
+  <p class="floor-credit" data-sample="457" hidden>
+    案内図：<a href="https://github.com/meta-taro/zumen/tree/develop/examples/embed/457">zumen の見本 457</a>。
+    The Shipbuilder 1911 年特別号（Internet Archive・Public Domain Mark 1.0）を元に作成。
+    1911 年の図版のとおりで、オリンピック号と共通の図です。完成したタイタニック号と同じかは確かめていません。
+    A 甲板と Boat 甲板は図の外にあり、1912 年の英国難破委員会の報告書の文から置いています。
   </p>
 </main>
 
@@ -104,6 +118,26 @@
     theme.setAttribute('aria-pressed', String(light));
     theme.textContent = light ? '暗い図にする' : '明るい図にする';
   });
+
+  // **見本を切り替える。**図と道の網を差し替えるだけで、部品はそのまま（?sample=457 で開ける）
+  const samples = {
+    456: { from: 'station', to: 'cafe' },
+    457: { from: 'prom-p', to: 'reception' },
+  };
+  const sample = document.getElementById('sample');
+  function showSample(id) {
+    const chosen = samples[id] ? id : '456';
+    sample.value = chosen;
+    floor.setAttribute('from', samples[chosen].from);
+    floor.setAttribute('to', samples[chosen].to);
+    floor.setAttribute('src', `./data/floor-${chosen}/routes.json`);
+    for (const credit of document.querySelectorAll('.floor-credit')) credit.hidden = credit.dataset.sample !== chosen;
+  }
+  sample.addEventListener('change', () => {
+    showSample(sample.value);
+    history.replaceState(null, '', sample.value === '456' ? location.pathname : `?sample=${sample.value}`);
+  });
+  showSample(new URLSearchParams(location.search).get('sample') ?? '456');
 
   // 何を引いたかを画面に出す。**出さないと、道が見つからなくても気づけない**
   floor.addEventListener('mmj-floor-route', (event) => {
