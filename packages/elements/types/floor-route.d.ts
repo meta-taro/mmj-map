@@ -55,6 +55,10 @@ export type FloorStep = {
     arrive: string;
     x: number;
     y: number;
+    way: {
+        from: string;
+        to: string;
+    };
 };
 /**
  * zumen の網を読む。**読めないもの（版違い・viewBox 無し）は null。**

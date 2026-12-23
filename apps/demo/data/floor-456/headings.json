@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "note": "架空の見本の向き（北から右回りの度）。手順の文（「左奥へ」など）と食い違わないように置いた。実際の施設では、施設の側が道ごとに測って渡す。上下の道（エスカレーター・階段・エレベーター）には向きを付けない",
+ "ways": {
+  "station>es1-bot": 105,
+  "station>deck-turn1": 195,
+  "parking>f1-door2": 30,
+  "parking>st-bot": 115,
+  "es1-top>es1-land": 30,
+  "ev1-2>f2-hall": 260,
+  "st-top>st-land": 200,
+  "ev2-2>f2-ev2": 45
+ }
+}

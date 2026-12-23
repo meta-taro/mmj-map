@@ -34,7 +34,12 @@ const WEIGHT = "euclidean";
  * @typedef {{ from: string, to: string, kind: string, say: string, badge: { x: number, y: number } | null }} FloorWay
  * @typedef {{ light: string, dark: string }} FloorImage
  * @typedef {{ viewBox: [number, number, number, number], image: FloorImage | null, points: FloorPoint[], ways: FloorWay[] }} Floor
- * @typedef {{ number: number, text: string, arrive: string, x: number, y: number }} FloorStep
+ */
+
+/**
+ * 手順。`way` はその手順が始まる道（点の id の組）で、道ごとに施設が渡す情報（向きなど）を引く鍵になる。
+ *
+ * @typedef {{ number: number, text: string, arrive: string, x: number, y: number, way: { from: string, to: string } }} FloorStep
  */
 
 /** @param {unknown} value */
@@ -323,7 +328,14 @@ export function floorSteps(floor, path, options = {}) {
     if (!way || !start || way.say === "") continue;
     // 番号の置き場所は、施設の側（図を描いた側）が決めたものを優先する。図の込み具合は描いた側にしか分からない
     const spot = way.badge ?? start;
-    steps.push({ number: steps.length + 1, text: way.say, arrive: arrivalOf(path, legs, at), x: spot.x, y: spot.y });
+    steps.push({
+      number: steps.length + 1,
+      text: way.say,
+      arrive: arrivalOf(path, legs, at),
+      x: spot.x,
+      y: spot.y,
+      way: { from: way.from, to: way.to },
+    });
   }
   return steps;
 }
