@@ -224,3 +224,53 @@ export function fitRoute(path, box, viewBox) {
   const middleY = (Math.max(...ys) + Math.min(...ys)) / 2;
   return keepInside({ scale, x: box.width / 2 - middleX * scale, y: box.height / 2 - middleY * scale }, box);
 }
+
+/** 札を置き直すとき、元の場所のまわりで試す向きの数 */
+const SPREAD_TURNS = 12;
+
+/** 札を置き直すとき、元の場所から何重まで外へ探すか */
+const SPREAD_RINGS = 3;
+
+/**
+ * 番号の札を、**どの 2 つも `gap` 以上離れるように**置き直す。座標と `gap` は同じ単位（図の単位）。
+ * 縮めた図（携帯で上下に長い道を全部見せるとき）では、図の上で離れた札も画面では重なるため。
+ *
+ * 先の番号から順に置き、重なる札だけを元の場所のまわりへずらす（重なった相手から離れる向きを先に試す）。
+ * 離れている札は動かさない。渡した並びは書き換えず、新しい並びを返す。
+ *
+ * @template {XY} T
+ * @param {readonly T[]} spots
+ * @param {number} gap
+ * @returns {T[]}
+ */
+export function spreadBadges(spots, gap) {
+  /** @type {T[]} */
+  const placed = [];
+  for (const spot of spots) placed.push({ ...spot, ...freeSpot(spot, placed, gap) });
+  return placed;
+}
+
+/**
+ * @param {XY} spot
+ * @param {readonly XY[]} placed
+ * @param {number} gap
+ * @returns {XY}
+ */
+function freeSpot(spot, placed, gap) {
+  const clash = (/** @type {XY} */ at) => placed.find((other) => Math.hypot(at.x - other.x, at.y - other.y) < gap);
+  const first = clash(spot);
+  if (!first) return { x: spot.x, y: spot.y };
+  // 重なった相手から離れる向きを 0 度にする。同じ場所なら真下から
+  const away = first.x === spot.x && first.y === spot.y ? Math.PI / 2 : Math.atan2(spot.y - first.y, spot.x - first.x);
+  for (let ring = 1; ring <= SPREAD_RINGS; ring++) {
+    for (let turn = 0; turn < SPREAD_TURNS; turn++) {
+      // 0, +30, -30, +60, -60 … の順に、離れる向きに近いものから試す
+      const step = Math.ceil(turn / 2) * (turn % 2 === 0 ? -1 : 1);
+      const angle = away + (step * 2 * Math.PI) / SPREAD_TURNS;
+      const at = { x: spot.x + Math.cos(angle) * gap * ring, y: spot.y + Math.sin(angle) * gap * ring };
+      if (!clash(at)) return at;
+    }
+  }
+  // どこにも空きが無いほど込んでいれば、元の場所に置く（札を消すより、重なっても出すほうがよい）
+  return { x: spot.x, y: spot.y };
+}

@@ -137,3 +137,16 @@ export declare const FIT_SCALE = 2.5;
  * @returns {View}
  */
 export declare function fitRoute(path: readonly XY[], box: Box, viewBox: [number, number, number, number]): View;
+/**
+ * 番号の札を、**どの 2 つも `gap` 以上離れるように**置き直す。座標と `gap` は同じ単位（図の単位）。
+ * 縮めた図（携帯で上下に長い道を全部見せるとき）では、図の上で離れた札も画面では重なるため。
+ *
+ * 先の番号から順に置き、重なる札だけを元の場所のまわりへずらす（重なった相手から離れる向きを先に試す）。
+ * 離れている札は動かさない。渡した並びは書き換えず、新しい並びを返す。
+ *
+ * @template {XY} T
+ * @param {readonly T[]} spots
+ * @param {number} gap
+ * @returns {T[]}
+ */
+export declare function spreadBadges<T extends XY>(spots: readonly T[], gap: number): T[];

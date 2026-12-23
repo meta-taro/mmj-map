@@ -14,6 +14,7 @@ import {
   routeArrows,
   routeLine,
   routeTitle,
+  spreadBadges,
   zoomAt,
 } from "../src/floor-view.js";
 
@@ -198,5 +199,41 @@ describe("fitRoute（狭い枠では、はじめから道のまわりを広げ�
   it("図の端の道でも、図の外の余白は見せない", () => {
     const view = fitRoute([{ x: 0, y: 0 }, { x: 50, y: 50 }], box, viewBox);
     expect(view).toMatchObject({ x: 0, y: 0 });
+  });
+});
+
+/**
+ * いちばん近い 2 つの札の間。
+ *
+ * @param {{ x: number, y: number }[]} spots
+ */
+function closest(spots) {
+  return Math.min(...spots.flatMap((a, i) => spots.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
+}
+
+describe("spreadBadges（番号の札を重ならないように置く）", () => {
+
+  it("離れている札は、置き場所を変えない", () => {
+    const spots = [{ x: 0, y: 0 }, { x: 100, y: 0 }];
+    expect(spreadBadges(spots, 25)).toEqual(spots);
+  });
+
+  it("**近すぎる札は、間を空けて置き直す**（縮めた図で ①②③ が 1 つに重なって読めなかった）", () => {
+    const spots = [{ x: 382, y: 1262 }, { x: 432, y: 1263 }, { x: 448, y: 1214 }];
+    const placed = spreadBadges(spots, 140);
+    expect(closest(placed)).toBeGreaterThanOrEqual(140 - 0.01);
+    // 先の番号ほど元の場所に残す（1 番は動かさない）
+    expect(placed[0]).toEqual(spots[0]);
+  });
+
+  it("同じ場所に重なった札も分ける", () => {
+    const placed = spreadBadges([{ x: 10, y: 10 }, { x: 10, y: 10 }, { x: 10, y: 10 }], 20);
+    expect(closest(placed)).toBeGreaterThanOrEqual(20 - 0.01);
+  });
+
+  it("渡した札の並びは書き換えない", () => {
+    const spots = [{ x: 0, y: 0 }, { x: 1, y: 0 }];
+    spreadBadges(spots, 20);
+    expect(spots).toEqual([{ x: 0, y: 0 }, { x: 1, y: 0 }]);
   });
 });

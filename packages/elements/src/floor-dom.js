@@ -5,6 +5,7 @@
  * 広げるときは箱ごと動かすので、図と線がずれない。
  */
 import { ROUTE_DEFAULTS } from "./route.js";
+import { spreadBadges } from "./floor-view.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const STYLE_ID = "mmj-floor-style";
@@ -18,6 +19,9 @@ const LINE_PX = 5;
 const CASING_PX = 9;
 /** 番号の丸の半径と、矢印の大きさ（画面の px）。広げても同じ大きさで見えるよう、描くたびに図の単位へ直す */
 export const BADGE_PX = 11;
+
+/** 札どうしのすき間（画面の px） */
+const BADGE_GAP_PX = 3;
 export const ARROW_PX = 7;
 
 /**
@@ -193,7 +197,8 @@ export function drawRoute(overlay, drawing) {
   const goal = drawing.goal
     ? [svg("circle", { cx: drawing.goal.x, cy: drawing.goal.y, r: px(7), fill: "#FFFFFF", stroke: ROUTE_DEFAULTS.casingColor, "stroke-width": px(3) })]
     : [];
-  const badges = drawing.steps.map((step) => {
+  // 縮めた図では、図の上で離れた札も画面では重なる。画面の上で札 1 つぶん＋すき間を空けて置き直す
+  const badges = spreadBadges(drawing.steps, px(BADGE_PX * 2 + BADGE_GAP_PX)).map((step) => {
     const group = svg("g", { transform: `translate(${step.x} ${step.y})` });
     const text = svg("text", {
       "text-anchor": "middle",
