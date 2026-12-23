@@ -19,6 +19,7 @@
   .ar-row { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; max-width: 40rem; margin: 0 auto; }
   .ar-row + .ar-row { margin-top: 0.5rem; }
   .ar-here { font-weight: 700; }
+  .ar-title { margin: 0 auto 0.5rem; max-width: 40rem; font-size: 0.85rem; font-weight: 400; color: #c9d4df; }
   .ar-note { margin: 0.5rem auto 0; max-width: 40rem; font-size: 0.85rem; color: #c9d4df; }
   .ar-notice { margin: 0.5rem auto 0; max-width: 40rem; padding-left: 0.6rem; border-left: 4px solid #fff; font-weight: 700; }
   .ar-notice[hidden], .ar-arrow[hidden], .ar-btn[hidden] { display: none; }
@@ -26,7 +27,7 @@
     background: #ffffff1a; color: #fff; font: inherit; cursor: pointer; }
   .ar-btn:hover, .ar-btn:focus-visible { border-color: #fff; }
   .ar-btn:disabled { opacity: 0.4; cursor: default; }
-  .ar-btn-main { background: #2b8fd6; border-color: #2b8fd6; font-weight: 700; }
+  .ar-btn-main { background: #1d6fb0; border-color: #1d6fb0; font-weight: 700; }
   select.ar-btn { padding-right: 0.5rem; }
   .ar-center { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
   .ar-arrow { width: min(40vw, 12rem); height: min(40vw, 12rem); filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.6)); transition: transform 0.2s linear; }
@@ -39,15 +40,18 @@
 </head>
 <body>
 
+<a class="skip-link" href="#main">手順へ飛ぶ</a>
+
 <video id="video" class="ar-video" muted playsinline aria-hidden="true"></video>
 
 <div class="ar-center">
   <svg id="arrow" class="ar-arrow" viewBox="-50 -50 100 100" role="img" aria-label="進む向き" hidden>
-    <path d="M0 -44 L30 4 L11 4 L11 40 L-11 40 L-11 4 L-30 4 Z" fill="#2b8fd6" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M0 -44 L30 4 L11 4 L11 40 L-11 40 L-11 4 L-30 4 Z" fill="#1d6fb0" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
   </svg>
 </div>
 
 <header class="ar-top">
+  <h1 class="ar-title">館内の道順をカメラに重ねる（試し）</h1>
   <div class="ar-row">
     <span class="ar-here" id="here">いる所：</span>
     <label>行き先 <select id="goal" class="ar-btn"></select></label>
