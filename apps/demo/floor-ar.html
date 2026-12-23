@@ -29,6 +29,9 @@
   .ar-btn:disabled { opacity: 0.4; cursor: default; }
   .ar-btn-main { background: #1d6fb0; border-color: #1d6fb0; font-weight: 700; }
   select.ar-btn { padding-right: 0.5rem; }
+  /* 床に置いた山形。映像と同じ大きさで敷き、触れない（下の釦を押せるように） */
+  .ar-floor { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .ar-floor polygon { fill: #1d6fb0; stroke: #fff; stroke-width: 3; stroke-linejoin: round; }
   .ar-center { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
   .ar-arrow { width: min(40vw, 12rem); height: min(40vw, 12rem); filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.6)); transition: transform 0.2s linear; }
   .ar-step { margin: 0 auto; max-width: 40rem; font-size: 1.15rem; font-weight: 700; }
@@ -43,6 +46,8 @@
 <a class="skip-link" href="#main">手順へ飛ぶ</a>
 
 <video id="video" class="ar-video" muted playsinline aria-hidden="true"></video>
+
+<svg id="floor" class="ar-floor" aria-hidden="true"></svg>
 
 <div class="ar-center">
   <svg id="arrow" class="ar-arrow" viewBox="-50 -50 100 100" role="img" aria-label="進む向き" hidden>
@@ -79,6 +84,7 @@
   import { NEAREST_EXIT, findFloorPath, floorSteps, readFloor } from './elements/floor-route.js';
   import { EXIT_NOTICE, floorChoices } from './elements/floor-view.js';
   import { compassHeading, headingOfStep, readHeadings, turnBetween, turnWord } from './elements/floor-heading.js';
+  import { floorArrows } from './elements/floor-pose.js';
 
   const $ = (id) => document.getElementById(id);
   const base = './data/floor-456/';
@@ -100,6 +106,8 @@
   let steps = [];
   let at = 0;
   let facing = null;
+  let pose = null;
+  let drawing = false;
 
   function plan() {
     const path = findFloorPath(floor, here.id, $('goal').value);
@@ -131,11 +139,30 @@
     aim();
   }
 
-  // 進む向き（施設が渡した道の向き）を、いま端末が向いている方角から見て、矢印を回す
+  // 床に、進む向きへ山形を並べる。**縦に持っているときだけ**（横にすると画面の上下が変わるため）
+  function drawFloor(target) {
+    const portrait = (screen.orientation?.angle ?? 0) === 0;
+    const arrows = portrait && pose && target !== null
+      ? floorArrows(pose, target, { width: innerWidth, height: innerHeight })
+      : [];
+    const svg = $('floor');
+    svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);
+    svg.replaceChildren(...arrows.map((arrow, index) => {
+      const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      polygon.setAttribute('points', arrow.points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '));
+      polygon.setAttribute('opacity', String(0.95 - index * 0.12));
+      return polygon;
+    }));
+    return { shown: arrows.length > 0, portrait };
+  }
+
+  // 進む向き（施設が渡した道の向き）を、いま端末が向いている方角から見て出す。
+  // 前の床に山形が見えればそれだけ。見えない（向きが違う・空へ向けている）ときは、平らな矢印で回る向きを出す
   function aim() {
     const step = steps[at];
     const target = step ? headingOfStep(step, headings) : null;
     const arrow = $('arrow');
+    const floorView = drawFloor(target);
     if (target === null) {
       arrow.toggleAttribute('hidden', true);
       $('turn').textContent = step ? 'この手順は上下の移動です。矢印は出しません。' : '';
@@ -147,19 +174,26 @@
       return;
     }
     const turn = turnBetween(target, facing);
-    arrow.toggleAttribute('hidden', false);
+    arrow.toggleAttribute('hidden', floorView.shown);
     arrow.style.transform = `rotate(${turn}deg)`;
     $('turn').replaceChildren('進む向き：');
     const word = document.createElement('strong');
     word.textContent = turnWord(turn);
     $('turn').append(word, `（${Math.round(Math.abs(turn))}°）`);
+    if (floorView.shown) $('turn').append('　床の矢印の先へ');
+    else if (!floorView.portrait) $('turn').append('　縦に持つと、床に矢印を出します');
+    else if (Math.abs(turn) <= 30) $('turn').append('　カメラを少し下（床）へ向けてください');
   }
 
   function onOrientation(event) {
     const heading = compassHeading(event);
     if (heading === null) return;
     facing = heading;
-    aim();
+    pose = { alpha: event.alpha, beta: event.beta, gamma: event.gamma, absolute: event.absolute, webkitCompassHeading: event.webkitCompassHeading };
+    // 向きの事象は 1 秒に何十回も来るので、描くのは画面の書き換えごとに 1 回
+    if (drawing) return;
+    drawing = true;
+    requestAnimationFrame(() => { drawing = false; aim(); });
   }
 
   const notes = new Map();
@@ -209,6 +243,7 @@
   $('prev').addEventListener('click', () => { at = Math.max(0, at - 1); show(); });
   $('next').addEventListener('click', () => { at = Math.min(steps.length - 1, at + 1); show(); });
   $('start').addEventListener('click', start);
+  addEventListener('resize', () => aim());
   plan();
 </script>
 </body>
