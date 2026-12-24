@@ -53,3 +53,66 @@ describe("解析を入れる頁", () => {
     expect(source).toMatch(/gtag\(\s*["']set["']\s*,\s*page\s*\)/);
   });
 });
+
+/** 頁の正規の URL */
+const canonical = (text: string) => /<link rel="canonical" href="([^"]+)">/.exec(text)?.[1];
+
+/**
+ * 検索に頁ごとの中身を伝える印。**どれも正規の URL（canonical）と同じ住所を指す**。
+ * 住所が食い違うと、検索はどちらが本物か決められず、両方を落とすことがある。
+ */
+describe("検索に向けた頁の印", () => {
+  const pages = readdirSync(demo).filter((name) => name.endsWith(".html"));
+  const html = (name: string) => readFileSync(join(demo, name), "utf8");
+  const indexed = pages.filter((name) => !html(name).includes('name="robots" content="noindex"'));
+
+  it("索引に載せる頁は全部、正規の URL を持つ", () => {
+    expect(indexed.filter((name) => canonical(html(name)) === undefined)).toEqual([]);
+  });
+
+  it("言語の印（hreflang の ja と x-default）が正規の URL を指す", () => {
+    const wrong = indexed.filter((name) => {
+      const text = html(name);
+      const url = canonical(text);
+      return (
+        !text.includes(`<link rel="alternate" hreflang="ja" href="${url}">`) ||
+        !text.includes(`<link rel="alternate" hreflang="x-default" href="${url}">`)
+      );
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  it("robots の meta で、索引に載せてよいことと、大きな絵を出してよいことを伝える", () => {
+    const missing = indexed.filter(
+      (name) => !html(name).includes('<meta name="robots" content="index, follow, max-image-preview:large">'),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it("頁ごとに自分の共有カード（og/頁の名前.jpg・1200×630）を指す。トップだけは製品のカード", () => {
+    const wrong = indexed.filter((name) => {
+      const text = html(name);
+      const card = name === "index.html" ? "og.png" : `og/${name.replace(/\.html$/, "")}.jpg`;
+      const url = `https://meta-taro.github.io/mmj-map/${card}`;
+      return (
+        !text.includes(`<meta property="og:image" content="${url}">`) ||
+        !text.includes(`<meta name="twitter:image" content="${url}">`) ||
+        !text.includes('<meta name="twitter:card" content="summary_large_image">') ||
+        !text.includes('<meta property="og:image:width" content="1200">') ||
+        !/<meta property="og:image:alt" content="[^"]+">/.test(text)
+      );
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  it("頁ごとの構造化データ（JSON-LD）が、正規の URL と頁の題を持つ", () => {
+    const wrong = indexed.filter((name) => {
+      const text = html(name);
+      const blocks = [...text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(
+        (match) => JSON.parse(match[1] ?? "{}") as { url?: string; name?: string },
+      );
+      return !blocks.some((block) => block.url === canonical(text) && typeof block.name === "string");
+    });
+    expect(wrong).toEqual([]);
+  });
+});

@@ -27,8 +27,8 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 /** axe の本体。頁ごとに読み込んで走らせる（依存はこの 1 つだけ。開発用で配布物には入らない） */
 const AXE = axeExpression(readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8"));
 
-/** **撮るためだけの頁は見ない。**`og.html` は 1200x630 の社交カードで、人は開かない */
-const SKIP = new Set(["og.html"]);
+/** **撮るためだけの頁は見ない。**`og.html`・`og-card.html` は 1200x630 の共有カードの版下で、人は開かない */
+const SKIP = new Set(["og.html", "og-card.html"]);
 
 /**
  * 頁ごとに、この規則だけ外す。**理由を書かずに増やさないこと。**

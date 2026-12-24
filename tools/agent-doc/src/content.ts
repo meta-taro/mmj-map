@@ -74,7 +74,7 @@ const absolute = (site: string, path: string): string =>
   /^https?:\/\//i.test(path) ? path : `${site.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
 
 /** 索引に入れない頁。**見本を作るための版下**（SNS カードを撮るだけの頁） */
-const NOT_INDEXED = new Set(["og.html"]);
+const NOT_INDEXED = new Set(["og.html", "og-card.html"]);
 
 /**
  * `sitemap.xml` を組む。

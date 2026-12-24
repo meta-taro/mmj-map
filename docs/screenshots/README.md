@@ -344,3 +344,19 @@ pnpm shot -- "http://localhost:8787/og.html" apps/demo/og.png --size=1200x630
 （**消さない・薄くしない**。背景 `#14161a` に文字 `#d8dce1` で 12:1 あります）。
 これは公開デモの各頁でも同じ見え方をしますが、**地図そのものの見た目は `DESIGN.md` の領域**
 なので、製品側には手を入れていません。
+
+## 頁ごとの共有カード — `apps/demo/og/*.jpg`（2026-12-25）
+
+トップ以外の頁は、**その頁の画面を地にして、下の帯に頁の題を載せた 1 枚**です。
+版下は `apps/demo/og-card.html` で、`?page=` に渡した頁を枠の中に出し、題は頁の `<title>` から取ります。
+
+```bash
+pnpm serve
+pnpm shot -- "http://localhost:8787/og-card.html?page=route.html" apps/demo/og/route.jpg --size=1200x630 --jpeg=74
+```
+
+- **帯は画面の下に足し、画面の上には重ねません**。重ねると右下の `© OpenStreetMap contributors` が隠れます
+- 頁の頭（題と頁の一覧）は枠の上へ押し出しています。題は帯に出すので二重になるためです。
+  **消すと、頭の行を前提にした配置の頁で地図の高さが 0 になります**（世界の頁で実測）
+- **どの頁も自分のカードを指すこと**を `tools/asset-check/test/analytics.test.ts` が見ています。
+  入れる前は 10 頁が、カードが無いか、ほかの頁のカードを借りていました

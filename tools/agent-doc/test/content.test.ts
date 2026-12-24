@@ -118,6 +118,10 @@ describe("buildSitemap", () => {
   it("og.html は入れない", () => {
     expect(buildSitemap(site, ["index.html", "og.html"])).not.toContain("og.html");
   });
+
+  it("頁ごとの共有カードの版下（og-card.html）も入れない", () => {
+    expect(buildSitemap(site, ["index.html", "og-card.html"])).not.toContain("og-card.html");
+  });
 });
 
 describe("stalePins", () => {
