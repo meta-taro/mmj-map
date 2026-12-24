@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 
 import { type Finding, type PageReport, report, runChecks } from "./checks.js";
 import { type AxeViolation, axeExpression, axeFindings, countByImpact, readAxe } from "./axe.js";
+import { ACTIVE_EXPRESSION, TAB_PRESSES, keyboardFindings } from "./keyboard.js";
 import { PROBE, readProbe } from "./probe.js";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -209,6 +210,8 @@ let seen = 0;
 let pinsMeasured = 0;
 let textsMeasured = 0;
 let ringsMeasured = 0;
+/** 送った Tab の数。**0 ならキーボードの閉じ込めは見ていない** */
+let tabsSent = 0;
 /** 頁と幅ごとの axe の違反の数。**測れなかった頁は null**（0 件と取り違えない） */
 const axeCounts: { page: string; width: number; counts: ReturnType<typeof countByImpact> | null }[] = [];
 
@@ -280,6 +283,20 @@ for (const size of widths) {
       axeCounts.push({ page: name, width: size.width, counts: countByImpact(violations) });
       found.push(...axeFindings(name, size.width, violations).filter((finding) => !exempt?.has(finding.rule)));
     }
+
+    // **本物の Tab を送って、焦点が移った先を記録する。**閉じ込め（同じ所から出られない）を見る
+    await send("Runtime.evaluate", { expression: "document.activeElement?.blur(); window.scrollTo(0, 0)" }, session);
+    const visited: string[] = [];
+    for (let press = 0; press < TAB_PRESSES; press++) {
+      const key = { key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 };
+      await send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...key }, session);
+      await send("Input.dispatchKeyEvent", { type: "keyUp", ...key }, session);
+      const active = (await send("Runtime.evaluate", { expression: ACTIVE_EXPRESSION, returnByValue: true }, session))
+        .result as { result?: { value?: unknown } };
+      visited.push(String(active?.result?.value ?? "none"));
+    }
+    tabsSent += visited.length;
+    found.push(...keyboardFindings(name, size.width, visited).filter((finding) => !exempt?.has(finding.rule)));
   }
 }
 
@@ -287,6 +304,7 @@ console.log(report(seen, found));
 console.log(`吹き出しを測った数: ${pinsMeasured}（0 なら地図が出ておらず、ピンのずれは見ていません）`);
 console.log(`文字の濃さを測った数: ${textsMeasured}（色と大きさの組ごと。後ろが絵や地図の文字は測っていません）`);
 console.log(`焦点の枠を測った数: ${ringsMeasured}（枠の形と色の組ごと。0 ならキーボードの焦点を当てられていません）`);
+console.log(`送った Tab: ${tabsSent}（頁ごとに ${TAB_PRESSES} 回。同じ所に 3 回続けて止まれば閉じ込め）`);
 const measured = axeCounts.filter((row) => row.counts !== null).length;
 console.log(`axe で測った頁: ${measured} / ${axeCounts.length}（頁と幅の組。違反は規則の数で、critical・serious・moderate・minor の順）`);
 for (const row of axeCounts) {

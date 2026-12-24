@@ -1066,3 +1066,16 @@ code[tabindex="0"]:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* **動きを減らす設定を守る**（WCAG 2.3.3）。色の移り・ボタンのずれ・矢印の回りを、その場で切り替える。
+   地図の寄せは MapLibre が自分で止め、部品の自動の再生は部品の側で止めている（motion.js） */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

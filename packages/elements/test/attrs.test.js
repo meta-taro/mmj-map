@@ -7,6 +7,7 @@ import {
   buildMapOptions,
   buildMarkerPopupOptions,
   buildPopupOptions,
+  markerLabel,
   wantsFullscreen,
   buildControlStyle,
   buildLocateOptions,
@@ -113,6 +114,24 @@ describe("buildPopupOptions", () => {
 
   it("独自のクラスを付ける（**MapLibre 全体の見た目を書き換えない**）", () => {
     expect(buildPopupOptions().className).toBe("mmj-popup");
+  });
+});
+
+// 読み上げで、どのピンか分かる名前にする。MapLibre の既定は全部「Map marker」で、並ぶと区別できない
+describe("markerLabel", () => {
+  it("吹き出しの文字をピンの名前にする", () => {
+    expect(markerLabel({ popup: "大阪城", draggable: false, radius: null })).toBe("大阪城");
+  });
+
+  it("吹き出しが無ければ「ピン」", () => {
+    expect(markerLabel({ popup: null, draggable: false, radius: null })).toBe("ピン");
+  });
+
+  it("動かせるピンは、矢印キーで直せることと、動かせる範囲を添える", () => {
+    expect(markerLabel({ popup: "店", draggable: true, radius: null })).toBe("店。矢印キーで位置を直せます（Shift で大きく）");
+    expect(markerLabel({ popup: "店", draggable: true, radius: 30 })).toBe(
+      "店。矢印キーで位置を直せます（Shift で大きく）。元の位置から 30 m まで",
+    );
   });
 });
 

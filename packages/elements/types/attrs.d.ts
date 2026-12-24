@@ -151,6 +151,20 @@ export declare function buildPopupOptions(className?: string, maxWidth?: string)
     maxWidth?: string | undefined;
 };
 /**
+ * ピン（`<mmj-marker>`）の、読み上げで読まれる名前。
+ *
+ * **MapLibre の既定は全部「Map marker」**で、ピンが並ぶとどれがどれか分からない（Tab で回ると同じ名前が続く）。
+ * 吹き出しの文字を名前にし、動かせるピンには矢印キーで直せることと、動かせる範囲を添える。
+ *
+ * @param {{ popup: string | null, draggable: boolean, radius: number | null }} marker
+ * @returns {string}
+ */
+export declare function markerLabel({ popup, draggable, radius }: {
+    popup: string | null;
+    draggable: boolean;
+    radius: number | null;
+}): string;
+/**
  * MapLibre の既定のピン（`<mmj-marker>`）に付ける吹き出しの設定。
  *
  * **持ち上げる量（`offset`）を渡さない。**渡さなければ `Marker#setPopup` が

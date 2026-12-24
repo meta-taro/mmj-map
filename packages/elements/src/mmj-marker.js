@@ -15,7 +15,7 @@
  * 親の地図がまだ出来ていなければ、`mmj-ready` を待ってから付ける。
  * **待たずに付けると、読み込み順で付いたり付かなかったりする**（再現しない不具合になる）。
  */
-import { buildMarkerPopupOptions, parseLngLat } from "./attrs.js";
+import { buildMarkerPopupOptions, markerLabel, parseLngLat } from "./attrs.js";
 import { initialCardState, markerNeedsChrome } from "./card.js";
 import { mountCard } from "./card-dom.js";
 import { buildCircleSpec } from "./circle.js";
@@ -115,6 +115,10 @@ export class MmjMarker extends HTMLElement {
     if (draggable) options.draggable = true;
 
     this.marker = new maplibregl.Marker(options).setLngLat(lngLat);
+    // 読み上げで、どのピンか分かる名前にする（MapLibre の既定は全部「Map marker」）
+    this.marker
+      .getElement()
+      .setAttribute("aria-label", markerLabel({ popup: this.getAttribute("popup"), draggable, radius: null }));
 
     // **写真も文字も、DOM で組む。**`setHTML` は使わない（popup.js の頭に理由）
     const content = buildPopupContent({
@@ -182,10 +186,9 @@ export class MmjMarker extends HTMLElement {
 
     const element = marker.getElement();
     element.tabIndex = 0;
-    const name = this.getAttribute("popup") ?? "ピン";
     element.setAttribute(
       "aria-label",
-      `${name}。矢印キーで位置を直せます（Shift で大きく）${this.radius === null ? "" : `。元の位置から ${this.radius} m まで`}`,
+      markerLabel({ popup: this.getAttribute("popup"), draggable: true, radius: this.radius }),
     );
     element.addEventListener("keydown", (/** @type {KeyboardEvent} */ event) => {
       const step = arrowStep(event.key, event.shiftKey);

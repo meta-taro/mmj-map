@@ -33,7 +33,10 @@
   .floor-credit { margin: 1rem 0 0; color: var(--muted); font-size: 0.85rem; }
   .floor-credit a { color: inherit; }
   .floor-credit[hidden] { display: none; }
-  .floor-tools label { display: inline-flex; gap: 0.5rem; align-items: center; }
+  .floor-tools label { display: inline-flex; gap: 0.5rem; align-items: center; min-width: 0; max-width: 100%; white-space: nowrap; }
+  /* 選ぶ欄は、いちばん長い見本の名前に合わせて広がる。幅 320px では頁ごと横へはみ出したので、入れ物の幅で止める
+     （min-width だけでは止まらない。select の最小の幅は中身で決まるため、width で割合にする） */
+  .floor-tools select { width: 100%; min-width: 0; max-width: 100%; }
   .floor-link { display: inline-flex; align-items: center; text-decoration: none; }
 </style>
 </head>

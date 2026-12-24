@@ -2434,7 +2434,7 @@ slides?.go(2);
 |---|---|
 | `@mmj-map/elements` | `MmjChart` `MmjCircle` `MmjCluster` `MmjFill` `MmjFloor` `MmjJourney` `MmjLines` `MmjMap` `MmjMarker` `MmjNearby` `MmjPoi` `MmjRaster` `MmjRoute` `MmjRouteEditor` `MmjSlides` `MmjTimeline` `MmjTrack` `MmjTyphoon` |
 | `@mmj-map/elements/area` | `distanceToArea` |
-| `@mmj-map/elements/attrs` | `POPUP_COLORS` `applyTilesUrl` `buildControlStyle` `buildLocateOptions` `buildMapOptions` `buildMarkerPopupOptions` `buildPopupOptions` `buildPopupStyle` `hashOverridesPitch` `parseLngLat` `parsePitch` `parseZoom` `resolveStyleUrls` `wantsFullscreen` |
+| `@mmj-map/elements/attrs` | `POPUP_COLORS` `applyTilesUrl` `buildControlStyle` `buildLocateOptions` `buildMapOptions` `buildMarkerPopupOptions` `buildPopupOptions` `buildPopupStyle` `hashOverridesPitch` `markerLabel` `parseLngLat` `parsePitch` `parseZoom` `resolveStyleUrls` `wantsFullscreen` |
 | `@mmj-map/elements/journey` | `JOURNEY_MODES` `describeLeg` `describeTotals` `journeyBounds` `journeyRows` `journeyStops` `journeyTotals` `legMinutes` `legPath` `parseJourney` |
 | `@mmj-map/elements/timetable` | `buildTimetable` `nextDepartures` |
 | `@mmj-map/elements/track` | `TRACK_SPEEDS` `autoSpeed` `formatClock` `nextSpeed` `positionAt` `readTrack` `speedAt` `trackFromGeoJson` `trackFromGpx` `trackSpan` `trailTo` |
