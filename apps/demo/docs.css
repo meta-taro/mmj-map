@@ -150,7 +150,9 @@ body.doc-page {
 .doc-anchor {
   margin-right: 0.4rem;
   color: var(--line);
-  text-decoration: none;
+  /* 本文の中のリンクは、色だけでなく下線でも分かるようにする（axe の link-in-text-block） */
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .doc h2:hover .doc-anchor,
@@ -173,6 +175,13 @@ body.doc-page {
   border-radius: 8px;
   background: var(--code);
   line-height: 1.55;
+}
+
+/* 横に流れるコードの枠は Tab で届く（矢印で送れる）。届いた所が見えるように枠を出す */
+.doc pre:focus-visible,
+.doc table:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .doc pre code {

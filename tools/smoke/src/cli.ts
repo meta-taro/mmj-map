@@ -11,16 +11,20 @@
  * 依存は足していない。Node の WebSocket と、機械に入っているブラウザの CDP だけ。
  */
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { type Finding, type PageReport, report, runChecks } from "./checks.js";
+import { type AxeViolation, axeExpression, axeFindings, countByImpact, readAxe } from "./axe.js";
 import { PROBE, readProbe } from "./probe.js";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+/** axe の本体。頁ごとに読み込んで走らせる（依存はこの 1 つだけ。開発用で配布物には入らない） */
+const AXE = axeExpression(readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8"));
 
 /** **撮るためだけの頁は見ない。**`og.html` は 1200x630 の社交カードで、人は開かない */
 const SKIP = new Set(["og.html"]);
@@ -205,6 +209,8 @@ let seen = 0;
 let pinsMeasured = 0;
 let textsMeasured = 0;
 let ringsMeasured = 0;
+/** 頁と幅ごとの axe の違反の数。**測れなかった頁は null**（0 件と取り違えない） */
+const axeCounts: { page: string; width: number; counts: ReturnType<typeof countByImpact> | null }[] = [];
 
 for (const size of widths) {
   const phone = size.width < 500;
@@ -262,6 +268,18 @@ for (const size of widths) {
     ringsMeasured += probe.rings.length;
     const exempt = EXEMPT.get(name);
     found.push(...runChecks(page).filter((finding) => !exempt?.has(finding.rule)));
+
+    const axeResult = (
+      await send("Runtime.evaluate", { expression: AXE, returnByValue: true, awaitPromise: true }, session)
+    ).result as { result?: { value?: unknown } };
+    const violations: AxeViolation[] | null = readAxe(axeResult?.result?.value);
+    if (violations === null) {
+      found.push({ rule: "axe", detail: `${name} @${size.width}: axe で測れませんでした` });
+      axeCounts.push({ page: name, width: size.width, counts: null });
+    } else {
+      axeCounts.push({ page: name, width: size.width, counts: countByImpact(violations) });
+      found.push(...axeFindings(name, size.width, violations).filter((finding) => !exempt?.has(finding.rule)));
+    }
   }
 }
 
@@ -269,6 +287,14 @@ console.log(report(seen, found));
 console.log(`吹き出しを測った数: ${pinsMeasured}（0 なら地図が出ておらず、ピンのずれは見ていません）`);
 console.log(`文字の濃さを測った数: ${textsMeasured}（色と大きさの組ごと。後ろが絵や地図の文字は測っていません）`);
 console.log(`焦点の枠を測った数: ${ringsMeasured}（枠の形と色の組ごと。0 ならキーボードの焦点を当てられていません）`);
+const measured = axeCounts.filter((row) => row.counts !== null).length;
+console.log(`axe で測った頁: ${measured} / ${axeCounts.length}（頁と幅の組。違反は規則の数で、critical・serious・moderate・minor の順）`);
+for (const row of axeCounts) {
+  if (row.counts === null || Object.values(row.counts).some((count) => count > 0)) {
+    const counts = row.counts === null ? "測れず" : Object.values(row.counts).join(" / ");
+    console.log(`  ${row.page} @${row.width}: ${counts}`);
+  }
+}
 
 ws.close();
 chrome.kill();

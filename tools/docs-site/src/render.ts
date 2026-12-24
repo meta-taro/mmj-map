@@ -57,7 +57,9 @@ export function renderMarkdown(markdown: string, src: string, pages: readonly Pa
         const id = escapeHtml(slug(text));
         if (token.depth === 2) toc.push({ id, text });
         const h = `h${token.depth}`;
-        return `<${h} id="${id}"><a class="doc-anchor" href="#${id}" aria-hidden="true">#</a>${inner}</${h}>\n`;
+        // **読み上げから隠さず、名前を付ける。**隠したリンクにも Tab で止まるので、名前の無い所に焦点が行く（axe の aria-hidden-focus）
+        const label = escapeHtml(`「${text}」の節へのリンク`);
+        return `<${h} id="${id}"><a class="doc-anchor" href="#${id}" aria-label="${label}">#</a>${inner}</${h}>\n`;
       },
       link(this: Inline, token: Tokens.Link) {
         const href = rewriteHref(token.href, src, pages);
@@ -75,6 +77,10 @@ export function renderMarkdown(markdown: string, src: string, pages: readonly Pa
     },
   });
 
-  const html = marked.parse(markdown, { async: false });
+  // **横に流れるコードの枠と表に、キーボードで届くようにする**（axe の scrollable-region-focusable）
+  const html = marked
+    .parse(markdown, { async: false })
+    .replaceAll("<pre>", '<pre tabindex="0">')
+    .replaceAll("<table>", '<table tabindex="0">');
   return { html, toc };
 }

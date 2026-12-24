@@ -136,7 +136,7 @@
       </div>
       <figure class="lp-chip">
         <figcaption>この地図の全ソース</figcaption>
-        <pre><code>&lt;mmj-map tiles="./tiles/demo.pmtiles"
+        <pre tabindex="0"><code>&lt;mmj-map tiles="./tiles/demo.pmtiles"
          style-url="./styles/modern-dark.json"
          center="135.5023,34.6937" zoom="12"&gt;&lt;/mmj-map&gt;</code></pre>
       </figure>
@@ -263,7 +263,7 @@
     <ol class="lp-steps">
       <li>
         <h3>部品を入れる</h3>
-        <pre><code>pnpm add @mmj-map/elements</code></pre>
+        <pre tabindex="0"><code>pnpm add @mmj-map/elements</code></pre>
         <p>素の ES モジュールで、<strong>ビルド工程はありません</strong>。コピーでも動きます。</p>
       </li>
       <li>
@@ -273,7 +273,7 @@
       </li>
       <li>
         <h3>タイルを用意する</h3>
-        <pre><code>pnpm tiles:extract -- demo</code></pre>
+        <pre tabindex="0"><code>pnpm tiles:extract -- demo</code></pre>
         <p><strong>ここだけは自分で置きます。</strong>配信されたタイルはありません。
           上流 138 GB のうち必要な範囲だけを HTTP Range で取るので、
           1 地域あたり数十秒・数十 MB です。</p>

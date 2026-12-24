@@ -19,6 +19,24 @@ describe("renderMarkdown", () => {
     expect(toc).toEqual([{ id: "rail-colors", text: "rail-colors" }]);
   });
 
+  // axe の serious（aria-hidden-focus）: 読み上げから隠したリンクに Tab で止まると、名前の無い所に焦点が行く
+  it("gives the heading link a name instead of hiding it from screen readers", () => {
+    const { html } = renderMarkdown("# 題\n\n## 使い方\n", "docs/x.md", []);
+    expect(html).not.toContain('aria-hidden="true"');
+    expect(html).toContain('aria-label="「使い方」の節へのリンク"');
+  });
+
+  // axe の serious（scrollable-region-focusable）: 横に流れるコードを、キーボードで送れるようにする
+  it("lets the keyboard reach code blocks that scroll sideways", () => {
+    const { html } = renderMarkdown("# 題\n\n```sh\npnpm add @mmj-map/elements\n```\n", "docs/x.md", []);
+    expect(html).toContain('<pre tabindex="0">');
+  });
+
+  it("lets the keyboard reach tables that scroll sideways", () => {
+    const { html } = renderMarkdown("# 題\n\n| 属性 | 意味 |\n|---|---|\n| a | b |\n", "docs/x.md", []);
+    expect(html).toContain('<table tabindex="0">');
+  });
+
   it("drops the first # heading (the page frame shows the title once)", () => {
     expect(renderMarkdown("# 題\n\n本文\n", "docs/x.md", []).html).not.toContain("題");
   });
