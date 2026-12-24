@@ -10,13 +10,35 @@ import { escapeHtml, type Rendered } from "./render.js";
 const SITE = "https://meta-taro.github.io/mmj-map/";
 const REPO_BLOB = "https://github.com/meta-taro/mmj-map/blob/develop/";
 
+/**
+ * 検索に頁の中身を伝える構造化データ。
+ */
+function articleData(title: string, description: string, url: string): string {
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    name: title,
+    headline: title,
+    description,
+    url,
+    inLanguage: "ja",
+    isPartOf: { "@type": "WebSite", name: "MMJ", url: SITE },
+    about: { "@type": "SoftwareApplication", name: "MMJ", url: SITE },
+  };
+  // `<` を \u003c に直す（`</script>` で頁の解釈が切れず、本文の `<mmj-map>` も要素に見えない）
+  return JSON.stringify(data, null, 2).replaceAll("<", "\\u003c");
+}
+
 function head(title: string, description: string, path: string): string {
   const t = escapeHtml(title);
   const d = escapeHtml(description);
+  const url = `${SITE}${path}`;
   return `<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<!-- 頁の表示だけを数える（送るのは頁の住所だけ。決めたことは docs/decisions.md） -->
+<script type="module" src="../analytics.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${t}</title>
 <meta name="description" content="${d}">
@@ -25,8 +47,21 @@ function head(title: string, description: string, path: string): string {
 <meta property="og:description" content="${d}">
 <meta property="og:site_name" content="MMJ">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:url" content="${SITE}${path}">
-<link rel="canonical" href="${SITE}${path}">
+<meta property="og:url" content="${url}">
+<!-- 文書には地図の画面が無いので、共有のカードはトップと同じ 1 枚 -->
+<meta property="og:image" content="${SITE}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MMJ の地図のカード。大阪市街の暗色の地図に、製品の名前が書かれている">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${SITE}og.png">
+<link rel="canonical" href="${url}">
+<link rel="alternate" hreflang="ja" href="${url}">
+<link rel="alternate" hreflang="x-default" href="${url}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<script type="application/ld+json">
+${articleData(title, description, url)}
+</script>
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../demo.css">
 <link rel="stylesheet" href="../docs.css">

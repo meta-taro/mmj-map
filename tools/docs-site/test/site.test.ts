@@ -114,6 +114,28 @@ describe("page frame", () => {
     expect(html).toContain('<link rel="canonical" href="https://meta-taro.github.io/mmj-map/docs/elements.html">');
   });
 
+  it("counts page views like the demo pages (only the page address is sent)", () => {
+    expect(html).toContain('<script type="module" src="../analytics.js"></script>');
+    expect(renderIndex(PAGES)).toContain('<script type="module" src="../analytics.js"></script>');
+  });
+
+  it("tells search the language, that it may be indexed, and what the page is", () => {
+    const url = "https://meta-taro.github.io/mmj-map/docs/elements.html";
+    expect(html).toContain(`<link rel="alternate" hreflang="ja" href="${url}">`);
+    expect(html).toContain(`<link rel="alternate" hreflang="x-default" href="${url}">`);
+    expect(html).toContain('<meta name="robots" content="index, follow, max-image-preview:large">');
+    const block = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "{}";
+    const data = JSON.parse(block) as { "@type"?: string; url?: string; name?: string };
+    expect(data["@type"]).toBe("TechArticle");
+    expect(data.url).toBe(url);
+    expect(data.name).toBe(/<title>(.*?)<\/title>/.exec(html)?.[1]);
+  });
+
+  it("shares with the site's card", () => {
+    expect(html).toContain('<meta property="og:image" content="https://meta-taro.github.io/mmj-map/og.png">');
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
+  });
+
   it("lists every page on the index", () => {
     const index = renderIndex(PAGES);
     for (const p of PAGES) expect(index).toContain(`href="./${p.out}"`);
