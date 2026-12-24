@@ -32,9 +32,9 @@ function start() {
   const gtag = function () { layer.push(arguments); };
   const page = { page_location: pageAddress(location.href), page_referrer: pageAddress(document.referrer) };
   gtag("js", new Date());
-  // **`config` に渡すだけでは、あとの送信（スクロールなど）に `?` の先が残る。**`set` で全部に効かせる。
-  // ただし最初の頁の表示だけは、gtag が読み込んだ時点の URL で送り、ここでは外せない
-  // （2026-12-25 に本番で送られた中身を見て確かめた）。そこは解析の側の設定で外す（D-047）
+  // **gtag が自分で送るもの（頁の表示・スクロール）は、ここで渡した住所を使わず、いまの URL を送る。**
+  // 2026-12-25 に本番で送られた中身を見て確かめた（`set` でも `send_page_view: false` でも残った）。
+  // `?` の先は解析の側の設定（データの秘匿化）で外す（D-047）。ここで渡すのは、それ以外の送信のため
   gtag("set", page);
   gtag("config", MEASUREMENT_ID, page);
   const script = document.createElement("script");

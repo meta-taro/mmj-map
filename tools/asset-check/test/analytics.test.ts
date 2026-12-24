@@ -49,7 +49,7 @@ describe("解析を入れる頁", () => {
     const source = readFileSync(join(demo, "analytics.js"), "utf8");
     expect(source).not.toMatch(/gtag\(\s*["']event["']/);
     expect(source).toContain("page_location");
-    // config に渡すだけでは、スクロールなどあとの送信に `?` の先が残る（本番で確かめた）
+    // gtag が自分で送るもの以外にも住所を効かせる（gtag 自身の送信は解析の側の設定で外す・D-047）
     expect(source).toMatch(/gtag\(\s*["']set["']\s*,\s*page\s*\)/);
   });
 });
