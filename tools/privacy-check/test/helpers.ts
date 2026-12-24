@@ -23,11 +23,21 @@ export interface Fixture {
   cleanup(): void;
 }
 
+/**
+ * 親の `GIT_*` を外した環境。**commit の hook の中で走ると、git が `GIT_INDEX_FILE` などを渡してくる。**
+ * そのまま使い捨てのリポで `git add` すると、本物の commit の index に書き込んでしまう
+ * （`git commit -a` の hook で、無い `docs/env.md` を検査が読みに行って落ちた）。
+ */
+export function isolatedEnv(extra: Readonly<Record<string, string>> = {}): NodeJS.ProcessEnv {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+  return { ...env, ...extra };
+}
+
 function git(dir: string, args: readonly string[], env?: Record<string, string>): string {
   return execFileSync("git", args, {
     cwd: dir,
     encoding: "utf8",
-    env: { ...process.env, ...env },
+    env: isolatedEnv(env),
   }).trim();
 }
 
@@ -77,7 +87,7 @@ export function runCheck(
   const r = spawnSync("bash", [SCRIPT, ...args], {
     cwd: fixture.dir,
     encoding: "utf8",
-    env: { ...process.env, ...env },
+    env: isolatedEnv(env),
   });
   return {
     status: r.status ?? -1,
