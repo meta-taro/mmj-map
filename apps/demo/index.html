@@ -86,7 +86,7 @@
     { "@type": "Question", "name": "Google マップから乗り換えると安くなりますか。",
       "acceptedAnswer": { "@type": "Answer", "text": "安くするための道具ではありません。座標の取得元が「その提供者の地図の上に表示すること」を条件にしている場合、ベース地図だけを差し替えることはできません。" } },
     { "@type": "Question", "name": "React や Vue でも使えますか。",
-      "acceptedAnswer": { "@type": "Answer", "text": "部品は HTML の要素なので、そのまま置けます。専用の包みはまだ書いていません。" } },
+      "acceptedAnswer": { "@type": "Answer", "text": "使えます。部品は HTML の要素なのでそのまま置けますが、React には @mmj-map/react、Vue には @mmj-map/vue という薄い包みもあり、属性とイベントを各々の書き方で受け渡せます。" } },
     { "@type": "Question", "name": "日本語のラベルはどう出ますか。",
       "acceptedAnswer": { "@type": "Answer", "text": "見ている人の端末のフォントで描きます。そのため、字の形は端末ごとに変わります。" } },
     { "@type": "Question", "name": "表示で守ることはありますか。",
@@ -315,10 +315,11 @@
     <!-- 表（.lp-table）にしない。あれは数字の列を折り返さない作りで、文章を入れると携帯ではみ出す -->
     <ul class="lp-list">
       <li><strong>済み</strong> —— 地図の部品（目印・自前の点・まとめ・経路・円・重ね・塗り分けほか）、
-        切り出しの道具、配色 6 枚、8 地域の見本、Chrome 拡張</li>
+        切り出しの道具、配色 6 枚、8 地域の見本、Chrome 拡張、React・Vue 向けの薄い包み。
+        全頁を push のたびに axe と Tab で測り、キーボードだけでも使えることを確かめています</li>
       <li><strong>いま</strong> —— 使っている人の要望から直す。自分たちで案を足していくのはやめ、測って出た事実だけで動きます</li>
       <li><strong>次</strong> —— 日本の次の地域のスタイル（台湾・上海・ベトナム・シンガポール）</li>
-      <li><strong>その後</strong> —— React・Vue 向けの薄い包み。<strong>予定で、まだ書いていません</strong></li>
+      <li><strong>その後</strong> —— 1.0。口を固め、導入先が 30 日本番で使い続けたら出します</li>
       <li><strong>決めていない</strong> —— すぐ試せるタイルの配信先を用意するか。
         日本語の字形を自前で配るか（いまは閲覧側のフォントで描いています）</li>
     </ul>
@@ -348,7 +349,9 @@
         <strong>安くするための道具ではありません。</strong>座標の取得元が「その提供者の地図の上に表示すること」を
         条件にしている場合、ベース地図だけを差し替えることはできません</li>
       <li><strong>React や Vue でも使えますか。</strong>
-        部品は HTML の要素なので、そのまま置けます。専用の包みは<strong>まだ書いていません</strong></li>
+        <strong>使えます。</strong>部品は HTML の要素なのでそのまま置けますが、React には
+        <a href="./react.html">@mmj-map/react</a>、Vue には <a href="./vue.html">@mmj-map/vue</a> という薄い包みもあり、
+        属性とイベントを各々の書き方で受け渡せます</li>
       <li><strong>日本語のラベルはどう出ますか。</strong>
         見ている人の端末のフォントで描きます。そのため、<strong>字の形は端末ごとに変わります</strong></li>
       <li><strong>表示で守ることはありますか。</strong>

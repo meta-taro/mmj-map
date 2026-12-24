@@ -225,7 +225,12 @@ There are more, and they are all the kind you find out about by stepping on them
   mixed scripts, rail lines that carry their operator's own colours.
   **The tools are global; the styling is local.** That distinction is the whole design.
 - **UI parts** (marker, popup, cluster, your own POIs, routes, overlays) ship as Web
-  Components. React and Vue wrappers are planned, not written.
+  Components, with thin wrappers for React ([`@mmj-map/react`](packages/react/README.md))
+  and Vue ([`@mmj-map/vue`](packages/vue/README.md)).
+- **Usable without a mouse.** Every demo page is checked on each push with
+  [axe](https://github.com/dequelabs/axe-core) (WCAG 2.2 AA; critical and serious findings
+  fail CI) and by pressing Tab 40 times to make sure focus never gets stuck. Pins, routes
+  and timelines open from the keyboard, and motion stops when the reader asks for less.
 - **No server.** Static hosting plus HTTP Range requests is the whole deployment story.
 
 ## Where it works
@@ -244,6 +249,13 @@ Singapore are next (D-018). **What is per-region is the style, not the code.**
 - **Not a way to cut your existing maps bill.** If your coordinates come from a provider
   whose terms require displaying them on that provider's map, swapping the base map is
   not something you are free to do. Check before you plan around it.
+
+### The demo site counts page views
+
+The demo site (not the npm packages) uses Google Analytics to count which pages are
+viewed. It sends the page address only: no searched places, no values you type, no
+location. The top page explains how to opt out; the reasoning is in
+[`docs/decisions.md`](docs/decisions.md) (D-047).
 
 ## Licence
 
