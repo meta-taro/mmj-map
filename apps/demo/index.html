@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<script type="module" src="./analytics.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MMJ — ここの地図を、手元に</title>
 <meta name="description" content="地球ぜんぶは要りません。舞浜一帯なら 2.0 MB——写真 1 枚より小さい。手元にあるので、つながらなくても出ます。API キーも従量課金も地図サーバーもなし。HTML に置くだけの Web Components です。">
@@ -21,6 +22,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://meta-taro.github.io/mmj-map/og.png">
 <link rel="canonical" href="https://meta-taro.github.io/mmj-map/">
+<!-- Search Console の持ち主の確認。**トップの頁にだけ置く** -->
+<meta name="google-site-verification" content="rkE2Mg0ghcZ-H_UVv6_2hvQBgS3XpRj09SdzxDdAQlQ">
 <link rel="icon" href="./favicon.svg">
 <link rel="stylesheet" href="./vendor/maplibre-gl/maplibre-gl.css">
 <link rel="stylesheet" href="./demo.css">
@@ -388,6 +391,11 @@
     <a href="./venue.html">会場の地図</a>は舞浜で、これだけは <strong>2.0 MB</strong> です。
     <strong>日本全土（2.6 GB）は配っていません。</strong>1 ファイル 100 MB / サイト 1 GB の
     上限に収まらないためで、<strong>自分で切り出せば出せます</strong>。
+  </p>
+  <p class="lp-note" id="analytics">
+    <strong>このデモのサイトは、Google アナリティクスで、どの頁が何回見られたかを数えています</strong>（Cookie を使います）。
+    送るのは頁の住所だけで、地図で探した場所・入力した値・現在地は送りません。npm で配る部品には入っていません。
+    止めるには、<a href="https://tools.google.com/dlpage/gaoptout?hl=ja">Google アナリティクス オプトアウト アドオン</a>を入れるか、このサイトの Cookie を消してください。
   </p>
 </footer>
 
