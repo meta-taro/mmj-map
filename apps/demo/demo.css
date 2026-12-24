@@ -396,6 +396,12 @@ mmj-map,
   overflow-y: auto;
 }
 
+/* 縦に送る入れ物は Tab で届く（中の地図が描けない端末でも、矢印キーで送れるように） */
+.theme-grid:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 .theme-cell {
   position: relative;
   margin: 0;
