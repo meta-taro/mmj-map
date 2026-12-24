@@ -26,11 +26,17 @@ export type OrientationLike = {
 export type View = {
     width: number;
     height: number;
+    top?: number;
+    bottom?: number;
 };
 /** @typedef {[number, number, number]} Vector */
 /** @typedef {[Vector, Vector, Vector]} Matrix */
 /** @typedef {{ alpha: number | null, beta: number | null, gamma: number | null, absolute: boolean, webkitCompassHeading?: number }} OrientationLike */
-/** @typedef {{ width: number, height: number }} View */
+/**
+ * 画面の大きさ（px）。`top`・`bottom` は、上と下の帯が覆う高さ（その下にしか無い山形は返さない）
+ *
+ * @typedef {{ width: number, height: number, top?: number, bottom?: number }} View
+ */
 /**
  * 端末の座標（x が画面の右・y が画面の上・z が画面から手前）を、地面の座標へ移す回転。
  * 列が端末の 3 つの軸を地面の座標で表したもの（W3C の仕様の R = Rz(alpha)·Rx(beta)·Ry(gamma)）。
@@ -41,6 +47,26 @@ export type View = {
  * @returns {Matrix}
  */
 export declare function rotationMatrix(alpha: number, beta: number, gamma: number): Matrix;
+/**
+ * 角度 `previous` を `next` へ `weight`（0〜1）だけ寄せる。北をまたぐときは近いほうを回る。
+ * **iPhone の方位（webkitCompassHeading）は 1 回ごとに数度ゆれる**ので、ずれを毎回ならして使う。
+ * 端末の回転（ジャイロ）は滑らかなので、速い動きはそちらが受け持ち、方位はゆっくり効く。
+ *
+ * @param {number | null} previous
+ * @param {number | null} next
+ * @param {number} weight
+ * @returns {number | null}
+ */
+export declare function blendAngle(previous: number | null, next: number | null, weight: number): number | null;
+/**
+ * 端末の回転と、ならしたずれ `offset` から、いま向いている実際の方角（北から右回りの度）。
+ * 傾きが分からなければ null。
+ *
+ * @param {OrientationLike} event
+ * @param {number} offset
+ * @returns {number | null}
+ */
+export declare function poseHeading(event: OrientationLike, offset: number): number | null;
 /**
  * 回転の北と、実際の北とのずれ（度）。実際の方角の点を、回転の座標へ移すときに引く。
  *
@@ -68,15 +94,18 @@ export declare function projectPoint(matrix: Matrix, point: Vector, view: View):
 } | null;
 /**
  * 進む向き `target`（実際の方角・北から右回りの度）へ床に並べた山形を、画面の上の多角形で返す。
- * 近いものから順。**カメラの前に無い山形と、画面に 1 点も入らない山形は返さない。**
- * 方角が分からなければ空。
+ * 近いものから順。**カメラの前に無い山形と、帯の外の画面に 1 点も入らない山形は返さない。**
+ * 方角が分からなければ空。`options.offset` を渡せば、事象ごとのずれの代わりにそれを使う（{@link blendAngle} でならしたもの）。
  *
  * @param {OrientationLike} event
  * @param {number} target
  * @param {View} view
+ * @param {{ offset?: number | null }} [options]
  * @returns {{ distance: number, points: [number, number][] }[]}
  */
-export declare function floorArrows(event: OrientationLike, target: number, view: View): {
+export declare function floorArrows(event: OrientationLike, target: number, view: View, options?: {
+    offset?: number | null;
+}): {
     distance: number;
     points: [number, number][];
 }[];

@@ -84,7 +84,7 @@
   import { NEAREST_EXIT, findFloorPath, floorSteps, readFloor } from './elements/floor-route.js';
   import { EXIT_NOTICE, floorChoices } from './elements/floor-view.js';
   import { compassHeading, headingOfStep, readHeadings, turnBetween, turnWord } from './elements/floor-heading.js';
-  import { floorArrows } from './elements/floor-pose.js';
+  import { blendAngle, floorArrows, poseHeading, rotationMatrix, yawOffset } from './elements/floor-pose.js';
 
   const $ = (id) => document.getElementById(id);
   const base = './data/floor-456/';
@@ -107,6 +107,9 @@
   let at = 0;
   let facing = null;
   let pose = null;
+  // 実際の北と回転の北とのずれ。iPhone の方位は 1 回ごとに数度ゆれるので、毎回少しずつ寄せる
+  let offset = null;
+  const OFFSET_WEIGHT = 0.08;
   let drawing = false;
 
   function plan() {
@@ -139,11 +142,18 @@
     aim();
   }
 
+  // 上と下の帯が覆う高さ。その下にしか無い山形は描かない（見えないものを描かない）
+  function bandedView() {
+    const top = document.querySelector('.ar-top').getBoundingClientRect().bottom;
+    const bottom = innerHeight - $('main').getBoundingClientRect().top;
+    return { width: innerWidth, height: innerHeight, top, bottom };
+  }
+
   // 床に、進む向きへ山形を並べる。**縦に持っているときだけ**（横にすると画面の上下が変わるため）
   function drawFloor(target) {
     const portrait = (screen.orientation?.angle ?? 0) === 0;
     const arrows = portrait && pose && target !== null
-      ? floorArrows(pose, target, { width: innerWidth, height: innerHeight })
+      ? floorArrows(pose, target, bandedView(), { offset })
       : [];
     const svg = $('floor');
     svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);
@@ -186,10 +196,11 @@
   }
 
   function onOrientation(event) {
-    const heading = compassHeading(event);
-    if (heading === null) return;
-    facing = heading;
+    if (compassHeading(event) === null) return;
     pose = { alpha: event.alpha, beta: event.beta, gamma: event.gamma, absolute: event.absolute, webkitCompassHeading: event.webkitCompassHeading };
+    const fresh = yawOffset(pose, rotationMatrix(pose.alpha, pose.beta, pose.gamma));
+    offset = blendAngle(offset, fresh, OFFSET_WEIGHT);
+    facing = offset === null ? compassHeading(event) : poseHeading(pose, offset) ?? compassHeading(event);
     // 向きの事象は 1 秒に何十回も来るので、描くのは画面の書き換えごとに 1 回
     if (drawing) return;
     drawing = true;

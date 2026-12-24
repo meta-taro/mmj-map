@@ -36,7 +36,11 @@ const FLAT = 1e-6;
 /** @typedef {[number, number, number]} Vector */
 /** @typedef {[Vector, Vector, Vector]} Matrix */
 /** @typedef {{ alpha: number | null, beta: number | null, gamma: number | null, absolute: boolean, webkitCompassHeading?: number }} OrientationLike */
-/** @typedef {{ width: number, height: number }} View */
+/**
+ * 画面の大きさ（px）。`top`・`bottom` は、上と下の帯が覆う高さ（その下にしか無い山形は返さない）
+ *
+ * @typedef {{ width: number, height: number, top?: number, bottom?: number }} View
+ */
 
 /**
  * 端末の座標（x が画面の右・y が画面の上・z が画面から手前）を、地面の座標へ移す回転。
@@ -95,6 +99,39 @@ function arrowDistances(matrix) {
   const start = Math.min(2, Math.max(0.3, ground * 0.5));
   const step = Math.min(1, Math.max(0.35, ground * 0.26));
   return { step, distances: Array.from({ length: ARROW_COUNT }, (_, index) => start + step * index) };
+}
+
+/**
+ * 角度 `previous` を `next` へ `weight`（0〜1）だけ寄せる。北をまたぐときは近いほうを回る。
+ * **iPhone の方位（webkitCompassHeading）は 1 回ごとに数度ゆれる**ので、ずれを毎回ならして使う。
+ * 端末の回転（ジャイロ）は滑らかなので、速い動きはそちらが受け持ち、方位はゆっくり効く。
+ *
+ * @param {number | null} previous
+ * @param {number | null} next
+ * @param {number} weight
+ * @returns {number | null}
+ */
+export function blendAngle(previous, next, weight) {
+  if (previous === null) return next;
+  if (next === null) return previous;
+  const gap = ((((next - previous) % FULL_TURN) + FULL_TURN + HALF_TURN) % FULL_TURN) - HALF_TURN;
+  return (((previous + gap * weight) % FULL_TURN) + FULL_TURN) % FULL_TURN;
+}
+
+/**
+ * 端末の回転と、ならしたずれ `offset` から、いま向いている実際の方角（北から右回りの度）。
+ * 傾きが分からなければ null。
+ *
+ * @param {OrientationLike} event
+ * @param {number} offset
+ * @returns {number | null}
+ */
+export function poseHeading(event, offset) {
+  const { alpha, beta, gamma } = event;
+  if (alpha === null || beta === null || gamma === null) return null;
+  const fromMatrix = facingOfMatrix(rotationMatrix(alpha, beta, gamma));
+  if (fromMatrix === null) return null;
+  return ((((fromMatrix + offset) % FULL_TURN) + FULL_TURN) % FULL_TURN);
 }
 
 /**
@@ -167,23 +204,28 @@ function chevron(bearing, distance, scale) {
  * @param {{ x: number, y: number }} point
  * @param {View} view
  */
-const onScreen = (point, view) => point.x >= 0 && point.x <= view.width && point.y >= 0 && point.y <= view.height;
+const onScreen = (point, view) =>
+  point.x >= 0 &&
+  point.x <= view.width &&
+  point.y >= (view.top ?? 0) &&
+  point.y <= view.height - (view.bottom ?? 0);
 
 /**
  * 進む向き `target`（実際の方角・北から右回りの度）へ床に並べた山形を、画面の上の多角形で返す。
- * 近いものから順。**カメラの前に無い山形と、画面に 1 点も入らない山形は返さない。**
- * 方角が分からなければ空。
+ * 近いものから順。**カメラの前に無い山形と、帯の外の画面に 1 点も入らない山形は返さない。**
+ * 方角が分からなければ空。`options.offset` を渡せば、事象ごとのずれの代わりにそれを使う（{@link blendAngle} でならしたもの）。
  *
  * @param {OrientationLike} event
  * @param {number} target
  * @param {View} view
+ * @param {{ offset?: number | null }} [options]
  * @returns {{ distance: number, points: [number, number][] }[]}
  */
-export function floorArrows(event, target, view) {
+export function floorArrows(event, target, view, options = {}) {
   const { alpha, beta, gamma } = event;
   if (alpha === null || beta === null || gamma === null) return [];
   const matrix = rotationMatrix(alpha, beta, gamma);
-  const offset = yawOffset(event, matrix);
+  const offset = options.offset ?? yawOffset(event, matrix);
   if (offset === null) return [];
   const bearing = target - offset;
   /** @type {{ distance: number, points: [number, number][] }[]} */

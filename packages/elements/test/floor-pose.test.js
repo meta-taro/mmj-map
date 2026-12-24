@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { compassHeading } from "../src/floor-heading.js";
-import { EYE_HEIGHT, floorArrows, projectPoint, rotationMatrix, yawOffset } from "../src/floor-pose.js";
+import {
+  EYE_HEIGHT,
+  blendAngle,
+  floorArrows,
+  poseHeading,
+  projectPoint,
+  rotationMatrix,
+  yawOffset,
+} from "../src/floor-pose.js";
 
 /** @typedef {{ alpha: number | null, beta: number | null, gamma: number | null, absolute: boolean, webkitCompassHeading?: number }} OrientationLike */
 /** @typedef {{ distance: number, points: [number, number][] }} Arrow */
@@ -169,5 +177,49 @@ describe("床に置く矢印（進む向きに並ぶ山形）", () => {
 
   it("方角が分からなければ出さない", () => {
     expect(floorArrows(held(0, { absolute: false }), 0, view)).toEqual([]);
+  });
+});
+
+describe("方角のぶれを抑える（iPhone の方位は 1 回ごとに数度ゆれる）", () => {
+  it("前の値へ、新しい値を少しずつ寄せる", () => {
+    close(blendAngle(10, 20, 0.25) ?? Number.NaN, 12.5, 6);
+  });
+
+  it("北をまたいでも、近いほうへ寄せる（350° と 10° の間は 0°）", () => {
+    close(blendAngle(350, 10, 0.5) ?? Number.NaN, 0, 6);
+    close(blendAngle(10, 350, 0.5) ?? Number.NaN, 0, 6);
+  });
+
+  it("前の値が無ければ新しい値、新しい値が無ければ前の値", () => {
+    expect(blendAngle(null, 40, 0.1)).toBe(40);
+    expect(blendAngle(40, null, 0.1)).toBe(40);
+    expect(blendAngle(null, null, 0.1)).toBeNull();
+  });
+
+  it("渡したずれで山形を置く（事象ごとのずれを使わない）", () => {
+    // 方位は 90（東）と出ているが、ならしたずれは 0。ならしたほうを信じる
+    const event = upright(0, { beta: 70, absolute: false, webkitCompassHeading: 90 });
+    expect(floorArrows(event, 0, view, { offset: 0 }).length).toBeGreaterThanOrEqual(3);
+    expect(floorArrows(event, 90, view, { offset: 0 })).toEqual([]);
+  });
+
+  it("ならしたずれから、いま向いている方角を出す", () => {
+    const event = upright(0, { absolute: false, webkitCompassHeading: 90 });
+    close(poseHeading(event, 90) ?? Number.NaN, 90, 6);
+    close(poseHeading(event, -30) ?? Number.NaN, 330, 6);
+    expect(poseHeading({ ...event, alpha: null }, 90)).toBeNull();
+  });
+});
+
+describe("上と下の帯に隠れる山形は出さない", () => {
+  it("上の帯の下にしか無い山形は返さず、返すものは帯の外に見える所がある", () => {
+    const flat = upright(0, { beta: 8 });
+    const all = floorArrows(flat, 0, view);
+    const banded = floorArrows(flat, 0, { ...view, top: 300, bottom: 200 });
+    expect(banded.length).toBeLessThan(all.length);
+    expect(banded.length).toBeGreaterThanOrEqual(1);
+    for (const arrow of banded) {
+      expect(arrow.points.some(([, y]) => y >= 300 && y <= 844 - 200)).toBe(true);
+    }
   });
 });
