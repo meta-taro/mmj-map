@@ -49,5 +49,7 @@ describe("解析を入れる頁", () => {
     const source = readFileSync(join(demo, "analytics.js"), "utf8");
     expect(source).not.toMatch(/gtag\(\s*["']event["']/);
     expect(source).toContain("page_location");
+    // config に渡すだけでは、スクロールなどあとの送信に `?` の先が残る（本番で確かめた）
+    expect(source).toMatch(/gtag\(\s*["']set["']\s*,\s*page\s*\)/);
   });
 });

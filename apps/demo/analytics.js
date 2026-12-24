@@ -30,11 +30,13 @@ function start() {
   const layer = (globalThis.dataLayer = globalThis.dataLayer ?? []);
   // gtag.js は arguments の形で積まれたものを読む（配列にすると読まれない）
   const gtag = function () { layer.push(arguments); };
+  const page = { page_location: pageAddress(location.href), page_referrer: pageAddress(document.referrer) };
   gtag("js", new Date());
-  gtag("config", MEASUREMENT_ID, {
-    page_location: pageAddress(location.href),
-    page_referrer: pageAddress(document.referrer),
-  });
+  // **`config` に渡すだけでは、あとの送信（スクロールなど）に `?` の先が残る。**`set` で全部に効かせる。
+  // ただし最初の頁の表示だけは、gtag が読み込んだ時点の URL で送り、ここでは外せない
+  // （2026-12-25 に本番で送られた中身を見て確かめた）。そこは解析の側の設定で外す（D-047）
+  gtag("set", page);
+  gtag("config", MEASUREMENT_ID, page);
   const script = document.createElement("script");
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`;
