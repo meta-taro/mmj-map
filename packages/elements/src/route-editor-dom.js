@@ -20,7 +20,7 @@ export const RESIZE_EVENT = "mmj-re-resize";
  * **押す目標は 36px 以上**（指で押すため）。
  *
  * **帯の幅は窓ではなく地図の幅で決める。**右上の拡大縮小のぶん（64px）を空ける。
- * 窓の幅で決めていたので、390px で帯が拡大縮小のボタンに 2px かぶっていた（2026-11-25）。
+ * 窓の幅で決めていたので、390px で帯が拡大縮小のボタンに 2px かぶっていた。
  */
 const CSS = `
 .maplibregl-map:has(.mmj-route-editor-panel) { container-type: inline-size; }
@@ -200,7 +200,7 @@ export function stepForm(step, handlers) {
     preview.hidden = false;
     broken.hidden = true;
     // **写真が入ると欄が伸びる。**吹き出しの向きは開いたときの大きさで決まるので、置き直してもらう。
-    // 置き直さないと、伸びたぶんが地図の下の縁で切れて「この案内を消す」が押せなかった（2026-11-25）
+    // 置き直さないと、伸びたぶんが地図の下の縁で切れて「この案内を消す」が押せなかった
     form.dispatchEvent(new Event(RESIZE_EVENT));
   });
   const showPreview = (/** @type {string} */ url) => {

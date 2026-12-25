@@ -118,7 +118,7 @@ describe("吹き出しとピン", () => {
     expect(rules({ ...ok, pins: [{ ...corner, overflow: 30 }] })).toContain("pin");
   });
 
-  /** 実際に起きたもの: 入力欄で「ABC商店」と打つと「A商店」になった（2026-11-04） */
+  /** 実際に起きたもの: 入力欄で「ABC商店」と打つと「A商店」になった */
   it("頁を開いただけで焦点が吹き出しへ移っていたら止める", () => {
     expect(rules({ ...ok, focusInPopup: true })).toContain("focus");
   });
@@ -141,7 +141,7 @@ describe("runChecks", () => {
 
   /**
    * **実際に起きた不具合を、そのまま試験にしている。**
-   * 2026-09-29 に人から「文字が上に幅を利かせて、体験お邪魔」と言われた状態。
+   * 文字が地図の上に居座っていた状態。
    */
   it("地図より前に 312px（画面の 35%）使っていたら止める", () => {
     expect(rules({ ...ok, stage: { kind: "map-area", top: 312, height: 588 } })).toContain("map-top");

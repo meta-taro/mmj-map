@@ -114,8 +114,7 @@ function round(lon: number, lat: number): [number, number] {
  * 幾何を GeoJSON で出す。**数える道具に、座標を見る出口を付けたもの。**
  *
  * デモに置く経路を**実際の道の上に乗せる**ために要る。
- * 手で折れ線を書くと道を無視した線になり、地図として嘘になる
- * （2026-09-21・人の指摘「道を無視して、線がひかれているのがきになります」）。
+ * 手で折れ線を書くと道を無視した線になり、地図として嘘になる。
  *
  *   pnpm tile:inspect -- dist/tiles/demo.pmtiles 15 28717 13012 --layer=roads --geo --name=御堂筋
  */

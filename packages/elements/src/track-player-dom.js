@@ -75,7 +75,7 @@ export function createPlayer({ duration, speed, onToggle, onSeek, onSpeed }) {
   slider.type = "range";
   slider.min = "0";
   // **目盛りの倍数へ切り上げる。**長さが 5.5 秒なら max も 5.5 秒にすると、つまみは 5 秒の目盛りで止まり終わりへ届かない
-  // （レビューの指摘）。はみ出したぶんは部品の側で終わりに丸める
+  // はみ出したぶんは部品の側で終わりに丸める
   slider.max = String(Math.max(0, Math.ceil(duration / SLIDER_STEP) * SLIDER_STEP));
   slider.step = String(SLIDER_STEP);
   slider.value = "0";

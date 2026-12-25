@@ -148,7 +148,7 @@ export class MmjTrack extends HTMLElement {
       if (!response.ok) throw new Error(`ログを取得できません: ${src} -> HTTP ${response.status}`);
       const track = readTrack(await response.text());
       // **待っている間に外されていたら、何も足さない。**ここで足したものは誰も消さない
-      // 同じ地図でも、外して付け直したあとの読み込みでなければ捨てる（レビューの指摘・2 重に描いて片方が残った）
+      // 同じ地図でも、外して付け直したあとの読み込みでなければ捨てる（2 重に描いて片方が残った）
       if (this.map !== map || this.loads !== load) return;
       this.#draw(map, track);
     } catch (error) {

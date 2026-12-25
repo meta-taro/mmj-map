@@ -64,7 +64,7 @@ export declare function buildMapOptions(input: {
 /**
  * スタイルの中の相対 URL（`glyphs` / `sprite`）を、**スタイルの位置から解いて絶対にする**。
  *
- * **本番でだけ壊れた実例がある**（2026-09-27）。`glyphs` を
+ * **本番でだけ壊れた実例がある**。`glyphs` を
  * `../glyphs/{fontstack}/{range}.pbf` にしたところ、**MapLibre は
  * 「スタイルの位置」ではなく「頁の位置」で相対 URL を解決した**。
  *
@@ -120,7 +120,7 @@ export declare function buildLocateOptions(attribute: string | null | undefined)
  *
  * 頁の一部に置かれた地図は、**周りの文字より小さいことが多い**。
  * 広げる手段が無いと、**指で動かすたびに周りの文字が邪魔をする**
- * （2026-09-29・地図は全画面で見たいもの、という指摘）。
+ * （地図は全画面で見たいもの）。
  *
  * **勝手には出さない。**`locate` と同じで、置く側が決める
  * （地図を並べた頁では、1 枚ずつにボタンが並ぶと騒がしい）。

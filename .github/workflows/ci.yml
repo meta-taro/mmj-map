@@ -33,7 +33,7 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      # lockfile を commit したので frozen に戻した（2026-09-16）。
+      # lockfile を commit したので frozen に戻した。
       # **落ちたら直すのは lockfile 側**で、ここを緩めて通さない。
       - run: pnpm install --frozen-lockfile
 

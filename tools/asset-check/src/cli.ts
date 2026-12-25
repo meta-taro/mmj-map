@@ -114,7 +114,7 @@ for (const file of files) {
 
   // **公開先の base path で壊れる参照を止める。**
   // 手元の配信は `/` 直下なので、絶対パスでも通ってしまう。
-  // 実際にこれで 4 枚のデモが公開先だけ地図を出せなくなった（2026-09-21）。
+  // 実際にこれで 4 枚のデモが公開先だけ地図を出せなくなった。
   for (const hazard of findBasePathHazards(references)) {
     console.error(`NG ${file}:${hazard.line} ${hazard.raw}`);
     console.error("   先頭の / は公開先の base path で壊れます。相対パスにしてください");
@@ -148,7 +148,7 @@ for (const file of files) {
 // データに文章の記法が混ざっていないか。
 //
 // カードは渡された文字をそのまま出すので、データに書いた強調はアスタリスクのまま
-// 画面に出る。実際に見本データへ漏れ、公開デモの決済タブに出ていた（2026-10-05）。
+// 画面に出る。実際に見本データへ漏れ、公開デモの決済タブに出ていた。
 // 強調したいときは HTML で書き、card-rich で項目を名指しすること。
 const dataDir = resolve(repoRoot, "apps/demo/data");
 let marked = 0;

@@ -5,7 +5,7 @@ import { ballOffset, needleOffset } from "../src/machibari.js";
 
 /**
  * 古い書式の filter と読まれる形か。MapLibre は `["==", 値, 値]` のように両辺が式でない比較を
- * 古い書式として読む。実物で `["==", 1, 0]` がそう読まれ、選んだ層が地図に入らなかった（2026-11-06）
+ * 古い書式として読む。実物で `["==", 1, 0]` がそう読まれ、選んだ層が地図に入らなかった
  * @param {unknown} f
  * @returns {boolean}
  */

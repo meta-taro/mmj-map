@@ -3,7 +3,7 @@
  *
  * GitHub Pages は `https://<user>.github.io/<repo>/` の下に置かれる。
  * 手元が `/` 直下だと、`/elements/index.js` のような絶対パス参照が**手元だけ通る**。
- * 実際にこれで 4 枚のデモが公開先だけ地図を出せなくなっていた（2026-09-21）。
+ * 実際にこれで 4 枚のデモが公開先だけ地図を出せなくなっていた。
  */
 import { describe, expect, it } from "vitest";
 

@@ -158,18 +158,30 @@ function git(args) {
   return execFileSync("git", args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 }
 
-/** @param {string} diff @returns {{ file: string; line: number; text: string }[]} */
-function addedLines(diff) {
-  /** @type {{ file: string; line: number; text: string }[]} */
+/** @typedef {{ file: string; line: number; text: string; hunk: number; sign: "+" | "-" }} DiffLine */
+
+/** @param {string} diff @returns {DiffLine[]} */
+function diffLines(diff) {
+  /** @type {DiffLine[]} */
   const out = [];
   let file = "";
   let line = 0;
+  let hunk = 0;
   for (const raw of diff.split("\n")) {
     if (raw.startsWith("+++ ")) file = raw.slice(4).replace(/^b\//, "");
-    else if (raw.startsWith("@@ ")) line = Number(/\+(\d+)/.exec(raw)?.[1] ?? 0);
-    else if (raw.startsWith("+")) out.push({ file, line: line++, text: raw.slice(1) });
+    else if (raw.startsWith("--- ")) continue;
+    else if (raw.startsWith("@@ ")) {
+      line = Number(/\+(\d+)/.exec(raw)?.[1] ?? 0);
+      hunk++;
+    } else if (raw.startsWith("+")) out.push({ file, line: line++, text: raw.slice(1), hunk, sign: "+" });
+    else if (raw.startsWith("-")) out.push({ file, line, text: raw.slice(1), hunk, sign: "-" });
   }
   return out;
+}
+
+/** @param {string} diff */
+function addedLines(diff) {
+  return diffLines(diff).filter((l) => l.sign === "+");
 }
 
 /** @param {{ file: string; line: number; text: string }[]} lines @param {{ index: number; re: RegExp }[]} deny */
@@ -189,21 +201,45 @@ function typeOnly(text) {
   return body === "" || body.startsWith("@");
 }
 
-/** @param {{ file: string; line: number; text: string }[]} lines */
-function countAddedComments(lines) {
-  /** @type {{ file: string; line: number; text: string }[][]} */
+/** @param {DiffLine[]} lines 1 つの塊の、同じ向きの行だけ */
+function countBlocks(lines) {
+  /** @type {DiffLine[][]} */
   const blocks = [];
+  /** @type {DiffLine | undefined} */
+  let prev;
   for (const l of lines) {
-    if (!isComment(l.text, commentStyle(l.file))) continue;
-    const last = blocks.at(-1)?.at(-1);
-    if (last !== undefined && last.file === l.file && last.line === l.line - 1) blocks.at(-1)?.push(l);
-    else blocks.push([l]);
+    const comment = isComment(l.text, commentStyle(l.file));
+    if (comment && prev !== undefined) blocks.at(-1)?.push(l);
+    else if (comment) blocks.push([l]);
+    prev = comment ? l : undefined;
   }
   return blocks.filter((b) => b.some((l) => !typeOnly(l.text))).length;
 }
 
+/**
+ * 足したコメントを数える。差分の塊ごとに、足した数から消した数を引く。
+ * 前からあるコメントの書き直しは差分では「足した行」に見えるが、新しいコメントではない。
+ * @param {DiffLine[]} lines
+ */
+function countAddedComments(lines) {
+  /** @type {Map<number, DiffLine[]>} */
+  const byHunk = new Map();
+  for (const l of lines) byHunk.set(l.hunk, [...(byHunk.get(l.hunk) ?? []), l]);
+  let total = 0;
+  for (const hunk of byHunk.values()) {
+    const plus = countBlocks(hunk.filter((l) => l.sign === "+"));
+    const minus = countBlocks(hunk.filter((l) => l.sign === "-"));
+    total += Math.max(0, plus - minus);
+  }
+  return total;
+}
+
+function stagedDiff() {
+  return git(["diff", "--cached", "--unified=0", "--no-color", "--no-ext-diff", "--diff-filter=ACMR"]);
+}
+
 function stagedLines() {
-  return addedLines(git(["diff", "--cached", "--unified=0", "--no-color", "--no-ext-diff", "--diff-filter=ACMR"]));
+  return addedLines(stagedDiff());
 }
 
 /** @param {string[]} findings @param {string} where */
@@ -251,7 +287,7 @@ function runMsg(file) {
   if (existsSync(join(git(["rev-parse", "--git-dir"]).trim(), "MERGE_HEAD"))) return 0;
   const lines = messageLines(readFileSync(file, "utf8"));
   const findings = messageFindings(lines, loadDenyList() ?? []);
-  const comments = countAddedComments(stagedLines());
+  const comments = countAddedComments(diffLines(stagedDiff()));
   const intents = intentCount(lines);
   if (comments > 0 && intents !== comments) {
     findings.push(

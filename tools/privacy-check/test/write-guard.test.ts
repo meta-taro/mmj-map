@@ -244,6 +244,22 @@ describe("commit の文", () => {
     expect(run(["staged"], { cwd: f.dir }).status).toBe(1);
   });
 
+  it("前からあるコメントを書き直しただけなら、意図の節を求めない", () => {
+    const f = repo();
+    f.commit("init\n\n最初の commit。", { "src/a.js": "// 古い説明\nconst a = 1;\n" });
+    stage(f, "src/a.js", "// 新しい説明\nconst a = 1;\n");
+    expect(message(f, `refactor: 直す\n\n${CLEAN_BODY}\n`).status).toBe(0);
+  });
+
+  it("書き直しと一緒に新しいコメントを足したら、足した分だけ求める", () => {
+    const f = repo();
+    f.commit("init\n\n最初の commit。", { "src/a.js": "// 古い説明\nconst a = 1;\n" });
+    stage(f, "src/a.js", "// 新しい説明\nconst a = 1;\n// 足した説明\nconst b = 2;\n");
+    expect(message(f, `refactor: 直す\n\n${CLEAN_BODY}\n`).status).toBe(1);
+    const body = `refactor: 直す\n\n${CLEAN_BODY}\n\nコメントの意図:\n- src/a.js「足した説明」→ 理由\n`;
+    expect(message(f, body).status).toBe(0);
+  });
+
   it("型だけを書いた JSDoc はコメントに数えない", () => {
     const f = repo();
     stage(f, "src/a.js", "/** @param {string} s */\nfunction a(s) {\n  /** @type {number[]} */\n  const n = [];\n}\n");

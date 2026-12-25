@@ -99,7 +99,7 @@ export function buildMapOptions(input) {
 /**
  * スタイルの中の相対 URL（`glyphs` / `sprite`）を、**スタイルの位置から解いて絶対にする**。
  *
- * **本番でだけ壊れた実例がある**（2026-09-27）。`glyphs` を
+ * **本番でだけ壊れた実例がある**。`glyphs` を
  * `../glyphs/{fontstack}/{range}.pbf` にしたところ、**MapLibre は
  * 「スタイルの位置」ではなく「頁の位置」で相対 URL を解決した**。
  *
@@ -190,7 +190,7 @@ export function buildLocateOptions(attribute) {
  *
  * 頁の一部に置かれた地図は、**周りの文字より小さいことが多い**。
  * 広げる手段が無いと、**指で動かすたびに周りの文字が邪魔をする**
- * （2026-09-29・地図は全画面で見たいもの、という指摘）。
+ * （地図は全画面で見たいもの）。
  *
  * **勝手には出さない。**`locate` と同じで、置く側が決める
  * （地図を並べた頁では、1 枚ずつにボタンが並ぶと騒がしい）。
@@ -415,7 +415,7 @@ export function buildPopupStyle(colors = POPUP_COLORS, className = DEFAULT_POPUP
     // **箱ごとではなく文字の行だけに掛ける**（写真の下の説明が 1 行に伸びて溢れるため）
     `.${className} .mmj-popup-text{white-space:nowrap;}` +
     // **住所やリンクが下に続くなら、1 行目は見出し**（会社名・店名）。同じ大きさだと、
-    // どれが名前か分かりにくかった（2026-11-04）。1 行だけの吹き出しは今までどおり
+    // どれが名前か分かりにくかった。1 行だけの吹き出しは今までどおり
     `.${className} .mmj-popup-text:has(~ .mmj-popup-copy, ~ .mmj-popup-link){font-weight:700;font-size:1.15em;}` +
     // **写真が 2 枚以上なら横に流す。**縦に積むと、星も長文もリンクも画面の外へ出る
     // （実測・2026-09-28。写真 2 枚で吹き出しが 422px になり、地図からはみ出した）。
@@ -495,7 +495,7 @@ export function buildPopupStyle(colors = POPUP_COLORS, className = DEFAULT_POPUP
     `.${className} .mmj-popup-hours-row[data-today]{font-weight:600;}` +
     `.${className} .mmj-popup-hours-row[data-today] .mmj-popup-hours-day{opacity:1;}` +
     // 写真の送りボタン。**指で払える画面では出さない**
-    // （指のほうが速く、ボタンは写真を隠す。2026-09-29・PC で払えないという指摘）
+    // （指のほうが速く、ボタンは写真を隠す。PC では払えない）
     `.${className} .mmj-popup-gallery-wrap{position:relative;}` +
     `.${className} .mmj-popup-slide{display:none;}` +
     "@media (hover: hover) and (pointer: fine){" +

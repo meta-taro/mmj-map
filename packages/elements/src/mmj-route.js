@@ -175,7 +175,7 @@ export class MmjRoute extends HTMLElement {
       const color = this.getAttribute("color") ?? accent ?? ROUTE_DEFAULTS.color;
       const width = readWidth(this.getAttribute("width")) ?? ROUTE_DEFAULTS.width;
       // **同じ道を逆向きに戻る線は、書かなくてもずらす。**重なって 1 本に見えると、
-      // 行って戻ったことが地図から消える（導入先の指摘・2026-12-21）
+      // 行って戻ったことが地図から消える
       const offset = sideOffset({ attribute: this.getAttribute("offset"), width, retraced: retraces(data) });
       if (this.hasAttribute("arrows")) this.#addArrowImage(map, `${id}-arrow`, color, width);
 
@@ -314,7 +314,7 @@ export class MmjRoute extends HTMLElement {
     for (const place of places) {
       const { tag, tail, stemLine, tip } = endTag(place.label, place.role, place.detail, colors, edge);
       const marker = new maplibregl.Marker({ element: tag, anchor: "bottom", offset: [0, -TAG_TAIL] }).setLngLat(place.lngLat).addTo(map);
-      // **名札は案内のピンより奥に置く。**狭い画面で到着の札が写真のピンに被り、写真が隠れた（2026-11-25）。
+      // **名札は案内のピンより奥に置く。**狭い画面で到着の札が写真のピンに被り、写真が隠れた。
       // 重なりは DOM の順で決まるので、地図の絵（canvas）のすぐ後ろへ差し込む。
       // `z-index` で上げ下げしない——ピンを上げると、開いた吹き出しまでピンの下に潜った
       const canvas = map.getCanvas();
@@ -482,7 +482,7 @@ export class MmjRoute extends HTMLElement {
       const body = renderPopup(content);
       const popup = new maplibregl.Popup(buildPopupOptions(className)).setDOMContent(body);
       // **開いたら、地図の見えている所へ収める。**写真はあとから読まれて箱が伸びるので、
-      // 読み終えたときにもう一度収める。携帯で下のほうのピンを押すと、吹き出しが下の縁で切れた（2026-11-25）
+      // 読み終えたときにもう一度収める。携帯で下のほうのピンを押すと、吹き出しが下の縁で切れた
       popup.on("open", () => keepPopupInside(map, popup));
       for (const image of body.querySelectorAll("img")) {
         image.addEventListener("load", () => {

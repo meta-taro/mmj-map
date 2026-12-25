@@ -248,7 +248,7 @@ describe("pickPreviewTiles", () => {
     expect(pickPreviewTiles(osaka)).toEqual({ file: "demo", label: "大阪中心部", zoom: 14, zoomed: false, detail: true });
   });
 
-  /** **どこなら街路まで出るのかを、見本の頁に出す**（「どこにタイルがあるか分からない」と言われた） */
+  /** **どこなら街路まで出るのかを、見本の頁に出す**（どこにタイルがあるかが見えないと、試す場所を選べない） */
   it("街路まで出る場所かどうかを返す", () => {
     expect(pickPreviewTiles({ lng: -73.9857, lat: 40.7484, zoom: 15 }).detail).toBe(true);
     expect(pickPreviewTiles({ lng: 139.767, lat: 35.681, zoom: 14 }).detail).toBe(false);
@@ -256,7 +256,7 @@ describe("pickPreviewTiles", () => {
 
   /**
    * **デモは大阪中心部の外を z9 までしか持たない。**東京駅を z14 で開くと、
-   * 黒い四角に「入っていない範囲です」だけが出た（2026-11-04）。
+   * 黒い四角に「入っていない範囲です」だけが出た。
    */
   it("大阪の外は、z9 まで引いて出し、引いたことを知らせる", () => {
     expect(pickPreviewTiles({ lng: 139.767, lat: 35.681, zoom: 14 })).toMatchObject({

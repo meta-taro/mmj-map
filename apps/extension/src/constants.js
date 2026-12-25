@@ -10,7 +10,7 @@ export const PMTILES_VERSION = "4.5.0";
 /**
  * MapLibre 6 の ESM が動くのに要るファイル。拡張の `dist/vendor/maplibre-gl/` へ同梱するものと、
  * 貼るものが置き手に頁の隣へ写してもらうものは**同じ一覧**にする（`scripts/build.mjs` も読む）。
- * **CDN から読む形は書かない。**MV3 の審査は、拡張が実行しない文面でも中の文字列で落とす（2026-11-05）
+ * **CDN から読む形は書かない。**MV3 の審査は、拡張が実行しない文面でも中の文字列で落とす
  */
 export const MAPLIBRE_FILES = ["maplibre-gl.mjs", "maplibre-gl-shared.mjs", "maplibre-gl-worker.mjs", "maplibre-gl.css"];
 
@@ -19,7 +19,7 @@ export const DEMO_BASE = "https://meta-taro.github.io/mmj-map/";
 
 /**
  * 見本の頁で選べる地図の配色。**リポの `styles/` にあるものだけ**（試験で突き合わせる）。
- * **先頭が既定。**会社の頁は白地が多く、暗い地図に暗い吹き出しは読みにくかった（2026-11-04）。
+ * **先頭が既定。**会社の頁は白地が多く、暗い地図に暗い吹き出しは読みにくかった。
  *
  * @type {ReadonlyArray<{ id: string, label: string }>}
  */
