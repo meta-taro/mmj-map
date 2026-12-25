@@ -135,6 +135,16 @@ describe("禁止語", () => {
     expect(r.status).toBe(0);
     expect(r.output).toContain("OSS_DENY_WORDS");
   });
+
+  it("自分のリポへの push では、未設定のまま緑にしない", () => {
+    const f = fresh();
+    const base = f.commit("init", { "README.md": "hello\n" });
+    const head = f.commit("case", { "docs/a.md": "ふつうの文\n" });
+
+    const r = runCheck(f, [base, head], { OSS_DENY_WORDS: "", OSS_REQUIRE_DENY_WORDS: "1" });
+    expect(r.status).toBe(1);
+    expect(r.output).toContain("OSS_DENY_WORDS");
+  });
 });
 
 describe("公開ログへ中身を出さない（設計上の約束）", () => {

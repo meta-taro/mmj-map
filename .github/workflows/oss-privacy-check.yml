@@ -29,6 +29,7 @@ jobs:
           # 実名などの禁止語は、リポジトリに置くとそれ自体が公開になるため secrets から渡す。
           # 未設定なら禁止語検査はスキップされ、メール検査だけが走る。
           OSS_DENY_WORDS: ${{ secrets.OSS_DENY_WORDS }}
+          OSS_REQUIRE_DENY_WORDS: ${{ github.event_name == 'push' && '1' || '' }}
           OSS_ALLOWED_AUTHOR_EMAIL_REGEX: ${{ vars.OSS_ALLOWED_AUTHOR_EMAIL_REGEX }}
           OSS_ALLOWED_EMAIL_DOMAINS: ${{ vars.OSS_ALLOWED_EMAIL_DOMAINS }}
           OSS_ALLOWED_EMAILS: ${{ vars.OSS_ALLOWED_EMAILS }}

@@ -104,6 +104,11 @@ else
   note "INFO base を解決できないため commit 検査をスキップし、作業ツリー差分のみ検査します"
 fi
 
+if [ -z "$DENY_WORDS" ] && [ "${OSS_REQUIRE_DENY_WORDS:-}" = "1" ]; then
+  # 空のまま緑にすると、検査が無いのと区別がつかない。fork の PR には secrets が渡らないので、必須にするのは自分のリポへの push だけ
+  note "NG OSS_DENY_WORDS が空です。禁止語の検査が走っていません（リポの secrets に一覧を置いてください）"
+  exit 1
+fi
 if [ -z "$DENY_WORDS" ]; then
   note "INFO OSS_DENY_WORDS が空のため禁止語検査はスキップします（fork からの PR では GitHub 仕様上 secrets が渡らず常に空になります）"
 fi
