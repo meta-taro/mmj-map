@@ -20,6 +20,9 @@ if [ -f .github/scripts/oss-placement-check.sh ]; then
 	sh .github/scripts/oss-placement-check.sh
 fi
 
+echo "pre-commit: 禁止語・出どころ・日付だけのコメント"
+node .github/scripts/write-guard.mjs staged
+
 if ! command -v pnpm >/dev/null 2>&1; then
 	echo "pre-commit: pnpm がありません。ゲートを飛ばします（CI が最終ゲート）" >&2
 	exit 0

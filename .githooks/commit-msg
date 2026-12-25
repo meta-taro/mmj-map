@@ -1,0 +1,4 @@
+#!/bin/sh
+# 公開リポでは、commit の文は履歴を書き換えない限り消えないため、書く前に止める。
+set -e
+node .github/scripts/write-guard.mjs msg "$1"

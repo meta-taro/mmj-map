@@ -16,3 +16,12 @@ fi
 
 echo "pre-push: 置き場所の検査"
 sh .github/scripts/oss-placement-check.sh
+
+echo "pre-push: 禁止語"
+zero=0000000000000000000000000000000000000000
+while read -r _ local_sha _ remote_sha; do
+	[ "$local_sha" = "$zero" ] && continue
+	base="$remote_sha"
+	[ "$base" = "$zero" ] && base="$(git merge-base origin/develop "$local_sha")"
+	node .github/scripts/write-guard.mjs push "$base" "$local_sha"
+done
